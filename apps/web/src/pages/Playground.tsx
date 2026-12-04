@@ -1,16 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CodePane } from "../components/CodePane";
 import { CourseRail } from "../components/CourseNav";
-import { Stage } from "../components/Stage";
+import { Cast, OopNow } from "../components/OopLive";
+import { Splitter, useColumns } from "../components/Splitter";
+import { Stage, type Lens } from "../components/Stage";
+import { SceneBar, ScenePanel, StoryControls } from "../components/Story";
 import { Timeline } from "../components/Timeline";
 import { EXAMPLES } from "../examples";
 import { href } from "../router";
+import { sceneStarts } from "../lessons/scenes";
+import { autoStory } from "../trace/autoStory";
+import { conceptBeats, hasUserClasses } from "../trace/concept";
 import { MAX_STEPS, useRunner } from "../trace/RunnerContext";
 import type { Ref, Trace } from "../trace/types";
 import { OutputBox, TopBar, codeMarks } from "../viz/parts";
 import { StepChanges } from "../viz/StepInfo";
 import { usePlayer } from "../viz/usePlayer";
+import { useStory } from "../viz/useStory";
 import { decodeCode, encodeCode } from "../viz/share";
+
+const STORY_KEY = "codeanima-story";
+
+function readStoryOn(): boolean {
+  try {
+    return localStorage.getItem(STORY_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
 
 export function Playground({ params }: { params: URLSearchParams }) {
   const initial = useMemo(() => {
@@ -58,6 +75,39 @@ export function Playground({ params }: { params: URLSearchParams }) {
   const step = steps[index];
   const prev = index > 0 ? steps[index - 1] : undefined;
   const stale = trace !== null && trace.code !== code;
+
+  // The story panel, for code with classes: the written story of an example, or a story
+  // made from the trace (the learner's own code).
+  const [storyOn, setStoryOnState] = useState(readStoryOn);
+  const setStoryOn = (on: boolean) => {
+    setStoryOnState(on);
+    try {
+      localStorage.setItem(STORY_KEY, on ? "on" : "off");
+    } catch {
+      // The choice holds only for this page.
+    }
+  };
+  const beats = useMemo(() => (trace && hasUserClasses(trace) ? conceptBeats(trace) : []), [trace]);
+  const tale = useMemo(() => {
+    if (!trace || !beats.length) return null;
+    // A class that only holds data (a linked-list Node) has no OOP story to tell.
+    const oop = beats.some((b) => b.kind === "call" || b.kind === "refused" || (b.kind === "class" && (trace.steps[b.step].heap[b.ref!] as { baseRefs?: string[] }).baseRefs?.length));
+    if (!oop) return null;
+    const ex = EXAMPLES.find((e) => e.story && e.code === trace.code);
+    if (ex?.story) {
+      const starts = sceneStarts(ex.story.scenes, trace);
+      if (starts.every((x) => x !== null)) return { written: true, ...ex.story, starts };
+    }
+    const auto = autoStory(trace, beats);
+    return auto ? { written: false, ...auto, goals: undefined, glossary: undefined } : null;
+  }, [trace, beats]);
+  const showStory = !!tale && storyOn;
+  const NONE = useMemo(() => [], []);
+  const story = useStory({ scenes: tale?.scenes ?? NONE, starts: tale?.starts ?? NONE, player, active: showStory });
+  const [lensPick, setLensPick] = useState<{ scene: number; lens: Lens } | null>(null);
+  const sceneLens = showStory ? tale!.scenes[story.sceneIdx]?.lens : undefined;
+  const lens = lensPick && lensPick.scene === story.sceneIdx && sceneLens ? lensPick.lens : sceneLens;
+  const cols = useColumns();
 
   // Run the first program as soon as Python is ready, so the page is never empty.
   useEffect(() => {
@@ -107,6 +157,12 @@ export function Playground({ params }: { params: URLSearchParams }) {
           <input type="checkbox" checked={inline} onChange={(e) => setInline(e.target.checked)} />
           Inline small values
         </label>
+        {tale && (
+          <label className="toggle" title="The story panel for code with classes">
+            <input type="checkbox" checked={storyOn} onChange={(e) => setStoryOn(e.target.checked)} />
+            Story
+          </label>
+        )}
         <button onClick={share} disabled={!trace}>
           Share
         </button>
@@ -114,8 +170,8 @@ export function Playground({ params }: { params: URLSearchParams }) {
 
       <div className="shell">
       <CourseRail lang="python" here={{ kind: "play", example: exampleId || undefined }} />
-      <main className="grid">
-        <section className="left">
+      <main className={`grid${showStory ? " has-story" : ""}`} style={cols.style}>
+        <section className="left" data-col="code">
           <div className="pane-head">
             <h2>Code</h2>
             <button className="run" onClick={run} disabled={status !== "ready"} title="Run (Ctrl+Enter)">
@@ -136,6 +192,7 @@ export function Playground({ params }: { params: URLSearchParams }) {
           </details>
           <OutputBox trace={trace} index={index} />
         </section>
+        <Splitter col="code" area="s1" set={cols.set} label="Resize the code column" />
 
         <section className="right">
           {(runError || failure) && <div className="banner error">{runError ?? failure}</div>}
@@ -155,6 +212,8 @@ export function Playground({ params }: { params: URLSearchParams }) {
               hovered={hovered}
               setHovered={setHovered}
               seek={player.seek}
+              lens={lens}
+              onLens={(l) => setLensPick({ scene: story.sceneIdx, lens: l })}
             />
           ) : (
             <div className="placeholder">
@@ -162,11 +221,45 @@ export function Playground({ params }: { params: URLSearchParams }) {
             </div>
           )}
         </section>
+        {showStory && trace && tale && (
+          <>
+            <Splitter col="panel" area="s2" set={cols.set} label="Resize the story panel" />
+            <aside className="story-panel" aria-label="Story" data-col="panel">
+              <div className="story-panel-head">
+                <h2>Story</h2>
+                <span className="badge" title={tale.written ? "Scenes written for this example" : "Scenes made from the run of this code"}>
+                  {tale.written ? "Written for this example" : "Made from your run"}
+                </span>
+              </div>
+              <ScenePanel
+                scenes={tale.scenes}
+                starts={tale.starts}
+                story={story}
+                trace={trace}
+                index={index}
+                goals={tale.goals}
+                glossary={tale.glossary}
+                takeaways={tale.takeaways}
+                live={
+                  <>
+                    <OopNow trace={trace} index={index} beats={beats} />
+                    <Cast trace={trace} index={index} beats={beats} />
+                  </>
+                }
+                controls={<StoryControls story={story} />}
+              />
+            </aside>
+          </>
+        )}
       </main>
       </div>
 
       <footer className="bottom">
-        <StepChanges trace={trace} index={index} />
+        {showStory && tale ? (
+          <SceneBar scenes={tale.scenes} starts={tale.starts} current={story.sceneIdx} onScene={story.goScene} />
+        ) : (
+          <StepChanges trace={trace} index={index} />
+        )}
         <Timeline
           index={index}
           count={player.count}

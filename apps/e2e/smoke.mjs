@@ -64,6 +64,15 @@ await page.screenshot({ path: `${OUT}/linked-list.png` });
 await page.selectOption('select[aria-label="Examples"]', "inherit");
 await page.click("button.run");
 await page.waitForSelector(".stage-wrap.concept", { timeout: 20_000 });
+// Code with classes opens a story panel. A program with no written story gets one made from the run.
+await page.waitForSelector(".story-panel .scene", { timeout: 5_000 });
+check((await page.textContent(".story-panel-head .badge"))?.includes("Made from your run"), "OOP code gets a story made from the run");
+check((await count(".scene-bar li")) >= 5, `the made story has a scene for each OOP moment: ${await count(".scene-bar li")}`);
+// The checks below are about the stage itself: close the panel (the choice is saved).
+await page.uncheck('label.toggle:has-text("Story") input');
+// The arrow keys step the program only when the focus is not on a form field.
+await page.evaluate(() => document.activeElement?.blur());
+check((await count(".story-panel")) === 0 && (await count(".story-beat")) >= 4, "the Story switch closes the panel, and the stage shows its beat line again");
 
 // The Concept view opens first for OOP code: blueprint tiles in a family tree, objects
 // on the floor, a story timeline and an ideas checklist.
@@ -228,7 +237,7 @@ await page.waitForTimeout(3500);
 check(demoAt !== (await page.textContent(".hero-demo figcaption")), `the landing demo plays by itself: ${demoAt.trim().slice(0, 14)}…`);
 await page.screenshot({ path: `${OUT}/landing.png` });
 check((await count(".land-stats dd")) === 4, "the landing page shows 4 numbers about the course");
-check((await count(".level-card")) === 4 && (await count(".level-card ol a")) === 18, "the landing page shows 4 level cards with 18 lessons");
+check((await count(".level-card")) === 5 && (await count(".level-card ol a")) === 23, "the landing page shows 5 level cards with 23 lessons");
 await page.fill(".land-search input", "recursion");
 check((await page.textContent(".land-search .search-hit.on"))?.includes("Recursion and the call stack"), "the landing search finds the recursion lesson");
 await page.keyboard.press("Enter");
@@ -242,8 +251,8 @@ check((await page.evaluate(() => location.hash)) === "#/python/learn/recursion",
 await page.click('a.lang-card, a.nav:has-text("Learn")');
 await page.waitForSelector(".lesson-card");
 check((await page.evaluate(() => location.hash)) === "#/python", "Learn opens the Python course at #/python");
-check((await count(".hub-tree .tree-lesson")) === 18, `the course page shows the open tree with 18 lessons: ${await count(".hub-tree .tree-lesson")}`);
-check((await count(".lesson-card")) === 18, `home lists 18 lessons: ${await count(".lesson-card")}`);
+check((await count(".hub-tree .tree-lesson")) === 23, `the course page shows the open tree with 23 lessons: ${await count(".hub-tree .tree-lesson")}`);
+check((await count(".lesson-card")) === 23, `home lists 23 lessons: ${await count(".lesson-card")}`);
 await page.screenshot({ path: `${OUT}/home.png`, fullPage: true });
 
 await page.click('a.button:has-text("Start lesson 1")');
@@ -297,7 +306,7 @@ check((await page.textContent(".lesson-head h1")) === "Strings never change", "n
 await page.click('a.nav:has-text("Learn")');
 await page.waitForSelector(".lesson-card");
 check((await count(".lesson-card.done")) === 1, "home marks lesson 1 as done");
-check((await page.textContent(".progress-line")).includes("1 of 18"), "home shows 1 of 18 done");
+check((await page.textContent(".progress-line")).includes("1 of 23"), "home shows 1 of 23 done");
 check((await count(".hub-tree .tree-lesson.done")) === 1, "the tree marks lesson 1 as done");
 
 // The course tree on a lesson: a rail by default; "[" opens it; a click on a lesson goes there.
@@ -458,6 +467,91 @@ check((await page.textContent(".scene-controls button"))?.includes("Stop guide")
 await page.waitForFunction(() => document.querySelector(".scene-count")?.textContent?.includes("Scene 7 / 7"), null, { timeout: 40_000 });
 check((await page.textContent(".step-count"))?.includes("step 20 / 20"), "guided mode tells a scene, plays its steps and stops at the next scene");
 await page.click('.scene-controls button:has-text("Stop guide")');
+
+// The OOP story: the words of the story, "guess first" scenes, the live search ladder,
+// guided mode that waits for a guess, and a scene that switches the stage to Memory.
+await page.goto(`${BASE}/#/python/learn/inheritance-and-lookup`);
+await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
+await page.click('button:has-text("Next: predict")');
+await page.locator(".option").nth(1).click();
+await page.click('button:has-text("Watch it run")');
+await page.waitForSelector(".scene", { timeout: 20_000 });
+check((await count(".scene-glossary dl > div")) === 5, "the first OOP scene shows the words of the story");
+check((await count(".scene-bar .scene-dot.has-ask")) === 2, "the scene bar marks the 2 scenes that ask a question");
+await page.click('.scene-bar button:has-text("Build rex")');
+await page.waitForTimeout(300);
+check((await count(".scene-ask.open")) === 1 && (await count(".scene-body")) === 0, "a guess-first scene shows its question and hides its text");
+check((await page.textContent(".oop-now"))?.includes("__init__") && (await count(".oop-now .rung")) === 2, "Python, right now: the ladder for __init__ has 2 rungs (Dog, then Animal)");
+check((await page.textContent(".oop-now .rung.yes"))?.includes("Animal"), "the ladder finds __init__ in Animal");
+await page.keyboard.press("2");
+await page.waitForTimeout(200);
+check((await count(".scene-ask .explain.is-right")) === 1 && (await count(".scene-body")) === 1, "key 2 answers: the answer is correct, and the text shows");
+check((await page.textContent(".scene-score"))?.includes("1/1"), `the panel counts the guesses: ${await page.textContent(".scene-count")}`);
+check((await count(".cast-chip.cls")) === 2 && (await page.textContent(".cast"))?.includes("is a Animal"), "On the stage lists the blueprints and the family");
+await page.click('.scene-bar button:has-text("rex.intro()")');
+await page.selectOption('select[aria-label="Speed"]', "4");
+await page.click('.scene-controls button:has-text("Guided")');
+await page.waitForFunction(() => document.querySelector(".scene-count")?.textContent?.includes("Scene 6 / 7"), null, { timeout: 30_000 });
+await page.waitForTimeout(1500);
+check((await count(".scene-ask.open")) === 1 && (await page.textContent(".scene-count"))?.includes("Scene 6 / 7"), "guided mode waits at a question");
+await page.keyboard.press("2");
+await page.waitForFunction(() => document.querySelector(".scene-count")?.textContent?.includes("Scene 7 / 7"), null, { timeout: 40_000 });
+check((await page.textContent(".step-count"))?.includes("step 25 / 25"), "after the answer, guided mode goes on to the end");
+check((await count(".scene-takeaways li")) === 3, "the last scene lists what you can now explain");
+
+await page.goto(`${BASE}/#/python/learn/shared-class-attributes`);
+await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
+await page.click('button:has-text("Next: predict")');
+await page.locator(".option").nth(1).click();
+await page.click('button:has-text("Watch it run")');
+await page.waitForSelector(".scene", { timeout: 20_000 });
+await page.click('.scene-bar button:has-text("Bo joins")');
+await page.waitForTimeout(400);
+check((await page.textContent(".lens-switch:not(.dim-switch) button.on"))?.includes("Memory"), "a scene can switch the stage to the Memory view");
+await page.click('.scene-bar button:has-text("Two teams")');
+await page.waitForTimeout(400);
+check((await page.textContent(".lens-switch:not(.dim-switch) button.on"))?.includes("Concept"), "the next scene without a view goes back to Concept");
+
+// The playground: the written story of the OOP tour, and the drag handles.
+await page.goto(`${BASE}/#/python/play?ex=oop-tour`);
+await page.waitForSelector(".stage-wrap", { timeout: 90_000 });
+await page.check('label.toggle:has-text("Story") input');
+await page.evaluate(() => document.activeElement?.blur());
+await page.waitForSelector(".story-panel .scene", { timeout: 10_000 });
+check((await page.textContent(".story-panel-head .badge"))?.includes("Written"), "the OOP tour has a written story");
+check((await count(".scene-bar li")) === 10, `the OOP tour story has 10 scenes: ${await count(".scene-bar li")}`);
+await page.click('.scene-bar button:has-text("self.area()")');
+await page.waitForTimeout(300);
+check((await page.textContent(".scene-title"))?.includes("The contract calls the child") && (await count(".scene-ask.open")) === 1, "the tour asks which area runs");
+const codeW = async () => (await page.locator('[data-col="code"]').boundingBox()).width;
+const w0 = await codeW();
+const hb = await page.locator(".splitter-s1").boundingBox();
+await page.mouse.move(hb.x + hb.width / 2, hb.y + 200);
+await page.mouse.down();
+await page.mouse.move(hb.x + hb.width / 2 + 90, hb.y + 200, { steps: 6 });
+await page.mouse.up();
+await page.waitForTimeout(200);
+const w1 = await codeW();
+check(Math.abs(w1 - w0 - 90) <= 4, `a drag of the handle makes the code column 90 px wider: ${Math.round(w0)} -> ${Math.round(w1)}`);
+check((await page.evaluate(() => JSON.parse(localStorage.getItem("codeanima-cols") ?? "{}").code)) === Math.round(w1), "the new width is saved");
+await page.focus(".splitter-s1");
+const stepBefore = await page.textContent(".step-count");
+await page.keyboard.press("ArrowLeft");
+await page.waitForTimeout(150);
+check(Math.abs((await codeW()) - (w1 - 24)) <= 2, "← on a focused handle makes the column 24 px narrower");
+check((await page.textContent(".step-count")) === stepBefore, `the arrow key on a handle does not step the program: ${stepBefore}`);
+await page.dblclick(".splitter-s1");
+await page.waitForTimeout(150);
+check(Math.abs((await codeW()) - w0) <= 2 && (await page.evaluate(() => localStorage.getItem("codeanima-cols"))) === "{}", "a double-click resets the width");
+const pw0 = (await page.locator('[data-col="panel"]').boundingBox()).width;
+const pb = await page.locator(".splitter-s2").boundingBox();
+await page.mouse.move(pb.x + pb.width / 2, pb.y + 200);
+await page.mouse.down();
+await page.mouse.move(pb.x + pb.width / 2 - 60, pb.y + 200, { steps: 6 });
+await page.mouse.up();
+await page.waitForTimeout(200);
+check(Math.abs((await page.locator('[data-col="panel"]').boundingBox()).width - pw0 - 60) <= 4, "a drag to the left makes the story panel wider");
+await page.dblclick(".splitter-s2");
 
 check((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "dark is the default theme");
 await page.click(".theme-toggle");

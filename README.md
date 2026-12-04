@@ -6,16 +6,42 @@ grayed out on the landing page and in the course tree).
 - **Landing page** (`#/`): what codeanima is, a live demo that plays by itself (the
   inheritance example in the 3D concept view), a course search, the course in numbers, one
   card for each language, and one card for each level with its lessons.
-- **Learn** (`#/python`): lessons in 5 beats — Hook, Predict, Watch, Tweak, Check. 18 lessons in
-  Levels 1–4 now. Watch can be told as a **story**: 3 to 8 written scenes (a tag, a title,
+- **Learn** (`#/python`): lessons in 5 beats — Hook, Predict, Watch, Tweak, Check. 23 lessons in
+  Levels 1–5 now. Watch can be told as a **story**: 3 to 8 written scenes (a tag, a title,
   short text, a key idea, "what changed in this scene" and "up next"), a named scene bar above
   the step slider, and **Guided** mode (`G`), which tells a scene, plays its steps and stops at
   the next scene. **Read aloud** uses the browser's own voice (Web Speech API; key
-  `codeanima-voice`). Three lessons have scenes now: `two-names-one-list`,
-  `shallow-and-deep-copy` and `recursion`. The other lessons use the step text.
+  `codeanima-voice`). A scene can also:
+  - **guess first** (`ask`): the scene shows a question and hides its text until the learner
+    answers (a click, or the keys `1`–`4`) or skips. Guided mode waits for the answer. The panel
+    counts the right guesses, and the scene bar marks these scenes with `?`;
+  - give the exact Python words (`python`, "In Python terms");
+  - switch the stage to the Concept or the Memory view (`lens`).
+
+  A lesson can list the words of its story (`glossary`, in scene 1) and what the learner can
+  now explain (`takeaways`, in the last scene). Scenes are written for `two-names-one-list`,
+  `shallow-and-deep-copy`, `recursion` and the 5 lessons of Level 5. The other lessons use the
+  step text.
+- **Level 5, Objects and classes**: blueprints and objects, inheritance and the search ladder,
+  contracts and `super()`, polymorphism, and the shared class attribute. One set of story words
+  for all of OOP: a class is a **blueprint**, an object is **built** from it, a method call is a
+  **message**, `self` is the object that got the message, and Python finds a method with a
+  **search ladder** up the family tree. For code with classes, the explain panel has two live
+  cards (`components/OopLive.tsx`), made from the trace:
+  - **Python, right now**: the current OOP moment in plain words. For a message, it shows the
+    ladder: each class that Python asks, ✗ or ✓, up to the class that has the method
+    (`super()` shows the skipped class). For a new object, it shows where `__init__` comes from.
+  - **On the stage**: the blueprints (with "is a") and the objects with their name tags.
 - **Playground** (`#/python/play`, also `?ex=<example id>`): paste any Python program and watch it run step by step:
   frames, objects, arrows from names to objects, and a plain-English caption for every
-  step.
+  step. Code with classes opens a **Story** panel on the right: the written story of an example
+  (the OOP tour has 10 scenes), or a story made from the run (`trace/autoStory.ts`) for any other
+  code, the learner's own code too. The **Story** switch in the top bar closes it (key
+  `codeanima-story`).
+- **Resizable columns**: drag the handle between the code and the stage, or between the stage
+  and the panel. A focused handle also takes `←` and `→` (24 px), and Enter or a double-click
+  resets it. The widths are kept in `localStorage` (key `codeanima-cols`). Below 961 px wide the
+  panel goes above the code and the stage, and below 820 px the columns stack.
 - **Course tree**: Language → Level → Lesson, then the Playground and its examples, with ✓ for
   a lesson that is done, "x/y complete" for each level, minutes for each lesson, a progress bar
   and a search box (`/`). It is an open column on the course page. On the lesson and playground
@@ -122,7 +148,7 @@ codeanima/
 
 ## Add a lesson
 
-1. Add an object to a level file in `apps/web/src/lessons/` (`level1.ts` … `level4.ts`).
+1. Add an object to a level file in `apps/web/src/lessons/` (`level1.ts` … `level5.ts`).
    The fields are documented in `apps/web/src/lessons/types.ts`.
 2. Give `expect` (what the lesson code prints or raises) and a tweak `solution`.
 3. Run `make lessons`. It runs the code and the solution in Pyodide and checks:
@@ -131,7 +157,12 @@ codeanima/
    - every `notes` line runs, and every `answer` index is a real option;
    - every scene starts at a step (`after` = the line that has just run, `nth` = which run of
      that line, `0` = the first step, `"end"` = the last step), the scenes go forward, and
-     there are 3 to 8 of them. The output shows the step where each scene starts.
+     there are 3 to 8 of them. The output shows the step where each scene starts. A scene
+     question (`ask`) must be a valid choice, and `lens` is `"concept"` or `"memory"`.
+     The written story of a playground example (`story` in `examples.ts`) gets the same
+     checks, with up to 10 scenes.
+   To find the steps, run `make captions LESSON=<id>` (or `EXAMPLE=<id>`): it prints every
+   step with its event and line.
 4. Run `make e2e` to check the lesson flow in a browser.
 
 The order of the lessons is the order in `apps/web/src/lessons/index.ts`. Learner progress

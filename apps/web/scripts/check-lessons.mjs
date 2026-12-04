@@ -2,6 +2,7 @@
 // Fails when a lesson's `expect` or its tweak `solution` does not match what Python does,
 // or when the starter code already meets the tweak goal (the tweak would be empty).
 // Run: make lessons
+import { EXAMPLES } from "../src/examples.ts";
 import { LESSONS } from "../src/lessons/index.ts";
 import { missOutcome } from "../src/lessons/outcome.ts";
 import { sceneStarts } from "../src/lessons/scenes.ts";
@@ -48,6 +49,8 @@ for (const lesson of LESSONS) {
       if (at === null) fail(lesson, `${name} never starts (line ${sc[i].after} run ${sc[i].nth ?? 1} is not after the scene before)`);
       if (sc[i].label.length > 14) fail(lesson, `${name}: the label is longer than 14 characters`);
       if (!sc[i].title || !sc[i].body) fail(lesson, `${name}: title and body are required`);
+      if (sc[i].ask) checkChoice(lesson, `${name} ask`, sc[i].ask);
+      if (sc[i].lens && !["concept", "memory"].includes(sc[i].lens)) fail(lesson, `${name}: lens must be "concept" or "memory"`);
     });
     const known = starts.filter((x) => x !== null);
     if (new Set(known).size !== known.length) fail(lesson, "two scenes start at the same step");
@@ -60,6 +63,25 @@ for (const lesson of LESSONS) {
   if (!missOutcome(lesson.tweak.goal, t)) fail(lesson, "the starter code already meets the tweak goal");
 
   console.log(`${problems.some((p) => p.startsWith(lesson.id + ":")) ? "FAIL" : "PASS"} L${lesson.level} ${lesson.id} (${t.steps.length} steps${sceneInfo})`);
+}
+
+// The written stories of playground examples: the same scene rules, with up to 10 scenes.
+for (const ex of EXAMPLES.filter((e) => e.story)) {
+  const sc = ex.story.scenes;
+  const who = { id: `example ${ex.id}` };
+  if (sc.length < 3 || sc.length > 10) fail(who, `has ${sc.length} scenes (use 3 to 10)`);
+  if (sc[0] && sc[0].after !== 0) fail(who, "the first scene must start at the first step (after: 0)");
+  const t = trace(ex.code, ex.stdin);
+  const starts = sceneStarts(sc, t);
+  starts.forEach((at, i) => {
+    const name = `scene ${i + 1} "${sc[i].label}"`;
+    if (at === null) fail(who, `${name} never starts (line ${sc[i].after} run ${sc[i].nth ?? 1} is not after the scene before)`);
+    if (sc[i].label.length > 14) fail(who, `${name}: the label is longer than 14 characters`);
+    if (sc[i].ask) checkChoice(who, `${name} ask`, sc[i].ask);
+  });
+  const known = starts.filter((x) => x !== null);
+  if (new Set(known).size !== known.length) fail(who, "two scenes start at the same step");
+  console.log(`${problems.some((p) => p.startsWith(who.id + ":")) ? "FAIL" : "PASS"} ${who.id} (${t.steps.length} steps, scenes at steps ${starts.map((x) => (x === null ? "?" : x + 1)).join(" ")})`);
 }
 
 if (problems.length) {

@@ -62,9 +62,9 @@ smoke:
 lessons:
 	$(NODE) npm run lessons
 
-# Print every step caption of a lesson: make captions LESSON=recursion
+# Print every step caption of a lesson: make captions LESSON=recursion (or EXAMPLE=oop-tour)
 captions:
-	$(COMPOSE) run --rm -e LESSON=$(LESSON) node npm run -s captions
+	$(COMPOSE) run --rm -e LESSON=$(LESSON) -e EXAMPLE=$(EXAMPLE) node npm run -s captions
 
 check: test typecheck build smoke lessons
 

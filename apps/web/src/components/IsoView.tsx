@@ -832,7 +832,7 @@ export function IsoView(props: {
       <div className="stage" ref={stageRef}>
         {lay.classes.length === 0 ? (
           <div className="c-placeholder i-placeholder" style={{ marginTop: size.top + 40 }}>
-            No classes yet. A block appears here when Python runs a <code>class</code> statement.
+            <span>No classes yet. A block appears here when Python runs a <code>class</code> statement.</span>
           </div>
         ) : (
           <svg ref={svgRef} className="i-scene" width={size.W} height={size.H} role="img" aria-label="Concept view in 3D: classes are blocks in a family tree, objects stand under them">

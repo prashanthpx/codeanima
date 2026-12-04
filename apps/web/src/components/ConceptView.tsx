@@ -570,7 +570,7 @@ export function ConceptView(props: {
           {scene.classes.length === 0 ? (
             <div className="c-placeholder">
               <BlueprintIcon />
-              No classes yet. A blueprint appears here when Python runs a <code>class</code> statement.
+              <span>No classes yet. A blueprint appears here when Python runs a <code>class</code> statement.</span>
             </div>
           ) : (
             <>

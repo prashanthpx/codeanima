@@ -12,7 +12,7 @@ import { ConceptView } from "./ConceptView";
 import { IsoView } from "./IsoView";
 import { MemoryView } from "./MemoryView";
 
-type Lens = "concept" | "memory";
+export type Lens = "concept" | "memory";
 
 function LensSwitch({ lens, onChange }: { lens: Lens; onChange: (l: Lens) => void }) {
   return (
@@ -118,6 +118,12 @@ export function Stage(props: {
   hovered: Ref | null;
   setHovered: (ref: Ref | null) => void;
   seek: (i: number) => void;
+  /**
+   * The view that the story asks for (a scene with `lens`). It wins over the default
+   * until the learner picks a view; `onLens` gets the learner's pick.
+   */
+  lens?: Lens;
+  onLens?: (l: Lens) => void;
 }) {
   const { trace, index, step, prev } = props;
   const oop = useMemo(() => hasUserClasses(trace), [trace]);
@@ -140,12 +146,18 @@ export function Stage(props: {
   );
   // The learner's choice holds for this program; a new program starts with its default.
   const picked = choice && choice.code === trace.code ? choice.lens : null;
-  const lens: Lens = oop ? (picked ?? (conceptFirst ? "concept" : "memory")) : "memory";
+  const lens: Lens = oop ? (props.lens ?? picked ?? (conceptFirst ? "concept" : "memory")) : "memory";
   const order = useMemo(() => classOrder(trace), [trace]);
   const ideas = useMemo(() => ideaSteps(trace, beats), [trace, beats]);
   // The layout comes from the end of the run, so it does not change in the middle of it.
   const side = useMemo(() => oop && sceneAt(trace.steps[trace.steps.length - 1], order).rows >= 3, [trace, order, oop]);
-  const switcher = oop ? <LensSwitch lens={lens} onChange={(l) => setChoice({ code: trace.code, lens: l })} /> : null;
+  const switcher = oop ? <LensSwitch
+      lens={lens}
+      onChange={(l) => {
+        setChoice({ code: trace.code, lens: l });
+        props.onLens?.(l);
+      }}
+    /> : null;
 
   if (lens === "memory") {
     return (

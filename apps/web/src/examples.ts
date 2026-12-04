@@ -1,8 +1,19 @@
+import type { Glossary, Scene } from "./lessons/types.ts";
+
+/** A written story for an example (the same scene rules as a lesson). Other code with classes gets a story made from the trace. */
+export interface ExampleStory {
+  scenes: Scene[];
+  goals?: string[];
+  glossary?: Glossary;
+  takeaways?: string[];
+}
+
 export interface Example {
   id: string;
   title: string;
   code: string;
   stdin?: string;
+  story?: ExampleStory;
 }
 
 export const EXAMPLES: Example[] = [
@@ -203,6 +214,134 @@ shapes = [Rect(2, 3), Square(2), Circle(1)]
 for shape in shapes:
     print(shape.describe())      # one message, three answers
 `,
+    story: {
+      goals: ["See a contract, a family tree and `super()` in one program", "Follow the search ladder of each message", "Watch one message get three answers"],
+      glossary: [
+        ["Contract", "an abstract class (`ABC`)"],
+        ["Empty slot", "an `@abstractmethod`"],
+        ["Family tree", "inheritance: `class Rect(Shape)`"],
+        ["Search ladder", "method lookup: the class of the object first, then its parents"],
+        ["Message", "a method call, for example `shape.describe()`"],
+      ],
+      scenes: [
+        {
+          after: 0,
+          tag: "setup",
+          label: "The setup",
+          title: "One contract, three shapes",
+          body: `This tour shows the big ideas of OOP in one program: a contract (\`Shape\`), a family tree (\`Rect\`, \`Square\`, \`Circle\`), \`super()\`, a private attribute, and one message with three answers.
+
+Use **Next scene** or press **Guided**. The panel shows what Python does at each moment.`,
+        },
+        {
+          after: 9,
+          nth: 2,
+          tag: "concept",
+          label: "Contract",
+          title: "`Shape` is a contract",
+          body: `\`Shape\` has two methods. \`describe\` has a body. \`area\` is an **empty slot** (\`@abstractmethod\`): each child must fill it.
+
+\`describe\` already uses \`self.area()\`, before any class gives \`area\` a body.`,
+          python: "`class Shape(ABC)` with `@abstractmethod` makes an abstract class.",
+        },
+        {
+          after: 34,
+          nth: 2,
+          tag: "concept",
+          label: "Family tree",
+          title: "Three children, one parent",
+          body: `\`Rect\` and \`Circle\` fill the \`area\` slot, each in its own way. \`Square\` is a \`Rect\`: it keeps the \`area\` of \`Rect\` and changes only \`__init__\`.
+
+On the stage, each child stands below its parent.`,
+          python: "`Square.__mro__` is `Square`, `Rect`, `Shape`, `ABC`, `object`: the search ladder.",
+        },
+        {
+          after: 39,
+          tag: "surprise",
+          label: "Refused",
+          title: "`Shape()` is refused",
+          ask: {
+            question: "Line 39 runs `Shape()`. What happens?",
+            options: ["Python builds a Shape with no area", "TypeError: the slot `area` is empty"],
+            answer: 1,
+            explain: "Python checks the empty slots before it builds an object. `Shape` still has one, so it raises TypeError.",
+          },
+          body: `A contract cannot make objects. The \`except\` on line 40 catches the TypeError, and line 41 prints it.`,
+          key: "Build the children of an abstract class, not the class itself.",
+        },
+        {
+          after: 25,
+          tag: "concept",
+          label: "super()",
+          title: "`Square(2)` asks `Rect` to set it up",
+          ask: {
+            question: "`Square.__init__` runs `super().__init__(side, side)`. Which `__init__` runs next?",
+            options: ["`Rect.__init__`, with the same object", "`Shape.__init__`", "`Square.__init__` again"],
+            answer: 0,
+            explain: "`super()` is the next class up the ladder after `Square`: `Rect`. It gets the same `self`.",
+          },
+          body: `The ladder skips \`Square\` and runs \`Rect.__init__\` with the same object. It sets \`w\` and \`h\` to 2.
+
+When it returns, line 26 changes \`name\` to \`"square"\`.`,
+        },
+        {
+          after: 32,
+          tag: "concept",
+          label: "Private _r",
+          title: "`_r` stays inside the circle",
+          body: `A name that starts with \`_\` is private by agreement. Code outside the class should not use \`circle._r\`. It should call \`area()\`.
+
+On the stage, \`_r\` has a lock.`,
+          python: "Python does not block `_r`: the `_` is a promise between programmers. A name with two underscores, `__r`, gets the new name `_Circle__r`.",
+        },
+        {
+          after: 45,
+          tag: "concept",
+          label: "describe()",
+          title: "`shape.describe()` climbs to `Shape`",
+          body: `The loop sends \`describe\` to the rect. \`Rect\` has no \`describe\`, so Python climbs to \`Shape\`.
+
+\`Shape.describe\` runs, and \`self\` is the rect.`,
+        },
+        {
+          after: 10,
+          tag: "surprise",
+          label: "self.area()",
+          title: "The contract calls the child",
+          ask: {
+            question: "`describe` is in `Shape`, where `area` is empty. What does `self.area()` run?",
+            options: ["The empty `Shape.area`", "`Rect.area`, because `self` is a Rect"],
+            answer: 1,
+            explain: "The search starts at the class of `self`, not at the class of the code. `self` is a Rect.",
+          },
+          body: `The code of \`describe\` is in the contract, but the search for \`area\` starts at the class of \`self\`: \`Rect\`. It has \`area\`, so 2 × 3 = 6.`,
+          key: "A parent can call a method that only its children define.",
+        },
+        {
+          after: 10,
+          nth: 5,
+          tag: "surprise",
+          label: "Three answers",
+          title: "One message, three answers",
+          body: `The loop sent \`describe\` to a Rect, a Square and now a Circle. The line is the same, but \`self.area()\` finds another \`area\` each time: \`Rect.area\` two times (\`Square\` gets it from \`Rect\`), then \`Circle.area\`.`,
+          key: "Polymorphism: the caller sends one message, and the object decides the answer.",
+        },
+        {
+          after: "end",
+          tag: "result",
+          label: "Result",
+          title: "What the tour showed",
+          body: `Three lines of output, and five ideas of OOP. Change the code and press **Run**: the panel tells the story of your version too.`,
+        },
+      ],
+      takeaways: [
+        "An abstract class is a contract, and Python refuses to build it",
+        "A child fills the slots, or gets them from its parent",
+        "`super()` runs the version of the parent with the same `self`",
+        "`_name` is private by agreement",
+        "One message, and each object answers in its own way",
+      ],
+    },
   },
   {
     id: "dict",

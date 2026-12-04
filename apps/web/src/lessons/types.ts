@@ -46,7 +46,19 @@ export interface Scene {
   body: string;
   /** A "Key idea" box under the text. */
   key?: string;
+  /**
+   * Guess first: the scene asks this question before it shows its text. The learner
+   * picks an answer, then the scene explains. Guided mode waits for the answer.
+   */
+  ask?: Choice;
+  /** "In Python terms": the exact Python words for the idea of the scene. */
+  python?: string;
+  /** For code with classes: the view of the stage that this scene shows. */
+  lens?: "concept" | "memory";
 }
+
+/** A word of the story and the Python word for it: ["Blueprint", "class"]. */
+export type Glossary = [string, string][];
 
 export interface Lesson {
   id: string;
@@ -70,6 +82,10 @@ export interface Lesson {
   goals?: string[];
   /** Beat 3: the story of the run. Lessons without scenes use the step text only. */
   scenes?: Scene[];
+  /** The words of the story and their Python words, shown in the first scene. */
+  glossary?: Glossary;
+  /** "What you can now explain": shown in the last scene. */
+  takeaways?: string[];
   /** Beat 3: an extra note when a line has just run (key = line number). */
   notes?: Record<number, string>;
   /** Beat 4. */
