@@ -3,10 +3,14 @@
 //   - "guess first" scenes: the scene asks a question, and its text shows after the answer;
 //   - guided mode: tell a scene (aloud when the voice is on), play its steps, stop at the
 //     next scene, and wait there for an answer when that scene asks a question;
+//   - the narrator tells the spoken story of a scene (Scene.say), cue by cue. In guided mode
+//     a cue with a line moves the program to that line, so the voice and the code go together;
 //   - keys: Shift+→ / Shift+← scene, G guided, 1–4 answer the question of the scene.
 import { useEffect, useRef, useState } from "react";
-import { sceneIndexAt, speakable } from "../lessons/scenes";
-import type { Scene } from "../lessons/types";
+import { sceneIndexAt } from "../lessons/scenes";
+import type { Cue, Scene } from "../lessons/types";
+import { answerCues, askCues, cueLine, sceneCues, spokenFromCode } from "../lessons/voice";
+import type { Trace } from "../trace/types";
 import { useNarrator } from "./useNarrator";
 import type { usePlayer } from "./usePlayer";
 
@@ -20,10 +24,13 @@ export function useStory({
   starts,
   player,
   active,
+  trace,
 }: {
   scenes: Scene[];
   starts: (number | null)[];
   player: Player;
+  /** The run: a cue with a line looks for that line in the steps of its scene. */
+  trace: Trace | null;
   /** The story is on the screen (the keys and the voice work only then). */
   active: boolean;
 }) {
@@ -71,12 +78,30 @@ export function useStory({
   };
 
   /** The words for the narrator: the answer of the question first, then the scene. */
-  const tell = (i: number) => {
+  const tell = (i: number): Cue[] => {
     const s = scenes[i];
-    if (!s) return "";
+    if (!s) return [];
     const g = guesses[i];
-    const answer = s.ask && typeof g === "number" ? `${g === s.ask.answer ? "Correct." : "Not quite."} ${s.ask.explain} ` : "";
-    return speakable(`${answer}${s.title}. ${s.body}`);
+    // With the voice off, the learner reads the panel: wait for the time to read it.
+    if (!narrator.voice) return [spokenFromCode(`${s.title}. ${s.body}`)];
+    return [...(g !== undefined ? answerCues(s, g) : []), ...sceneCues(s)];
+  };
+
+  // Guided mode: a cue with a line moves the program to the next step of this scene on
+  // that line. The voice says "look at line 9", and line 9 lights up.
+  const at = useRef(index);
+  at.current = index;
+  const follow = (scene: number) => (cue: Cue) => {
+    const line = cueLine(cue);
+    if (line === undefined || !trace) return;
+    const nextStart = starts.slice(scene + 1).find((x) => x !== null && x !== undefined);
+    const end = (nextStart ?? trace.steps.length) - 1;
+    for (let j = Math.max(at.current, starts[scene] ?? 0); j <= end; j++) {
+      if (trace.steps[j].line === line) {
+        if (j !== at.current) player.seek(j);
+        return;
+      }
+    }
   };
 
   // Guided mode.
@@ -92,14 +117,17 @@ export function useStory({
       // Wait for the answer. Read the question one time.
       if (askedAloud.current !== sceneIdx) {
         askedAloud.current = sceneIdx;
-        narrator.speak(speakable(scenes[sceneIdx].ask!.question));
+        narrator.speak(askCues(scenes[sceneIdx]));
       }
       return;
     }
     narrated.current = sceneIdx;
-    narrator.speak(tell(sceneIdx), () => {
-      if (player.atEnd) setGuided(false);
-      else player.togglePlay();
+    narrator.speak(tell(sceneIdx), {
+      onCue: follow(sceneIdx),
+      done: () => {
+        if (at.current >= (trace?.steps.length ?? 1) - 1) setGuided(false);
+        else player.togglePlay();
+      },
     });
     // tell and pending read scenes and guesses, which are in the list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,7 +140,7 @@ export function useStory({
     const key = `${sceneIdx}:${pending(sceneIdx) ? "ask" : "body"}`;
     if (told.current === key) return;
     told.current = key;
-    narrator.speak(pending(sceneIdx) ? speakable(scenes[sceneIdx].ask!.question) : tell(sceneIdx));
+    narrator.speak(pending(sceneIdx) ? askCues(scenes[sceneIdx]) : tell(sceneIdx));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, guided, narrator.voice, sceneIdx, guesses]);
 

@@ -141,6 +141,11 @@ print(fact(4))
         after: 0,
         tag: "setup",
         label: "The setup",
+        say: [
+          "Here's a function that calls itself.",
+          [1, "Line one defines fact. Fact of four is four times fact of three: a smaller copy of the very same problem."],
+          "Keep your eye on the frames. Every call gets a frame of its own, with its own n.",
+        ],
         title: "A function that calls itself",
         body: `\`fact(n)\` gives n × (n − 1) × … × 1. It uses a smaller copy of the same problem: \`fact(4)\` is \`4 * fact(3)\`.
 
@@ -151,6 +156,11 @@ Watch the frames. Each call gets its own frame and its own \`n\`.`,
         after: 1,
         tag: "concept",
         label: "def",
+        say: [
+          "Python has read the def. Up on the stage, the name fact now points to a function.",
+          "But the body, lines two to four, hasn't run at all. It waits until someone calls fact.",
+          [6, "And line six is about to do just that."],
+        ],
         title: "`def` only makes the function",
         body: `The body on lines 2 to 4 does not run yet. \`def\` makes a function object and binds the name \`fact\` to it.
 
@@ -160,6 +170,11 @@ The body runs only when something calls \`fact\`.`,
         after: 6,
         tag: "flow",
         label: "First call",
+        say: [
+          [1, "Line six calls fact of four. A new frame lands on the stack, and in it, n is four."],
+          [2, "Line two asks: is four at most one? No, not even close."],
+          [4, "So we reach line four: four times fact of three. But Python can't multiply yet. It needs fact of three first."],
+        ],
         title: "`fact(4)` opens a frame",
         body: `Line 6 calls \`fact(4)\`. Python puts a new frame on the stack with \`n = 4\`.
 
@@ -169,6 +184,14 @@ The body runs only when something calls \`fact\`.`,
         after: 4,
         tag: "flow",
         label: "Going down",
+        say: [
+          [1, "So fact of four pauses, and calls fact of three. A second frame goes on the stack."],
+          [4, "Three isn't at most one either, so line four calls again."],
+          [1, "Fact of two. That's frame number three."],
+          [4, "Still not small enough. One more call."],
+          [1, "Fact of one. Count them: four frames, stacked up, each one waiting for the frame above it."],
+          [2, "Only the top frame runs. So, will this one call again?"],
+        ],
         title: "Each call waits for the next",
         body: `\`fact(4)\` pauses on line 4 and calls \`fact(3)\`. That call calls \`fact(2)\`, and \`fact(2)\` calls \`fact(1)\`.
 
@@ -180,6 +203,11 @@ Each frame waits on the stack with its own \`n\`. Count the frames as they appea
         nth: 4,
         tag: "surprise",
         label: "Base case",
+        say: [
+          "This time the test is true. One is at most one.",
+          [3, "So line three simply returns one. No new call. This is the base case, the floor of the stack."],
+          "Four frames open at once. This is as deep as we go.",
+        ],
         title: "The base case stops the calls",
         body: `In \`fact(1)\`, the test \`1 <= 1\` is True. This frame does not call \`fact\` again.
 
@@ -189,6 +217,12 @@ This is the deepest point: four \`fact\` frames are open at the same time.`,
         after: 3,
         tag: "flow",
         label: "Coming back",
+        say: [
+          [3, "Fact of one hands back one, and its frame leaves the stack."],
+          [4, "Now fact of two wakes up on line four, and can finally multiply. Two times one is two."],
+          "Then fact of three gets its turn: three times two, six.",
+          "Watch the stack shrink, frame by frame, as each answer drops down to the frame below.",
+        ],
         title: "The answers come back up",
         body: `\`fact(1)\` returns 1, and its frame leaves the stack. Now \`fact(2)\` can do its multiply: 2 × 1 = 2.
 
@@ -198,6 +232,11 @@ Each frame gives its answer to the frame below it: 2, then 6, then 24.`,
         after: "end",
         tag: "result",
         label: "Result",
+        say: [
+          "Fact of four gets its six, and returns four times six: twenty-four. Line six prints it.",
+          "The stack grew to four frames, then shrank back to one. Every recursive call works this way.",
+          "And the base case is what makes it stop. Without one, the stack grows until Python gives up with a recursion error.",
+        ],
         title: "24, one frame at a time",
         body: `The last frame, \`fact(4)\`, returns 4 × 6 = 24, and line 6 prints it.
 

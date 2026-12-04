@@ -103,7 +103,7 @@ export function Playground({ params }: { params: URLSearchParams }) {
   }, [trace, beats]);
   const showStory = !!tale && storyOn;
   const NONE = useMemo(() => [], []);
-  const story = useStory({ scenes: tale?.scenes ?? NONE, starts: tale?.starts ?? NONE, player, active: showStory });
+  const story = useStory({ scenes: tale?.scenes ?? NONE, starts: tale?.starts ?? NONE, player, active: showStory, trace });
   const [lensPick, setLensPick] = useState<{ scene: number; lens: Lens } | null>(null);
   const sceneLens = showStory ? tale!.scenes[story.sceneIdx]?.lens : undefined;
   const lens = lensPick && lensPick.scene === story.sceneIdx && sceneLens ? lensPick.lens : sceneLens;

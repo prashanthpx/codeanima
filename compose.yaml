@@ -54,6 +54,17 @@ services:
     ipc: host
     command: sh -c "npm install --no-audit --no-fund >/dev/null && mkdir -p screenshots && npm run -s smoke"
 
+  # The narrator's voice (Kokoro, offline). Records the spoken stories: make voice
+  tts:
+    <<: *dev
+    profiles: ["tts"]
+    build:
+      context: docker
+      dockerfile: tts.Dockerfile
+    image: codeanima-tts
+    working_dir: /repo/apps/web
+    command: python scripts/make-voice.py
+
   # Production image: static files served by nginx. No bind mount: it is self-contained.
   prod:
     profiles: ["prod"]

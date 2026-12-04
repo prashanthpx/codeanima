@@ -591,6 +591,57 @@ await page.waitForTimeout(200);
 check(Math.abs((await page.locator('[data-col="panel"]').boundingBox()).width - pw0 - 60) <= 4, "a drag to the left makes the story panel wider");
 await page.dblclick(".splitter-s2");
 
+// The narrator: the recorded voice plays, and in guided mode the program follows the cues.
+// The test browser has no sound: the audio stub records each clip and ends it at once.
+{
+  await page.goto(`${BASE}/#/python/learn/classes-and-objects`);
+  await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
+  await page.evaluate(() => {
+    window.__played = [];
+    window.__spoken = [];
+    HTMLMediaElement.prototype.play = function () {
+      // Note the step when the clip ends: the page has drawn the step of the cue by then.
+      const src = this.src;
+      setTimeout(() => {
+        window.__played.push({ src, step: document.querySelector(".step-count")?.textContent?.trim() });
+        this.dispatchEvent(new Event("ended"));
+      }, 60);
+      return Promise.resolve();
+    };
+    if (window.speechSynthesis) {
+      window.speechSynthesis.speak = (u) => {
+        window.__spoken.push(u.text);
+        setTimeout(() => u.onend?.(new Event("end")), 30);
+      };
+    }
+  });
+  await page.click('button:has-text("Next: predict")');
+  await page.locator(".option").first().click();
+  await page.click('button:has-text("Watch it run")');
+  await page.waitForSelector(".scene", { timeout: 20_000 });
+  const index = await page.evaluate(() => fetch("/voice/index.json").then((r) => r.json()));
+  await page.check('.scene-controls label:has-text("Read aloud") input');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.waitForTimeout(1500);
+  const first = await page.evaluate(() => window.__played.map((p) => p.src));
+  check(first.length >= 2 && first.every((src) => index.clips.includes(src.split("/").pop().replace(".mp3", ""))), `Read aloud plays the recorded voice (${first.length} clips of ${index.voice})`);
+  check((await page.evaluate(() => window.__spoken.length)) === 0, "a recorded story does not use the browser voice");
+  // Guided mode at the question of scene 3: the question is asked, then the answer and the cues.
+  await page.click('.scene-bar button:has-text("Build rex")');
+  await page.evaluate(() => (window.__played = []));
+  await page.click('.scene-controls button:has-text("Guided")');
+  await page.waitForTimeout(1500);
+  check((await page.evaluate(() => window.__played.length)) >= 3 && (await count(".scene-ask.open")) === 1, "guided mode asks the question aloud (lead, question, tail) and waits");
+  await page.evaluate(() => (window.__played = []));
+  await page.keyboard.press("2");
+  await page.waitForFunction(() => window.__played.length >= 6, null, { timeout: 15_000 });
+  const steps = await page.evaluate(() => window.__played.map((p) => p.step));
+  const cueSteps = steps.slice(2, 6);
+  check(new Set(cueSteps).size === 4, `the highlighted step follows the voice, cue by cue: ${cueSteps.join(", ")}`);
+  await page.click('.scene-controls button:has-text("Stop guide")');
+  await page.uncheck('.scene-controls label:has-text("Read aloud") input');
+}
+
 check((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "dark is the default theme");
 await page.click(".theme-toggle");
 check((await page.evaluate(() => document.documentElement.dataset.theme)) === "light", "the toggle switches to light");

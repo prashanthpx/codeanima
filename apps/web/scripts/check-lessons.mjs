@@ -5,7 +5,9 @@
 import { EXAMPLES } from "../src/examples.ts";
 import { LESSONS } from "../src/lessons/index.ts";
 import { missOutcome } from "../src/lessons/outcome.ts";
+import { existsSync, readFileSync } from "node:fs";
 import { sceneStarts } from "../src/lessons/scenes.ts";
+import { codeMarks, cueLine, cueText, recordedTexts, voiceKey } from "../src/lessons/voice.ts";
 import { makeTracer } from "./pyodide-trace.mjs";
 
 const trace = await makeTracer();
@@ -18,6 +20,36 @@ function checkChoice(lesson, where, c) {
   if (c.options.length < 2) fail(lesson, `${where}: needs 2 or more options`);
   if (!(c.answer >= 0 && c.answer < c.options.length)) fail(lesson, `${where}: answer ${c.answer} is not an option`);
   if (new Set(c.options).size !== c.options.length) fail(lesson, `${where}: options repeat`);
+}
+
+/**
+ * The spoken story of the scenes (Scene.say): every written scene has one, the texts have
+ * no code marks, and a cue line runs in its scene, in the order of the cues.
+ */
+function checkVoice(who, scenes, starts, t) {
+  scenes.forEach((sc, i) => {
+    const name = `scene ${i + 1} "${sc.label}"`;
+    if (!sc.say?.length) return fail(who, `${name}: no spoken story (say)`);
+    const texts = [...sc.say.map(cueText), ...(sc.sayAsk ? [sc.sayAsk] : []), ...(sc.sayAnswer ? [sc.sayAnswer] : [])];
+    for (const text of texts) {
+      const marks = codeMarks(text);
+      if (marks.length) fail(who, `${name}: the spoken text has ${marks.join(", ")}: "${text.slice(0, 60)}"`);
+      if (text.split(/\s+/).length > 60) fail(who, `${name}: a cue has more than 60 words; split it`);
+    }
+    if (sc.ask && (!sc.sayAsk || !sc.sayAnswer)) fail(who, `${name}: a question needs sayAsk and sayAnswer`);
+    if (starts[i] === null) return;
+    const next = starts.slice(i + 1).find((x) => x !== null);
+    const end = (next ?? t.steps.length) - 1;
+    let at = starts[i];
+    for (const cue of sc.say) {
+      const line = cueLine(cue);
+      if (line === undefined) continue;
+      let found = -1;
+      for (let j = at; j <= end; j++) if (t.steps[j].line === line) { found = j; break; }
+      if (found < 0) fail(who, `${name}: the cue for line ${line} does not run in the scene (steps ${at + 1} to ${end + 1})`);
+      else at = found;
+    }
+  });
 }
 
 for (const lesson of LESSONS) {
@@ -54,6 +86,7 @@ for (const lesson of LESSONS) {
     });
     const known = starts.filter((x) => x !== null);
     if (new Set(known).size !== known.length) fail(lesson, "two scenes start at the same step");
+    checkVoice(lesson, sc, starts, t);
     sceneInfo = `, scenes at steps ${starts.map((x) => (x === null ? "?" : x + 1)).join(" ")}`;
   }
 
@@ -81,7 +114,18 @@ for (const ex of EXAMPLES.filter((e) => e.story)) {
   });
   const known = starts.filter((x) => x !== null);
   if (new Set(known).size !== known.length) fail(who, "two scenes start at the same step");
+  checkVoice(who, sc, starts, t);
   console.log(`${problems.some((p) => p.startsWith(who.id + ":")) ? "FAIL" : "PASS"} ${who.id} (${t.steps.length} steps, scenes at steps ${starts.map((x) => (x === null ? "?" : x + 1)).join(" ")})`);
+}
+
+// Every spoken text has its recording (make voice).
+{
+  const index = "public/voice/index.json";
+  const have = new Set(existsSync(index) ? JSON.parse(readFileSync(index, "utf8")).clips : []);
+  const stories = [...LESSONS.filter((l) => l.scenes).map((l) => l.scenes), ...EXAMPLES.filter((e) => e.story).map((e) => e.story.scenes)];
+  const missing = recordedTexts(stories).filter((text) => !have.has(voiceKey(text)));
+  if (missing.length) problems.push(`voice: ${missing.length} spoken texts have no recording. Run: make voice`);
+  else console.log(`voice: all ${have.size} spoken texts are recorded`);
 }
 
 if (problems.length) {

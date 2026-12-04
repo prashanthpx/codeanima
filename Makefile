@@ -4,6 +4,7 @@
 #   make dev     start the playground at http://<host>:5173
 #   make check   tests + typecheck + build + Pyodide smoke test + lesson check
 #   make lessons run every lesson in Pyodide and check its answers
+#   make voice   record the spoken stories (Kokoro voice, in a container) into public/voice/
 #   make e2e     browser smoke test (headless Chromium in a container)
 #   make stop    stop all codeanima containers
 
@@ -16,7 +17,7 @@ COMPOSE := docker compose
 PY      := $(COMPOSE) run --rm py
 NODE    := $(COMPOSE) run --rm node
 
-.PHONY: help setup images install test dev dev-bg stop e2e typecheck build smoke lessons captions check trace prod prod-down shell-py shell-node clean
+.PHONY: help setup images install test dev dev-bg stop e2e typecheck build smoke lessons captions voice check trace prod prod-down shell-py shell-node clean
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -65,6 +66,12 @@ lessons:
 # Print every step caption of a lesson: make captions LESSON=recursion (or EXAMPLE=oop-tour)
 captions:
 	$(COMPOSE) run --rm -e LESSON=$(LESSON) -e EXAMPLE=$(EXAMPLE) node npm run -s captions
+
+# Record the narrator's voice for every spoken text of the written stories. Only new or
+# changed texts are recorded; old clips are removed. The clips are in git.
+voice:
+	$(NODE) npm run -s voice-lines
+	$(COMPOSE) --profile tts run --rm tts
 
 check: test typecheck build smoke lessons
 

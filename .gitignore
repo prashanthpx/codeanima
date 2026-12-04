@@ -13,3 +13,6 @@ research/video/
 
 # Local screenshots that are not part of the project
 /Screenshot*.png
+
+# The list of texts for make voice (made from the lessons)
+apps/web/voice-lines.json

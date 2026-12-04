@@ -10,8 +10,14 @@ grayed out on the landing page and in the course tree).
   Levels 1–5 now. Watch can be told as a **story**: 3 to 8 written scenes (a tag, a title,
   short text, a key idea, "what changed in this scene" and "up next"), a named scene bar above
   the step slider, and **Guided** mode (`G`), which tells a scene, plays its steps and stops at
-  the next scene. **Read aloud** uses the browser's own voice (Web Speech API; key
-  `codeanima-voice`). A scene can also:
+  the next scene. **Read aloud** turns on the narrator (key `codeanima-voice`). The narrator
+  does not read the panel: each scene has a **spoken story** (`say`), told to the listener,
+  that points at the code and the stage. In guided mode a cue with a line (`[9, "Look at
+  line nine…"]`) moves the program to that line when the voice starts it, so the voice and
+  the highlighted line go together. The voice is recorded with **Kokoro** (`af_heart`, a warm
+  female voice; offline, in a container) by `make voice`, so it sounds the same on every
+  computer. Text with no recording (a story made from the learner's own code) goes to the
+  browser's most natural female English voice. A scene can also:
   - **guess first** (`ask`): the scene shows a question and hides its text until the learner
     answers (a click, or the keys `1`–`4`) or skips. Guided mode waits for the answer. The panel
     counts the right guesses, and the scene bar marks these scenes with `?`;
@@ -97,6 +103,7 @@ Open `http://<this-host>:5173` (landing page), `#/python` (lessons) or `#/python
 | `make build` | Production build into `apps/web/dist` |
 | `make smoke` | Run the tracer inside real Pyodide (Node) |
 | `make captions LESSON=<id>` | Print the caption of every step of a lesson (all lessons without `LESSON`) |
+| `make voice` | Record the narrator's voice for the written stories into `apps/web/public/voice/` (only new or changed texts; the clips are in git). Set the voice in `apps/web/src/lessons/voice.ts` |
 | `make lessons` | Run every lesson in Pyodide. Fails when a lesson answer, a tweak solution or a note line does not match what Python does |
 | `make check` | `test` + `typecheck` + `build` + `smoke` + `lessons` |
 | `make e2e` | Browser test in headless Chromium (Playwright container). Screenshots go to `apps/e2e/screenshots/` |
@@ -175,6 +182,10 @@ codeanima/
      question (`ask`) must be a valid choice, and `lens` is `"concept"` or `"memory"`.
      The written story of a playground example (`story` in `examples.ts`) gets the same
      checks, with up to 10 scenes.
+   - every written scene has a spoken story (`say`; a question also needs `sayAsk` and
+     `sayAnswer`). The spoken text has no code marks (no backticks, underscores, brackets or
+     `a.b`), each cue has 60 words or fewer, a cue line runs in its scene in the order of
+     the cues, and every spoken text has its recording (`make voice`).
    To find the steps, run `make captions LESSON=<id>` (or `EXAMPLE=<id>`): it prints every
    step with its event and line.
 4. Run `make e2e` to check the lesson flow in a browser.

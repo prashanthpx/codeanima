@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "smoke": "npm run sync-assets && node scripts/smoke-pyodide.mjs",
     "lessons": "npm run sync-assets && node scripts/check-lessons.mjs",
-    "captions": "npm run sync-assets && node scripts/dump-captions.mjs"
+    "captions": "npm run sync-assets && node scripts/dump-captions.mjs",
+    "voice-lines": "node scripts/voice-lines.mjs"
   },
   "dependencies": {
     "@codemirror/lang-python": "6.1.6",

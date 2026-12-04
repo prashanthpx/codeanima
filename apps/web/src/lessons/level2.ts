@@ -80,6 +80,11 @@ print(a)
         after: 0,
         tag: "setup",
         label: "The setup",
+        say: [
+          "Here's a little puzzle. One list, and two names for it.",
+          [1, "Line one makes the list. Line two gives it a second name. Then we change it through one name, and print the other."],
+          "Hold on to your guess. The picture will tell you if you're right.",
+        ],
         title: "Two names, one question",
         body: `This program makes one list and gives it two names. Then it changes the list through one name and prints the other name.
 
@@ -90,6 +95,11 @@ Keep your prediction in mind. The picture will show you if it was correct.`,
         after: 1,
         tag: "concept",
         label: "A list",
+        say: [
+          "Up on the stage, a list appears on the right, holding one and two.",
+          "On the left, in the frame, lives the name a. See the arrow between them? A name is just a tag pinned to an object.",
+          [2, "Now look at line two. What do you think b equals a really does?"],
+        ],
         title: "A name points to a list",
         body: `Line 1 makes a list object with two slots, and the name \`a\` points to it.
 
@@ -99,6 +109,12 @@ The name lives in the frame on the left. The list lives with the objects on the 
         after: 2,
         tag: "surprise",
         label: "b = a",
+        say: [
+          "Watch the stage. A second arrow appears, from b, to the very same list.",
+          "Count the lists on the right. Still just one. Nothing was copied.",
+          "Assignment never copies. It only pins one more tag on the same object.",
+          [3, "So what happens when line three changes the list through b?"],
+        ],
         title: "`b = a` copies nothing",
         body: `Line 2 does not make a new list. It adds a second arrow to the **same** list.
 
@@ -109,6 +125,11 @@ Count the lists on the right: there is still only one.`,
         after: 3,
         tag: "flow",
         label: "Append",
+        say: [
+          "b dot append three. Python follows the arrow from b, and adds a three to the end of that list.",
+          "Now look at the arrows. Neither one moved. The list changed in place, right under both names.",
+          [4, "Line four prints a. So what will a find?"],
+        ],
         title: "A change through `b`",
         body: `\`b.append(3)\` adds a slot to the list that \`b\` points to. \`a\` points to that same list.
 
@@ -118,6 +139,11 @@ The list changes in place. Neither arrow moves.`,
         after: "end",
         tag: "result",
         label: "Result",
+        say: [
+          "There it is: one, two, three. The name a sees the three too.",
+          "Two names on one list share every change, because there's only one list to change.",
+          "Want two separate lists? Make a copy, with a dot copy. You'll try that next.",
+        ],
         title: "`a` sees the 3",
         body: `\`print(a)\` follows the arrow from \`a\` and finds \`[1, 2, 3]\`.
 
@@ -182,6 +208,11 @@ print(grid)
         after: 0,
         tag: "setup",
         label: "The setup",
+        say: [
+          "You made a copy, so you're safe. Or are you?",
+          [1, "Line one builds a grid, a list of two rows. Line two copies it, line three changes the copy, and line four prints the original."],
+          "If the copy were complete, the grid would never change. Let's find out.",
+        ],
         title: "A copy that is not safe",
         body: `This program makes a grid: a list of two rows. It copies the grid with \`copy()\`, changes the copy and prints the original.
 
@@ -192,6 +223,11 @@ If the copy were complete, \`grid\` would not change.`,
         after: 1,
         tag: "concept",
         label: "Nested lists",
+        say: [
+          "Look at the stage. Line one made not one list, but three: an outer list, and two inner rows.",
+          "Follow the two arrows that leave the outer list. Each slot holds an arrow to a row, not the row itself.",
+          [2, "Now line two calls copy. But what exactly gets copied?"],
+        ],
         title: "A list of lists",
         body: `Line 1 makes three lists: one outer list and two inner rows. Each slot of the outer list points to a row.
 
@@ -201,6 +237,12 @@ Follow the two arrows that leave the outer list.`,
         after: 2,
         tag: "surprise",
         label: "copy()",
+        say: [
+          "A new outer list appears, with the name dup. But look closely at its slots.",
+          "Its arrows go to the very same two rows as the arrows of grid. Two outer lists, and still only two rows.",
+          "A shallow copy copies the arrows, not the things at the end of them.",
+          [3, "So what happens when line three changes a row through dup?"],
+        ],
         title: "`copy()` copies one level",
         body: `\`grid.copy()\` makes a **new outer list**. Its slots are copies of the old slots, so they point to the **same** two rows.
 
@@ -211,6 +253,11 @@ There are now two outer lists, but still only two rows.`,
         after: 3,
         tag: "flow",
         label: "Change",
+        say: [
+          "Python follows the first arrow of dup to the first row. And that row is shared.",
+          "So the nine lands in the row that grid points to as well. Neither outer list changed at all.",
+          [4, "Line four prints grid. Can you guess what it shows?"],
+        ],
         title: "`dup[0][0] = 9`",
         body: `Python follows \`dup[0]\` to the first row. That row is shared, so the 9 goes into the row that \`grid[0]\` also points to.
 
@@ -220,6 +267,11 @@ The outer lists did not change. Only the shared row changed.`,
         after: "end",
         tag: "result",
         label: "Result",
+        say: [
+          "And there it is: nine, zero, then zero, zero. The grid changed too.",
+          "The copy didn't protect the rows, because the rows were never copied.",
+          "For a copy that goes all the way down, use deepcopy from the copy module. Each copy then gets rows of its own. You'll try it in the next step.",
+        ],
         title: "`grid` changed too",
         body: `\`print(grid)\` shows \`[[9, 0], [0, 0]]\`. The copy did not protect the rows.
 

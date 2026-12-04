@@ -62,6 +62,11 @@ print(fido.name, fido.tricks)
         after: 0,
         tag: "setup",
         label: "The setup",
+        say: [
+          "Let's meet our first blueprint.",
+          [1, "Look at line one. The word class tells Python: get ready, I'm about to describe a kind of thing. Here, that thing is a dog."],
+          "Notice that no dog exists yet. Python is only reading the plan.",
+        ],
         title: "A blueprint for dogs",
         body: `Line 1 starts a \`class\` statement. Python reads the body and makes a **blueprint** with the name \`Dog\`.
 
@@ -72,6 +77,12 @@ No dog exists yet. A blueprint only describes dogs.`,
         nth: 2,
         tag: "concept",
         label: "Blueprint",
+        say: [
+          "Python has finished reading the plan. Up on the stage, a new blueprint appears, with the name Dog.",
+          "Inside it are two methods. Init sets up a new dog, and learn teaches it a trick.",
+          "Remember this part: there is just one copy of each method, and it lives in the blueprint.",
+          [10, "Now line ten asks for a real dog."],
+        ],
         title: "`Dog` is a blueprint with two methods",
         body: `The blueprint holds two methods: \`__init__\` and \`learn\`. There is **one copy** of each method, in the class.
 
@@ -82,6 +93,14 @@ The objects that we build will not get copies. They use the methods of their cla
         after: 10,
         tag: "flow",
         label: "Build rex",
+        sayAsk: "Line ten says Dog, with the name Rex. Python calls the init method, and init has a helper called self. So what is self? One: the Dog class. Two: the new, empty object. Or three: the name rex?",
+        sayAnswer: "Self is the brand new, empty object. Python makes the object first, then hands it to init to fill in. The name rex comes last.",
+        say: [
+          [2, "Watch the init method start. Python has just built an empty dog, and inside init, that dog is called self."],
+          [3, "Line three gives it a name: Rex."],
+          [4, "Line four gives it a trick counter, starting at zero."],
+          [11, "The init method is done. Only now does the tag rex get pinned onto the new dog. You can see it on the stage."],
+        ],
         title: '`Dog("Rex")` builds an object',
         ask: {
           question: '`Dog("Rex")` runs `__init__(self, name)`. What is `self`?',
@@ -98,6 +117,12 @@ When \`__init__\` is done, line 10 puts the name tag \`rex\` on the new object.`
         after: 11,
         tag: "flow",
         label: "Build fido",
+        say: [
+          [2, "Line eleven asks the same blueprint for a second dog. Init runs again, with a fresh, empty self."],
+          [3, "This time, the name is Fido."],
+          [4, "And Fido gets a trick counter of its own, also at zero."],
+          [12, "Now there are two dogs on the stage. Two objects, one blueprint. Each dog keeps its own name and counter, while the methods stay in the class."],
+        ],
         title: "A second object with its own attributes",
         body: `The same blueprint builds a second dog. It has its **own** \`name\` and its own \`tricks\`.
 
@@ -108,6 +133,15 @@ Two objects, one class. The methods stay in the class.`,
         after: 12,
         tag: "concept",
         label: "rex.learn()",
+        sayAsk: "Line twelve sends the message learn to Rex. Inside learn, line seven adds one to self dot tricks. Which dog changes? One: only Rex. Two: Rex and Fido. Or three: the Dog class itself?",
+        sayAnswer: "Only Rex changes. The message went to Rex, so inside learn, self is Rex. Fido is not touched at all.",
+        say: [
+          [6, "Here's the secret. Rex dot learn really means: take the learn method from the Dog blueprint, and run it with Rex as self."],
+          [7, "The stage now shows memory. See how self and rex are two arrows to the very same dog? So when line seven adds one, it's Rex's counter that goes up."],
+          [13, "Line thirteen sends the same message again."],
+          [7, "And Rex is up to two tricks."],
+          [14, "What about Fido? Fido never got a message, so Fido still has zero."],
+        ],
         title: "`rex.learn()`: a message to `rex`",
         lens: "memory",
         ask: {
@@ -125,6 +159,11 @@ Two objects, one class. The methods stay in the class.`,
         after: "end",
         tag: "result",
         label: "Result",
+        say: [
+          "And there's our answer: Rex two, Fido zero.",
+          "One blueprint, and one learn method, shared by every dog. But each dog keeps its own pocket of attributes.",
+          "And self is not magic. It's simply the object in front of the dot.",
+        ],
         title: "Rex 2, Fido 0",
         body: `\`rex\` learned two tricks. \`fido\` learned none. Each object keeps its own attributes, but both use the one \`learn\` method of the class.`,
         key: "`self` is not magic. It is the object before the dot.",
@@ -215,6 +254,12 @@ print(rex.intro())
         after: 0,
         tag: "setup",
         label: "The setup",
+        say: [
+          "This time, we have a whole family of blueprints.",
+          [1, "Line one begins the parent, Animal. Later, at line twelve, comes its child, Dog."],
+          [5, "Python reads the methods one by one. Here's speak."],
+          [8, "And here's intro. Nothing runs yet. Python is still only reading the plan."],
+        ],
         title: "A family of blueprints",
         body: `This program has two blueprints. \`Animal\` is the parent. \`Dog\` is its child.
 
@@ -225,6 +270,12 @@ On the stage, a child stands below its parent, with an **is a** line between the
         nth: 2,
         tag: "concept",
         label: "Animal",
+        say: [
+          "The Animal blueprint is ready. Up on the stage, it holds three methods.",
+          "Its speak just says three dots. An animal in general has no sound of its own.",
+          "Keep an eye on intro. It builds a sentence, and it asks self dot speak for the sound.",
+          [12, "Now line twelve starts a second blueprint."],
+        ],
         title: "`Animal`: the parent blueprint",
         body: `\`Animal\` has three methods: \`__init__\`, \`speak\` and \`intro\`. Its \`speak\` gives only \`"..."\`: an animal in general has no sound.
 
@@ -235,6 +286,12 @@ On the stage, a child stands below its parent, with an **is a** line between the
         nth: 2,
         tag: "concept",
         label: "Dog is Animal",
+        say: [
+          "See the Dog blueprint standing below Animal, with an is a line between them? That's what Animal in the brackets on line twelve means.",
+          "Dog writes only one method, its own speak. It covers up the speak of Animal. That's called an override.",
+          "Everything else, init and intro, Dog simply inherits, for free.",
+          [17, "Line seventeen asks for a real dog. But wait. Dog has no init of its own."],
+        ],
         title: "`Dog` is an `Animal`",
         body: `\`class Dog(Animal)\` makes a child class. \`Dog\` defines only \`speak\`, and it **replaces** the \`speak\` of \`Animal\`. This is an override.
 
@@ -245,6 +302,13 @@ On the stage, a child stands below its parent, with an **is a** line between the
         after: 17,
         tag: "flow",
         label: "Build rex",
+        sayAsk: "Line seventeen builds a Dog named Rex. But the Dog blueprint has no init method. So what happens? One: a type error, because Dog has no init. Two: Python uses the init of Animal. Or three: the new dog gets no name?",
+        sayAnswer: "Python uses the init of Animal. It climbs the search ladder: first Dog, then Animal. Animal has an init, so that one runs, with the new dog as self.",
+        say: [
+          [2, "Watch the search ladder. Dog says no, so Python climbs one rung up to Animal, and runs its init."],
+          [3, "Line three gives the new object a name, Rex. And self here is a Dog, not a plain animal."],
+          [18, "Now the tag rex is pinned on. Next, line eighteen sends rex a message: intro."],
+        ],
         title: '`Dog("Rex")` borrows `__init__`',
         ask: {
           question: '`Dog` has no `__init__`. What happens at `Dog("Rex")`?',
@@ -260,6 +324,11 @@ On the stage, a child stands below its parent, with an **is a** line between the
         after: 18,
         tag: "concept",
         label: "rex.intro()",
+        say: [
+          "Rex gets the message intro. Where does Python look first? In the class of rex, Dog.",
+          [8, "Dog has no intro, so up the ladder we go. Animal has one, and line eight starts to run it."],
+          [9, "Remember, self is still rex. Line nine needs a sound, so it calls self dot speak. And that's the big question."],
+        ],
         title: "`rex.intro()` climbs the ladder",
         body: `\`rex\` is a Dog. Python asks \`Dog\` for \`intro\`: no. Then it asks \`Animal\`: yes.
 
@@ -270,6 +339,13 @@ On the stage, a child stands below its parent, with an **is a** line between the
         after: 9,
         tag: "surprise",
         label: "self.speak()",
+        sayAsk: "Line nine lives in the Animal blueprint, and it calls self dot speak. Which speak runs? One: the speak of Animal, because the code is in Animal. Or two: the speak of Dog, because self is a Dog?",
+        sayAnswer: "The speak of Dog runs. Python doesn't care where the code is written. It looks at the object, and self is rex, a Dog, so the search starts at Dog again.",
+        say: [
+          [13, "See the jump? Python went right back to the bottom of the ladder, and found speak in Dog, on line thirteen."],
+          [14, "Line fourteen hands back Woof."],
+          [9, "And back in intro, the sentence is complete. Here's the idea to keep: every message starts its search at the object's own class."],
+        ],
         title: "`self.speak()` starts at the bottom again",
         ask: {
           question: "Line 9 is in `Animal`, and it calls `self.speak()`. Which `speak` runs?",
@@ -286,6 +362,11 @@ On the stage, a child stands below its parent, with an **is a** line between the
         after: "end",
         tag: "result",
         label: "Result",
+        say: [
+          "Rex says Woof. Two blueprints built one sentence: intro came from Animal, and Woof came from Dog.",
+          "That's why an override works. The parent's code calls the child's version, because self is the child.",
+          "So a child can change one small part, and still reuse everything else.",
+        ],
         title: "Rex says Woof",
         body: `\`intro\` came from \`Animal\`. \`speak\` came from \`Dog\`. Two classes built one sentence.
 
@@ -397,6 +478,12 @@ print(sq.area())
         after: 0,
         tag: "setup",
         label: "The setup",
+        say: [
+          [1, "Line one borrows two tools from Python's A B C module: ABC, and abstractmethod."],
+          [4, "Line four starts a blueprint called Shape. But this one is special."],
+          [5, "Line five puts a little label on the method below it. It says: this one is abstract."],
+          "On the stage, watch for a dashed slot. It's a promise that some child will have to keep.",
+        ],
         title: "A contract and two shapes",
         body: `\`Shape\` is a contract. \`Rect\` and \`Square\` are real shapes.
 
@@ -407,6 +494,11 @@ Watch the dashed slot on the stage: it is a promise that a child class must keep
         nth: 3,
         tag: "concept",
         label: "Contract",
+        say: [
+          "Shape is ready, and it's not a normal blueprint. It's a contract.",
+          "It says every shape must have an area. But look at the area slot on the stage. It's dashed, and empty. Shape gives no answer of its own.",
+          [10, "So who fills it? Line ten starts Rect, a child that signs the contract."],
+        ],
         title: "`Shape` is a contract",
         body: `\`Shape(ABC)\` with \`@abstractmethod\` says: every shape **must** have \`area\`. But \`Shape\` gives no body for it. Its slot is empty.`,
         python: "`ABC` and `@abstractmethod` come from the `abc` module.",
@@ -416,6 +508,11 @@ Watch the dashed slot on the stage: it is a promise that a child class must keep
         nth: 2,
         tag: "concept",
         label: "Rect fills it",
+        say: [
+          "Rect is built. Up on the stage, its area slot isn't dashed any more. It has a real body: width times height.",
+          "The contract is met, so Python will happily build Rect objects.",
+          [19, "Line nineteen starts one more blueprint, Square, a child of Rect."],
+        ],
         title: "`Rect` fills the slot",
         body: `\`Rect\` is a \`Shape\`, and it gives \`area\` a body: \`w * h\`.
 
@@ -426,6 +523,11 @@ Now the contract is met, so Python can build \`Rect\` objects.`,
         nth: 2,
         tag: "concept",
         label: "Square",
+        say: [
+          "Square writes just one method, its own init, which takes a single side. It has no area at all. It'll borrow the one from Rect.",
+          [24, "Now line twenty four opens a try block. We're about to test the contract."],
+          [25, "Line twenty five asks for a plain Shape. Can Python build an object from a contract with an empty slot?"],
+        ],
         title: "`Square` is a `Rect`",
         body: `\`Square\` has its own \`__init__\` with one side. It has no \`area\`: it gets the one from \`Rect\`.`,
       },
@@ -433,6 +535,12 @@ Now the contract is met, so Python can build \`Rect\` objects.`,
         after: 25,
         tag: "surprise",
         label: "Refused",
+        say: [
+          [25, "No. Python checks the slots before it builds anything. Area is still empty, so it raises a type error, and no shape is made."],
+          [26, "The error jumps to line twenty six, where except catches it."],
+          [27, "And line twenty seven prints: Shape refused."],
+          "Here's the rule to keep. A contract can't make objects. It only makes rules for its children.",
+        ],
         title: "`Shape()` is refused",
         body: `Python checks the slots before it builds. \`area\` is still empty, so Python raises \`TypeError\` and builds nothing.
 
@@ -443,6 +551,11 @@ The \`except\` on line 26 catches the error, and line 27 prints the message.`,
         after: 29,
         tag: "flow",
         label: "Build sq",
+        say: [
+          "Line twenty nine asks for a Square with a side of three.",
+          [20, "Python builds an empty square and runs its init. Self is the new square, and side is three."],
+          [21, "But Square doesn't set a width or a height itself. Line twenty one hands the job to its parent, with super."],
+        ],
         title: "`Square(3)` builds a square",
         body: `Python makes a new \`Square\` object and runs \`Square.__init__\` with \`side = 3\`.
 
@@ -452,6 +565,14 @@ The \`except\` on line 26 catches the error, and line 27 prints the message.`,
         after: 21,
         tag: "concept",
         label: "super()",
+        sayAsk: "Line twenty one calls super, then init, with side and side. Which init runs? One: the init of Square, again. Two: the init of Rect, the next class up. Or three: the init of Shape?",
+        sayAnswer: "The init of Rect runs. Super means the next class up the search ladder after Square, and that's Rect. It runs with the very same self.",
+        say: [
+          [11, "Watch the ladder. Super skips Square and climbs one rung to Rect."],
+          [12, "Line twelve puts a width of three on the square."],
+          [13, "Line thirteen adds a height of three. Same object, same self, all the way through."],
+          [30, "Back at the top, the tag sq is pinned on. The child reused its parent's code without copying a word."],
+        ],
         title: "`super()` asks the parent",
         ask: {
           question: "Line 21 calls `super().__init__(side, side)`. Which `__init__` runs?",
@@ -468,6 +589,12 @@ The child uses the code of the parent. It does not copy it.`,
         after: 30,
         tag: "result",
         label: "sq.area()",
+        say: [
+          "Line thirty sends sq the message area. Square has no area, so up the ladder we go.",
+          [15, "Rect has one, on line fifteen."],
+          [16, "Width times height. Three times three. That's nine."],
+          [30, "One contract, one class that keeps it, and one child that reuses everything."],
+        ],
         title: "9: the area comes from `Rect`",
         body: `\`sq.area()\` climbs the ladder: \`Square\` has no \`area\`, and \`Rect\` has it. 3 × 3 = 9.
 
@@ -569,6 +696,13 @@ for thing in [Cat(), Duck(), Robot()]:
         after: 0,
         tag: "setup",
         label: "The setup",
+        say: [
+          "Meet three strangers.",
+          [1, "Line one is a Cat."],
+          [6, "Line six, a Duck."],
+          [11, "And line eleven, a Robot. No family here. None of them is the parent of another."],
+          "But listen closely. Each one has a method with the very same name: speak.",
+        ],
         title: "Three strangers",
         body: `Three blueprints: \`Cat\`, \`Duck\` and \`Robot\`. They are not a family: no class is the parent of another.
 
@@ -579,6 +713,11 @@ Each one has a method with the same name: \`speak\`.`,
         nth: 2,
         tag: "concept",
         label: "Blueprints",
+        say: [
+          "Up on the stage, three separate blueprints, each with its own speak inside. See how no line joins them?",
+          "The only thing they share is a name.",
+          [16, "Now line sixteen builds one object from each blueprint, and puts them in a list."],
+        ],
         title: "Same name, three bodies",
         body: `On the stage, three separate blueprints each have their own \`speak\`. No line joins them. Only the name of the method is the same.`,
       },
@@ -586,6 +725,10 @@ Each one has a method with the same name: \`speak\`.`,
         after: 16,
         tag: "flow",
         label: "Three objects",
+        say: [
+          "The loop picks the first object. The tag thing now points at the Cat.",
+          [17, "Line seventeen sends thing the message speak. But thing is just a tag. So who will answer?"],
+        ],
         title: "One object of each kind",
         body: `Line 16 builds a list with a Cat, a Duck and a Robot. The loop name \`thing\` points to one of them at a time.
 
@@ -595,6 +738,11 @@ Now \`thing\` is the Cat.`,
         after: 17,
         tag: "concept",
         label: "Cat answers",
+        say: [
+          [2, "Python asks the class of thing. That's Cat, and Cat has a speak."],
+          [3, "Line three hands back Meow, and out it goes."],
+          [17, "The loop moves on. The tag thing slides over to the Duck, and the very same line runs again."],
+        ],
         title: "`thing.speak()`: the Cat answers",
         body: `Python asks the class of \`thing\`: \`Cat\`. It has \`speak\`, so \`Cat.speak\` runs and gives \`"Meow"\`.`,
       },
@@ -603,6 +751,14 @@ Now \`thing\` is the Cat.`,
         nth: 2,
         tag: "surprise",
         label: "Duck answers",
+        sayAsk: "Line seventeen runs again, word for word the same. But now thing points at the Duck. What does thing dot speak give? One: Meow, because the line did not change. Or two: Quack, because the object changed?",
+        sayAnswer: "It gives Quack. The line is the same, but thing points at a different object. Python looks up speak on the Duck, so the Duck's version runs.",
+        say: [
+          [7, "Watch the jump. This time, Python lands in the Duck blueprint, on line seven."],
+          [8, "And Quack comes back."],
+          "Here's the secret. Python finds the method at the very moment of the call, on whatever object is in front of the dot. One message, many answers.",
+          [17, "One more time. It's the Robot's turn."],
+        ],
         title: "Same line, new answer",
         ask: {
           question: "The same line runs again, now with the Duck. What does `thing.speak()` give?",
@@ -620,6 +776,11 @@ This is polymorphism: the caller does not need to know the kind of object.`,
         nth: 3,
         tag: "flow",
         label: "Robot answers",
+        say: [
+          [12, "Off to the Robot blueprint, on line twelve."],
+          [13, "Beep."],
+          "Notice that the loop never asked what kind of thing it held. If it can speak, that's good enough. People call this duck typing.",
+        ],
         title: "And the Robot says Beep",
         body: `A third kind of object gives a third answer. The loop never checks the type.`,
         python: 'This style is called **duck typing**: "if it can speak, it is good enough".',
@@ -628,6 +789,10 @@ This is polymorphism: the caller does not need to know the kind of object.`,
         after: "end",
         tag: "result",
         label: "Result",
+        say: [
+          "Meow, Quack, Beep. One message, three answers.",
+          "And here's the beauty of it. Write a fourth blueprint with a speak, drop it in the list, and the loop works without changing a single line.",
+        ],
         title: "Meow, Quack, Beep",
         body: `One message, three answers. Add a fourth class with a \`speak\`, and the loop works with no change.`,
       },
@@ -719,6 +884,12 @@ print(red.members)
         after: 0,
         tag: "setup",
         label: "The setup",
+        say: [
+          "One blueprint, two teams. Let's see where each team keeps its things.",
+          [1, "Line one starts the Team blueprint."],
+          [2, "Now look at line two. A list called members, sitting right in the class body, not inside init. Remember that."],
+          [7, "Then come two methods, init and join."],
+        ],
         title: "Two teams, one blueprint",
         body: `One blueprint, \`Team\`, and two teams built from it: \`red\` and \`blue\`.
 
@@ -729,6 +900,12 @@ Look at where each attribute lives: in the class, or in the object.`,
         nth: 2,
         tag: "concept",
         label: "Shared list",
+        say: [
+          "The blueprint is done. Up on the stage, members sits on the blueprint itself. Think of it as a shared shelf: one list, for every team this blueprint will ever build.",
+          [11, "Line eleven builds the red team."],
+          [5, "Init gives it a name, red, in its own pocket."],
+          [12, "And line twelve builds the blue team."],
+        ],
         title: "`members` lives in the class",
         body: `\`members = []\` is in the class body, not in \`__init__\`. So the list belongs to the **blueprint** \`Team\`: one list, on a shared shelf.
 
@@ -739,6 +916,12 @@ On the stage, the blueprint shows \`members\` as class data.`,
         after: 12,
         tag: "flow",
         label: "Two teams",
+        say: [
+          [4, "Init runs again, with a fresh, empty self."],
+          [5, "Blue gets a name in its own pocket too."],
+          "Now look closely at both objects. Each has a name, and nothing else. No members anywhere. Init never made one.",
+          [13, "So what happens when line thirteen asks red to take in a new member?"],
+        ],
         title: "Two objects with only a `name`",
         body: `Each team gets its own \`name\` in its own pocket. Look at the objects: they have **no** \`members\` attribute. \`__init__\` never makes one.`,
       },
@@ -746,6 +929,13 @@ On the stage, the blueprint shows \`members\` as class data.`,
         after: 13,
         tag: "concept",
         label: "red.join()",
+        sayAsk: "Line thirteen sends red the message join, with Ana. Inside join, line eight uses self dot members. But red has no members of its own. So what does it find? One: an attribute error. Two: the list in the Team class. Or three: a new, empty list just for red?",
+        sayAnswer: "It finds the list in the Team class. Looking up an attribute climbs just like a method: first the object's own pocket, then its class. Red's pocket has no members, so Python reaches the shared shelf.",
+        say: [
+          [7, "The stage now shows memory. Self is red, and red's pocket holds only a name."],
+          [8, "So Python climbs to the shelf, and append puts Ana into the shared list. Not red's list. The blueprint's list."],
+          [14, "Now line fourteen sends the same message to blue, with Bo. Can you guess where Bo will land?"],
+        ],
         title: "`self.members` climbs to the class",
         lens: "memory",
         ask: {
@@ -763,6 +953,12 @@ On the stage, the blueprint shows \`members\` as class data.`,
         after: 14,
         tag: "surprise",
         label: "Bo joins",
+        say: [
+          [7, "Self is blue now. And blue's pocket has no members either."],
+          [8, "So up it climbs, to the very same shelf, and Bo goes into the very same list."],
+          "Red and blue now share their members. Nobody asked for that!",
+          [15, "So when line fifteen prints red's members, what will we see?"],
+        ],
         title: "Bo joins the same list",
         lens: "memory",
         body: `\`blue.join("Bo")\` climbs to the same class and appends to the **same** list.
@@ -774,6 +970,11 @@ Now red and blue share their members. Nobody asked for this.`,
         after: "end",
         tag: "result",
         label: "Result",
+        say: [
+          "Ana and Bo. Red has two members, even though only Ana joined red.",
+          "A list on the shared shelf belongs to every object. Change it through one, and it changes for all.",
+          "The fix? Make the list inside init, with self dot members. Then each team gets its own list, in its own pocket.",
+        ],
         title: "Red has two members",
         body: `\`red.members\` and \`blue.members\` are one list. The correction: make the list in \`__init__\` with \`self.members = []\`, so that each team gets its own list.`,
       },

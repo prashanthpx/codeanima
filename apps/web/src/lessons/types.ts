@@ -55,7 +55,23 @@ export interface Scene {
   python?: string;
   /** For code with classes: the view of the stage that this scene shows. */
   lens?: "concept" | "memory";
+  /**
+   * The spoken story of the scene: what the narrator says, cue by cue. It is not the
+   * text of the panel read aloud: it is told to a listener, and it points at the code and
+   * the stage. A cue with a line number moves the program to that line when the voice
+   * starts it (guided mode), so the voice and the highlighted line go together.
+   * Plain spoken English: no code marks (no backticks, underscores, dots between words or
+   * brackets). The lesson check rejects them. The audio is made by `make voice`.
+   */
+  say?: Cue[];
+  /** A "guess first" scene: the question as the narrator asks it, with the options. */
+  sayAsk?: string;
+  /** A "guess first" scene: what the narrator says after the guess, after "That's right." or "Not quite." */
+  sayAnswer?: string;
 }
+
+/** One or two spoken sentences. With a line: [line, text]. */
+export type Cue = string | [number, string];
 
 /** A word of the story and the Python word for it: ["Blueprint", "class"]. */
 export type Glossary = [string, string][];

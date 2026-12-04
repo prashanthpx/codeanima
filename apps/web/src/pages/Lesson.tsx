@@ -114,7 +114,7 @@ function LessonView({
   const story = !!lesson.scenes && trace !== null && trace.code === lesson.code;
   const scenes = lesson.scenes ?? NO_SCENES;
   const starts = useMemo(() => (story && trace ? sceneStarts(scenes, trace) : []), [story, trace, scenes]);
-  const tale = useStory({ scenes, starts, player, active: story && beat === WATCH });
+  const tale = useStory({ scenes, starts, player, active: story && beat === WATCH, trace });
   const sceneIdx = tale.sceneIdx;
   // Code with classes: the live OOP cards, and the view that a scene asks for.
   const beats = useMemo(() => (trace && hasUserClasses(trace) ? conceptBeats(trace) : []), [trace]);
