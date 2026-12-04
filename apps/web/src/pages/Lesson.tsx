@@ -419,6 +419,7 @@ function LessonView({
               setHovered={setHovered}
               seek={player.seek}
               lens={lens}
+              brief={story && beat === WATCH && beats.length > 0}
               onLens={(l) => setLensPick({ scene: sceneIdx, lens: l })}
             />
           ) : (

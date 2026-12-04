@@ -213,6 +213,7 @@ export function Playground({ params }: { params: URLSearchParams }) {
               setHovered={setHovered}
               seek={player.seek}
               lens={lens}
+              brief={showStory}
               onLens={(l) => setLensPick({ scene: story.sceneIdx, lens: l })}
             />
           ) : (

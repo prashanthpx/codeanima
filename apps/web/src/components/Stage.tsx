@@ -124,6 +124,8 @@ export function Stage(props: {
    */
   lens?: Lens;
   onLens?: (l: Lens) => void;
+  /** The story panel is open with the Right now card: the concept caption is one short line. */
+  brief?: boolean;
 }) {
   const { trace, index, step, prev } = props;
   const oop = useMemo(() => hasUserClasses(trace), [trace]);
@@ -179,7 +181,7 @@ export function Stage(props: {
       />
     );
   }
-  const text = conceptCaption(trace, index, beats);
+  const text = conceptCaption(trace, index, beats, props.brief);
   const top = (
     <div className="concept-head">
       <div className="stage-head">

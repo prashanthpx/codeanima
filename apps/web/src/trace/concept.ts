@@ -464,12 +464,22 @@ export interface ConceptText {
 
 const list = (names: string[]) => names.map((n) => `\`${n}\``).join(", ");
 
-export function conceptCaption(trace: Trace, index: number, beats: Beat[]): ConceptText {
+/**
+ * The caption of the stage at this step. `brief`: one short line, for when the story panel
+ * is open. Then the Right now card in the dock gives the full explanation, and the stage
+ * does not say the same sentence again.
+ */
+export function conceptCaption(trace: Trace, index: number, beats: Beat[], brief = false): ConceptText {
   const step = trace.steps[index];
   const beat = beatAt(beats, index);
   if (!step) return { tag: "", text: "" };
+  const say = (tag: string, text: string, line: string): ConceptText => ({ tag, text: brief ? line : text });
   if (!beat) {
-    return { tag: "Start", text: "The program starts. Blueprints (classes) appear at the top, and the objects built from them stand on the floor." };
+    return say(
+      "Start",
+      "The program starts. Blueprints (classes) appear at the top, and the objects built from them stand on the floor.",
+      "The program starts: blueprints at the top, objects on the floor.",
+    );
   }
   const at = trace.steps[beat.step];
   switch (beat.kind) {
@@ -481,79 +491,106 @@ export function conceptCaption(trace: Trace, index: number, beats: Beat[]): Conc
       const overrides = own.filter((n) => ancestors.some((a) => n in a.attrs));
       const fills = overrides.filter((n) => ancestors.some((a) => (a.abstract ?? []).includes(n)));
       if ((c.abstract ?? []).length && !parents.length) {
-        return {
-          tag: "Abstraction",
-          text: `\`${c.name}\` is an **abstract** blueprint: a contract. It has empty slots (${list(c.abstract!)}) that every child class must fill. Python will not build a \`${c.name}\` itself.`,
-        };
+        return say(
+          "Abstraction",
+          `\`${c.name}\` is an **abstract** blueprint: a contract. It has empty slots (${list(c.abstract!)}) that every child class must fill. Python will not build a \`${c.name}\` itself.`,
+          `\`${c.name}\` is a contract, with empty slots: ${list(c.abstract!)}.`,
+        );
       }
       if (parents.length) {
         let text = `\`${c.name}\` **is a** \`${parents.join("` and `")}\` (inheritance): it gets every method of its parent for free.`;
-        if (fills.length) text += ` It fills the empty slot ${list(fills)} of the contract, so Python can build \`${c.name}\` objects.`;
-        else if (overrides.length) text += ` It replaces ${list(overrides)} with its own version (override).`;
-        if ((c.abstract ?? []).length) text += ` It still has empty slots (${list(c.abstract!)}), so it is abstract too.`;
-        return { tag: fills.length ? "Abstraction" : overrides.length ? "Override" : "Inheritance", text };
+        let line = `\`${c.name}\` **is a** \`${parents.join("` and `")}\``;
+        if (fills.length) {
+          text += ` It fills the empty slot ${list(fills)} of the contract, so Python can build \`${c.name}\` objects.`;
+          line += `, and fills ${list(fills)}`;
+        } else if (overrides.length) {
+          text += ` It replaces ${list(overrides)} with its own version (override).`;
+          line += `, and overrides ${list(overrides)}`;
+        }
+        if ((c.abstract ?? []).length) {
+          text += ` It still has empty slots (${list(c.abstract!)}), so it is abstract too.`;
+          line += `. Still empty: ${list(c.abstract!)}`;
+        }
+        return say(fills.length ? "Abstraction" : overrides.length ? "Override" : "Inheritance", text, `${line}.`);
       }
-      return {
-        tag: "Class",
-        text: `\`class ${c.name}\` is a **blueprint**: it describes what every ${c.name} object can do${own.length ? ` (${list(own)})` : ""}. It is not an object yet.`,
-      };
+      return say(
+        "Class",
+        `\`class ${c.name}\` is a **blueprint**: it describes what every ${c.name} object can do${own.length ? ` (${list(own)})` : ""}. It is not an object yet.`,
+        `\`class ${c.name}\` is a **blueprint**, not an object.`,
+      );
     }
     case "object": {
       const obj = step.heap[beat.ref!] as InstObj | undefined;
       const who = beat.who ? `The name \`${beat.who}\` is a tag on it.` : "";
       const priv = obj ? Object.keys(obj.attrs).filter(isPrivate).map((n) => shownAttr(n).name) : [];
       if (priv.length) {
-        return {
-          tag: "Encapsulation",
-          text: `${list(priv)} ${priv.length === 1 ? "starts" : "start"} with \`_\`: by convention, ${priv.length === 1 ? "it stays" : "they stay"} **inside** the object. Code outside should use the methods, the doors of the object.`,
-        };
+        return say(
+          "Encapsulation",
+          `${list(priv)} ${priv.length === 1 ? "starts" : "start"} with \`_\`: by convention, ${priv.length === 1 ? "it stays" : "they stay"} **inside** the object. Code outside should use the methods, the doors of the object.`,
+          `${list(priv)} ${priv.length === 1 ? "stays" : "stay"} **inside** the object.`,
+        );
       }
       const parts = obj ? Object.entries(obj.attrs).filter(([, r]) => step.heap[r]?.kind === "instance").map(([n]) => n) : [];
       if (parts.length) {
-        return { tag: "Composition", text: `A \`${beat.className}\` **has a** part: ${list(parts)} is another object (composition), not a copy of its blueprint.` };
+        return say(
+          "Composition",
+          `A \`${beat.className}\` **has a** part: ${list(parts)} is another object (composition), not a copy of its blueprint.`,
+          `A \`${beat.className}\` **has a** part: ${list(parts)}.`,
+        );
       }
       const live = isLive(beat, step);
       const attrs = obj ? Object.keys(obj.attrs) : [];
       if (live && beat.frameId) {
-        return {
-          tag: "Object",
-          text: `\`${beat.className}(…)\` **builds** a new object from the blueprint. \`__init__\` runs to fill in its own attributes${attrs.length ? `: ${list(attrs)}` : ""}. Inside, the new object is called \`self\`.`,
-        };
+        return say(
+          "Object",
+          `\`${beat.className}(…)\` **builds** a new object from the blueprint. \`__init__\` runs to fill in its own attributes${attrs.length ? `: ${list(attrs)}` : ""}. Inside, the new object is called \`self\`.`,
+          `\`${beat.className}(…)\` **builds** an object → \`__init__\` fills it in.`,
+        );
       }
-      return {
-        tag: "Object",
-        text: `A new \`${beat.className}\` object is **built** from the blueprint. ${who} It shares the methods of its class, but its attributes${attrs.length ? ` (${list(attrs)})` : ""} are its own.`.replace(/\s+/g, " ").trim(),
-      };
+      return say(
+        "Object",
+        `A new \`${beat.className}\` object is **built** from the blueprint. ${who} It shares the methods of its class, but its attributes${attrs.length ? ` (${list(attrs)})` : ""} are its own.`.replace(/\s+/g, " ").trim(),
+        `A new \`${beat.className}\` object is **built**${beat.who ? `: \`${beat.who}\`` : ""}.`,
+      );
     }
     case "call": {
       const path = (beat.path ?? []).map((r) => (at.heap[r] as ClassObj | undefined)?.name ?? "?");
       const owner = path[path.length - 1];
       const msg = `\`${beat.label}\``;
-      if (!isLive(beat, step)) return { tag: "Message", text: `${msg} is done. The answer went back to the caller.` };
+      const runs = `\`${owner}.${beat.method}\` runs`;
+      if (!isLive(beat, step)) return say("Message", `${msg} is done. The answer went back to the caller.`, `${msg} is done → the answer goes back.`);
       if (beat.via === "super") {
-        return { tag: "Inheritance", text: `${msg}: \`super()\` skips the own class and asks the parent \`${owner}\` directly. The object is the same \`self\`.` };
+        return say(
+          "Inheritance",
+          `${msg}: \`super()\` skips the own class and asks the parent \`${owner}\` directly. The object is the same \`self\`.`,
+          `${msg} → skip the own class → ${runs}.`,
+        );
       }
       if (beat.poly) {
-        return {
-          tag: "Polymorphism",
-          text: `Same message, different answer: ${msg} runs the \`${beat.method}\` of \`${owner}\`. Each kind of object answers \`${beat.method}\` in its own way (polymorphism).`,
-        };
+        return say(
+          "Polymorphism",
+          `Same message, different answer: ${msg} runs the \`${beat.method}\` of \`${owner}\`. Each kind of object answers \`${beat.method}\` in its own way (polymorphism).`,
+          `Same message, different answer: ${msg} → ${runs}.`,
+        );
       }
       if (beat.via === "inherited") {
-        return {
-          tag: "Inheritance",
-          text: `${msg} sends the message **${beat.method}** to the object. \`${path[0]}\` has no \`${beat.method}\`, so Python climbs to ${path.slice(1).map((p) => `\`${p}\``).join(" then ")} and uses its version.`,
-        };
+        return say(
+          "Inheritance",
+          `${msg} sends the message **${beat.method}** to the object. \`${path[0]}\` has no \`${beat.method}\`, so Python climbs to ${path.slice(1).map((p) => `\`${p}\``).join(" then ")} and uses its version.`,
+          `${msg} → not in \`${path[0]}\` → ${runs}.`,
+        );
       }
-      return {
-        tag: "Message",
-        text: `${msg} sends the message **${beat.method}** to the object. Python looks in its class first: \`${owner}\` has \`${beat.method}\`, so that version runs.`,
-      };
+      return say(
+        "Message",
+        `${msg} sends the message **${beat.method}** to the object. Python looks in its class first: \`${owner}\` has \`${beat.method}\`, so that version runs.`,
+        `${msg} → ${runs}.`,
+      );
     }
     case "refused":
-      return {
-        tag: "Abstraction",
-        text: `Python **refuses** to build a \`${beat.className}\`: ${beat.missing?.length ? `the slot ${list(beat.missing)} is` : "its slots are"} still empty. An abstract class is only a contract; build one of its children.`,
-      };
+      return say(
+        "Abstraction",
+        `Python **refuses** to build a \`${beat.className}\`: ${beat.missing?.length ? `the slot ${list(beat.missing)} is` : "its slots are"} still empty. An abstract class is only a contract; build one of its children.`,
+        `Python **refuses** to build a \`${beat.className}\`: ${beat.missing?.length ? `${list(beat.missing)} is` : "its slots are"} still empty.`,
+      );
   }
 }

@@ -68,6 +68,14 @@ await page.waitForSelector(".stage-wrap.concept", { timeout: 20_000 });
 await page.waitForSelector(".story-panel .scene", { timeout: 5_000 });
 check((await page.textContent(".story-panel-head .badge"))?.includes("Made from your run"), "OOP code gets a story made from the run");
 check((await count(".scene-bar li")) >= 5, `the made story has a scene for each OOP moment: ${await count(".scene-bar li")}`);
+{
+  // The scene text says what to watch for; it does not repeat the caption of the stage.
+  await page.click('.scene-bar button:has-text("rex.intro()")').catch(() => page.keyboard.press("Shift+ArrowRight"));
+  await page.waitForTimeout(400);
+  const body = (await page.textContent(".scene-body"))?.replace(/\s+/g, " ").trim() ?? "";
+  const cap = (await page.textContent(".stage-wrap .caption"))?.replace(/\s+/g, " ").trim() ?? "";
+  check(body.length > 40 && !body.includes(cap) && !cap.includes(body.slice(0, 30)), `the made story does not repeat the caption: "${body.slice(0, 60)}…" / "${cap}"`);
+}
 // The checks below are about the stage itself: close the panel (the choice is saved).
 await page.uncheck('label.toggle:has-text("Story") input');
 // The arrow keys step the program only when the focus is not on a form field.
@@ -487,6 +495,10 @@ await page.waitForTimeout(200);
 check((await count(".scene-ask .explain.is-right")) === 1 && (await count(".scene-body")) === 1, "key 2 answers: the answer is correct, and the text shows");
 check((await page.textContent(".oop-now"))?.includes("__init__") && (await count(".oop-now .rung")) === 2, "Python, right now: the ladder for __init__ has 2 rungs (Dog, then Animal)");
 check((await page.textContent(".oop-now .rung.yes"))?.includes("Animal"), "the ladder finds __init__ in Animal");
+{
+  const cap = (await page.textContent(".stage-wrap .caption"))?.replace(/\s+/g, " ").trim() ?? "";
+  check(cap.length > 0 && cap.length <= 70 && cap.includes("→"), `with the story open, the stage caption is one short line: "${cap}"`);
+}
 {
   // A step changes only the dock: the text of the scene stays where it is.
   await page.waitForTimeout(700);

@@ -40,6 +40,12 @@ grayed out on the landing page and in the course tree).
   the room, and the live card cannot give the answer away. Drag the handle on top of the dock
   to make it taller or shorter (`↑` and `↓` also work; a double-click resets it; key
   `codeanima-dock`). From 821 px to 960 px wide the dock is to the right of the page.
+- **Three texts, three jobs**: the caption under the animation tells **what** Python does at
+  this step. The **Right now** card gives the detail (the search ladder). The story text tells
+  **what to watch for and why**. While the story panel is open with the Right now card, the
+  caption is one short line (`conceptCaption(…, brief)` in `trace/concept.ts`), for example
+  "`self.speak()` → `Dog.speak` runs.", so the same sentence is not in two places. The
+  scenes of a story made from the run have their own text; they do not copy the caption.
 - **Playground** (`#/python/play`, also `?ex=<example id>`): paste any Python program and watch it run step by step:
   frames, objects, arrows from names to objects, and a plain-English caption for every
   step. Code with classes opens a **Story** panel on the right: the written story of an example

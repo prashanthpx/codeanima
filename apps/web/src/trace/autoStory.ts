@@ -1,10 +1,12 @@
 // A story for any code with classes, made from the trace: the learner's own code too.
+// The text of a scene says what to watch for and why it matters. It does not repeat the
+// caption of the stage or the Right now card, which tell what Python does at each step.
 // Each OOP moment (trace/concept.ts beats) can become a scene: a new blueprint, a new
 // object, a message, or a refused build. Repeats are left out (the same method of the
 // same class), and the most telling moments stay when there are too many:
 //   refused, polymorphism > inheritance, super() > class > first object > own call.
 import type { Scene, SceneTag } from "../lessons/types";
-import { conceptCaption, ideaSteps, IDEAS, lookupOrder, type Beat } from "./concept";
+import { ideaSteps, IDEAS, lookupOrder, type Beat } from "./concept";
 import type { HeapObject, Trace } from "./types";
 
 type ClassObj = Extract<HeapObject, { kind: "class" }>;
@@ -27,17 +29,23 @@ function priority(b: Beat, firstObject: boolean): number {
   return firstObject ? 3 : 1;
 }
 
-function sceneFor(trace: Trace, beats: Beat[], b: Beat): Scene {
-  const body = conceptCaption(trace, b.step, beats).text;
+function sceneFor(trace: Trace, b: Beat): Scene {
   const at = trace.steps[b.step];
-  const base = { after: 0 as const, body };
+  const base = { after: 0 as const };
   switch (b.kind) {
     case "class": {
       const c = b.ref ? (at.heap[b.ref] as ClassObj | undefined) : undefined;
       const parents = c ? lookupOrder(at, b.ref!).slice(1, 2).map((r) => (at.heap[r] as ClassObj).name) : [];
       const abstract = !!c?.abstract?.length;
+      const name = `\`${b.className}\``;
+      const body = abstract && !parents.length
+        ? `${name} is a contract. It names the methods that every child class must have, but it gives them no body. Watch what happens when the code asks for an object of a contract.`
+        : parents.length
+          ? `${name} names \`${parents[0]}\` as its parent. From now on, a ${name} object can use every method of \`${parents[0]}\`, and ${name} can replace one with its own version. Look for the **is a** line between the two blueprints.`
+          : `A blueprint is not an object. It lists what every ${name} object will be able to do. Find it at the top of the stage: the objects will stand under it.`;
       return {
         ...base,
+        body,
         tag: "concept",
         label: short(b.className ?? "class"),
         title: abstract ? `\`${b.className}\` is a contract` : parents.length ? `\`${b.className}\` is a \`${parents[0]}\`` : `The blueprint \`${b.className}\``,
@@ -47,6 +55,7 @@ function sceneFor(trace: Trace, beats: Beat[], b: Beat): Scene {
     case "object":
       return {
         ...base,
+        body: `Python builds a new ${`\`${b.className}\``} object${b.who ? ` for the name \`${b.who}\`` : ""} and hands it to \`__init__\` as \`self\`. Ask yourself: which class gives the \`__init__\`? The **Right now** card shows the answer.`,
         tag: "flow",
         label: short(b.who ? `Build ${b.who}` : `New ${b.className}`),
         title: b.who ? `Build \`${b.who}\`` : `A new \`${b.className}\``,
@@ -63,8 +72,18 @@ function sceneFor(trace: Trace, beats: Beat[], b: Beat): Scene {
             ? `\`${b.label}\` climbs the ladder`
             : `\`${b.label}\`: a message`;
       const self = b.who && b.who !== "self" ? b.who : "self";
+      const first = b.path?.length ? (at.heap[b.path[0]] as ClassObj | undefined)?.name : undefined;
+      const m = `\`${b.method}\``;
+      const body = b.poly
+        ? `The message ${m} went to an object of another class before. Now a different method answers. The caller did not change: the object decides (polymorphism).`
+        : b.via === "super"
+          ? `\`super()\` changes where the search starts: Python skips the own class and asks the parent. The object stays the same \`self\`.`
+          : b.via === "inherited"
+            ? `${first ? `\`${first}\`` : "The class of the object"} has no ${m}. Watch Python climb the family tree, one class at a time, until a class has it.`
+            : `\`${self}\` gets the message ${m}. Python looks for the method in the class of the object first. The **Right now** card shows the search.`;
       return {
         ...base,
+        body,
         tag,
         label: short(b.label),
         title,
@@ -72,7 +91,13 @@ function sceneFor(trace: Trace, beats: Beat[], b: Beat): Scene {
       };
     }
     case "refused":
-      return { ...base, tag: "surprise", label: "Refused", title: `\`${b.className}()\` is refused` };
+      return {
+        ...base,
+        tag: "surprise",
+        label: "Refused",
+        title: `\`${b.className}()\` is refused`,
+        body: `The code asks for an object of a contract. Python stops it, because a method with no body cannot run. Only a child class that fills every empty slot can build objects.`,
+      };
   }
 }
 
@@ -115,13 +140,13 @@ export function autoStory(trace: Trace, beats: Beat[]): AutoStory | null {
       title: classes.length === 1 ? "One blueprint, one story" : `${classes.length} blueprints, one story`,
       body: `This program has the ${classes.length === 1 ? "blueprint" : "blueprints"} ${names}. The story follows each moment that matters for objects: a new blueprint, a new object, and each message that an object gets.
 
-The card **Python, right now** shows where Python finds each method.`,
+The text under the stage and the **Right now** card tell what Python does at each step. This panel tells what to watch for.`,
     },
   ];
   const starts = [0];
   for (const { beat } of keep) {
     if (beat.step <= starts[starts.length - 1]) continue;
-    scenes.push(sceneFor(trace, beats, beat));
+    scenes.push(sceneFor(trace, beat));
     starts.push(beat.step);
   }
   const ideas = ideaSteps(trace, beats);
