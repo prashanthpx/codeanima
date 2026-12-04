@@ -605,7 +605,7 @@ await page.dblclick(".splitter-s2");
       setTimeout(() => {
         window.__played.push({ src, step: document.querySelector(".step-count")?.textContent?.trim() });
         this.dispatchEvent(new Event("ended"));
-      }, 60);
+      }, 700);
       return Promise.resolve();
     };
     if (window.speechSynthesis) {
@@ -622,7 +622,7 @@ await page.dblclick(".splitter-s2");
   const index = await page.evaluate(() => fetch("/voice/index.json").then((r) => r.json()));
   await page.check('.scene-controls label:has-text("Read aloud") input');
   await page.evaluate(() => document.activeElement?.blur());
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2500);
   const first = await page.evaluate(() => window.__played.map((p) => p.src));
   check(first.length >= 2 && first.every((src) => index.clips.includes(src.split("/").pop().replace(".mp3", ""))), `Read aloud plays the recorded voice (${first.length} clips of ${index.voice})`);
   check((await page.evaluate(() => window.__spoken.length)) === 0, "a recorded story does not use the browser voice");
@@ -630,14 +630,20 @@ await page.dblclick(".splitter-s2");
   await page.click('.scene-bar button:has-text("Build rex")');
   await page.evaluate(() => (window.__played = []));
   await page.click('.scene-controls button:has-text("Guided")');
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(4000);
   check((await page.evaluate(() => window.__played.length)) >= 3 && (await count(".scene-ask.open")) === 1, "guided mode asks the question aloud (lead, question, tail) and waits");
   await page.evaluate(() => (window.__played = []));
   await page.keyboard.press("2");
-  await page.waitForFunction(() => window.__played.length >= 6, null, { timeout: 15_000 });
+  await page.waitForFunction(() => window.__played.length >= 6, null, { timeout: 25_000 });
   const steps = await page.evaluate(() => window.__played.map((p) => p.step));
   const cueSteps = steps.slice(2, 6);
   check(new Set(cueSteps).size === 4, `the highlighted step follows the voice, cue by cue: ${cueSteps.join(", ")}`);
+  await page.click('.scene-controls button:has-text("Stop guide")');
+  // With the voice on, Play is guided mode: the program waits for the voice at each scene.
+  await page.click('.scene-bar button:has-text("Blueprint")');
+  await page.click("button.play");
+  await page.waitForTimeout(400);
+  check((await page.textContent(".scene-controls button"))?.includes("Stop guide"), "with Read aloud on, Play starts guided mode, so a new scene does not cut the voice");
   await page.click('.scene-controls button:has-text("Stop guide")');
   await page.uncheck('.scene-controls label:has-text("Read aloud") input');
 }

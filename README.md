@@ -14,7 +14,12 @@ grayed out on the landing page and in the course tree).
   does not read the panel: each scene has a **spoken story** (`say`), told to the listener,
   that points at the code and the stage. In guided mode a cue with a line (`[9, "Look at
   line nine…"]`) moves the program to that line when the voice starts it, so the voice and
-  the highlighted line go together. The voice is recorded with **Kokoro** (`af_heart`, a warm
+  the highlighted line go together. The program walks to that line one step at a time (no
+  jump), and after the last cue the rest of the scene walks at the same pace (0.45 s a step).
+  The voice never cuts a sentence hard: a sentence with less than 4 s left ends first, a
+  longer one fades out. With Read aloud on, **Play** is guided mode, so the program waits for
+  the voice at each scene. (`research/voice-timeline.mjs` logs each clip and step with real
+  audio, to check this.) The voice is recorded with **Kokoro** (`af_heart`, a warm
   female voice; offline, in a container) by `make voice`, so it sounds the same on every
   computer. Text with no recording (a story made from the learner's own code) goes to the
   browser's most natural female English voice. A scene can also:
@@ -185,7 +190,8 @@ codeanima/
    - every written scene has a spoken story (`say`; a question also needs `sayAsk` and
      `sayAnswer`). The spoken text has no code marks (no backticks, underscores, brackets or
      `a.b`), each cue has 60 words or fewer, a cue line runs in its scene in the order of
-     the cues, and every spoken text has its recording (`make voice`).
+     the cues, at most 3 steps of a scene come after its last line cue (no long silence),
+     and every spoken text has its recording (`make voice`).
    To find the steps, run `make captions LESSON=<id>` (or `EXAMPLE=<id>`): it prints every
    step with its event and line.
 4. Run `make e2e` to check the lesson flow in a browser.

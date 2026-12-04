@@ -26,6 +26,7 @@ function checkChoice(lesson, where, c) {
  * The spoken story of the scenes (Scene.say): every written scene has one, the texts have
  * no code marks, and a cue line runs in its scene, in the order of the cues.
  */
+const MAX_TAIL = 3;
 function checkVoice(who, scenes, starts, t) {
   scenes.forEach((sc, i) => {
     const name = `scene ${i + 1} "${sc.label}"`;
@@ -49,6 +50,9 @@ function checkVoice(who, scenes, starts, t) {
       if (found < 0) fail(who, `${name}: the cue for line ${line} does not run in the scene (steps ${at + 1} to ${end + 1})`);
       else at = found;
     }
+    // After the last cue, the rest of the scene walks with no voice: keep it short.
+    if (end - at > MAX_TAIL)
+      fail(who, `${name}: ${end - at} steps after the last line cue (step ${at + 1}) have no voice; the scene ends at step ${end + 1}. Add a cue for a later line (max ${MAX_TAIL} steps left)`);
   });
 }
 

@@ -65,7 +65,8 @@ print(fido.name, fido.tricks)
         say: [
           "Let's meet our first blueprint.",
           [1, "Look at line one. The word class tells Python: get ready, I'm about to describe a kind of thing. Here, that thing is a dog."],
-          "Notice that no dog exists yet. Python is only reading the plan.",
+          [2, "Python reads the body of the class, line by line. Line two describes how to set up a new dog."],
+          [6, "And line six describes a trick that a dog can learn. Notice that no dog exists yet. Python is only reading the plan."],
         ],
         title: "A blueprint for dogs",
         body: `Line 1 starts a \`class\` statement. Python reads the body and makes a **blueprint** with the name \`Dog\`.
@@ -79,7 +80,7 @@ No dog exists yet. A blueprint only describes dogs.`,
         label: "Blueprint",
         say: [
           "Python has finished reading the plan. Up on the stage, a new blueprint appears, with the name Dog.",
-          "Inside it are two methods. Init sets up a new dog, and learn teaches it a trick.",
+          "Inside it are the two methods that we just read: in-it and learn.",
           "Remember this part: there is just one copy of each method, and it lives in the blueprint.",
           [10, "Now line ten asks for a real dog."],
         ],
@@ -274,7 +275,8 @@ On the stage, a child stands below its parent, with an **is a** line between the
           "The Animal blueprint is ready. Up on the stage, it holds three methods.",
           "Its speak just says three dots. An animal in general has no sound of its own.",
           "Keep an eye on intro. It builds a sentence, and it asks self dot speak for the sound.",
-          [12, "Now line twelve starts a second blueprint."],
+          [12, "Now line twelve starts a second blueprint, Dog, a child of Animal."],
+          [13, "Line thirteen gives Dog a speak of its own. Hold on to that thought."],
         ],
         title: "`Animal`: the parent blueprint",
         body: `\`Animal\` has three methods: \`__init__\`, \`speak\` and \`intro\`. Its \`speak\` gives only \`"..."\`: an animal in general has no sound.
@@ -482,7 +484,7 @@ print(sq.area())
           [1, "Line one borrows two tools from Python's A B C module: ABC, and abstractmethod."],
           [4, "Line four starts a blueprint called Shape. But this one is special."],
           [5, "Line five puts a little label on the method below it. It says: this one is abstract."],
-          "On the stage, watch for a dashed slot. It's a promise that some child will have to keep.",
+          [6, "Line six is the method that gets the label: area. On the stage, watch for a dashed slot. It's a promise that some child will have to keep."],
         ],
         title: "A contract and two shapes",
         body: `\`Shape\` is a contract. \`Rect\` and \`Square\` are real shapes.
@@ -498,6 +500,8 @@ Watch the dashed slot on the stage: it is a promise that a child class must keep
           "Shape is ready, and it's not a normal blueprint. It's a contract.",
           "It says every shape must have an area. But look at the area slot on the stage. It's dashed, and empty. Shape gives no answer of its own.",
           [10, "So who fills it? Line ten starts Rect, a child that signs the contract."],
+          [11, "Line eleven gives Rect its own in-it, for a width and a height."],
+          [15, "And line fifteen is the important one. Rect writes an area, with a real body."],
         ],
         title: "`Shape` is a contract",
         body: `\`Shape(ABC)\` with \`@abstractmethod\` says: every shape **must** have \`area\`. But \`Shape\` gives no body for it. Its slot is empty.`,
@@ -512,6 +516,7 @@ Watch the dashed slot on the stage: it is a promise that a child class must keep
           "Rect is built. Up on the stage, its area slot isn't dashed any more. It has a real body: width times height.",
           "The contract is met, so Python will happily build Rect objects.",
           [19, "Line nineteen starts one more blueprint, Square, a child of Rect."],
+          [20, "Line twenty gives Square an in-it of its own, and nothing else. No area at all. Where will a square get one?"],
         ],
         title: "`Rect` fills the slot",
         body: `\`Rect\` is a \`Shape\`, and it gives \`area\` a body: \`w * h\`.
@@ -701,7 +706,7 @@ for thing in [Cat(), Duck(), Robot()]:
           [1, "Line one is a Cat."],
           [6, "Line six, a Duck."],
           [11, "And line eleven, a Robot. No family here. None of them is the parent of another."],
-          "But listen closely. Each one has a method with the very same name: speak.",
+          [12, "But listen closely. Each one has a method with the very same name: speak."],
         ],
         title: "Three strangers",
         body: `Three blueprints: \`Cat\`, \`Duck\` and \`Robot\`. They are not a family: no class is the parent of another.

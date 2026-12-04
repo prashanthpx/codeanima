@@ -16,6 +16,9 @@ import type { usePlayer } from "./usePlayer";
 
 type Player = ReturnType<typeof usePlayer>;
 
+/** Guided mode with the voice: the time for one step, in ms. */
+const WALK = 450;
+
 /** The answer of a "guess first" scene: an option index, or "skip". */
 export type Guess = number | "skip";
 
@@ -53,6 +56,8 @@ export function useStory({
 
   const goScene = (i: number) => {
     setGuided(false);
+    stopWalk();
+    cueAt.current = null;
     narrator.stop();
     const at = starts[Math.max(0, Math.min(scenes.length - 1, i))];
     if (at !== null && at !== undefined) player.seek(at);
@@ -61,6 +66,7 @@ export function useStory({
   const toggleGuided = () => {
     if (guided) {
       setGuided(false);
+      stopWalk();
       narrator.stop();
       if (player.playing) player.togglePlay();
       return;
@@ -87,22 +93,51 @@ export function useStory({
     return [...(g !== undefined ? answerCues(s, g) : []), ...sceneCues(s)];
   };
 
-  // Guided mode: a cue with a line moves the program to the next step of this scene on
-  // that line. The voice says "look at line 9", and line 9 lights up.
+  // Guided mode with the voice: the program walks with the voice, one step at a time.
+  //   - a cue with a line walks to the next step of this scene on that line: the voice says
+  //     "look at line 9", and the program goes there, step by step (no jump);
+  //   - after the last cue, the rest of the scene walks at the same pace, and the next scene
+  //     starts. So there is no long silence, and no step is skipped.
   const at = useRef(index);
   at.current = index;
-  const follow = (scene: number) => (cue: Cue) => {
+  const walker = useRef<number | undefined>(undefined);
+  const stopWalk = () => window.clearInterval(walker.current);
+  const walkTo = (to: number, then?: () => void) => {
+    stopWalk();
+    let cur = at.current;
+    if (cur >= to) {
+      then?.();
+      return;
+    }
+    // The first step comes at once, so the code moves when the voice starts the cue.
+    const one = () => {
+      cur = Math.max(cur, at.current) + 1;
+      at.current = cur;
+      player.seek(cur);
+      if (cur >= to) {
+        stopWalk();
+        then?.();
+        return true;
+      }
+      return false;
+    };
+    if (!one()) walker.current = window.setInterval(one, WALK);
+  };
+  const sceneEnd = (scene: number) => {
+    const nextStart = starts.slice(scene + 1).find((x) => x !== null && x !== undefined);
+    return { nextStart, end: (nextStart ?? trace?.steps.length ?? 1) - 1 };
+  };
+  const follow = (scene: number) => (cue: Cue, i: number) => {
+    cueAt.current = { scene, i };
     const line = cueLine(cue);
     if (line === undefined || !trace) return;
-    const nextStart = starts.slice(scene + 1).find((x) => x !== null && x !== undefined);
-    const end = (nextStart ?? trace.steps.length) - 1;
+    const { end } = sceneEnd(scene);
     for (let j = Math.max(at.current, starts[scene] ?? 0); j <= end; j++) {
-      if (trace.steps[j].line === line) {
-        if (j !== at.current) player.seek(j);
-        return;
-      }
+      if (trace.steps[j].line === line) return walkTo(j);
     }
   };
+  /** The cue that the voice tells now, in manual mode too: guided mode goes on from it. */
+  const cueAt = useRef<{ scene: number; i: number } | null>(null);
 
   // Guided mode.
   useEffect(() => {
@@ -122,16 +157,43 @@ export function useStory({
       return;
     }
     narrated.current = sceneIdx;
-    narrator.speak(tell(sceneIdx), {
-      onCue: follow(sceneIdx),
+    const cues = tell(sceneIdx);
+    // The voice already tells this scene (Read aloud): go on from the sentence that plays.
+    const from = cueAt.current?.scene === sceneIdx && narrator.voice ? Math.min(cueAt.current.i, cues.length - 1) : 0;
+    narrator.speak(cues.slice(from), {
+      onCue: (cue, i) => follow(sceneIdx)(cue, i + from),
       done: () => {
-        if (at.current >= (trace?.steps.length ?? 1) - 1) setGuided(false);
-        else player.togglePlay();
+        cueAt.current = null;
+        const { nextStart, end } = sceneEnd(sceneIdx);
+        if (!narrator.voice) {
+          if (at.current >= (trace?.steps.length ?? 1) - 1) setGuided(false);
+          else player.togglePlay();
+          return;
+        }
+        walkTo(nextStart ?? end, () => {
+          if (nextStart === undefined) setGuided(false);
+        });
       },
     });
     // tell and pending read scenes and guesses, which are in the list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guided, active, player.playing, index, sceneIdx, starts, player.atEnd, guesses]);
+
+  // Guided mode ends (the last step, a click, a scene jump): the walk ends too.
+  useEffect(() => {
+    if (!guided) stopWalk();
+  }, [guided]);
+
+  // With the voice on, Play is guided mode: the program waits for the voice at each scene,
+  // so a new scene never cuts the voice in the middle of a sentence.
+  useEffect(() => {
+    if (!active || guided || !narrator.voice || !player.playing) return;
+    player.seek(index);
+    narrated.current = -1;
+    askedAloud.current = -1;
+    setGuided(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, guided, narrator.voice, player.playing]);
 
   // Read aloud without guided mode: tell each new scene (or its question) when the learner reaches it.
   const told = useRef("");
@@ -140,7 +202,14 @@ export function useStory({
     const key = `${sceneIdx}:${pending(sceneIdx) ? "ask" : "body"}`;
     if (told.current === key) return;
     told.current = key;
-    narrator.speak(pending(sceneIdx) ? askCues(scenes[sceneIdx]) : tell(sceneIdx));
+    if (pending(sceneIdx)) narrator.speak(askCues(scenes[sceneIdx]));
+    else {
+      const scene = sceneIdx;
+      narrator.speak(tell(scene), {
+        onCue: (_c, i) => (cueAt.current = { scene, i }),
+        done: () => (cueAt.current = null),
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, guided, narrator.voice, sceneIdx, guesses]);
 
@@ -150,6 +219,7 @@ export function useStory({
       setGuided(false);
       narrator.stop();
     }
+    return stopWalk;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 

@@ -7,6 +7,9 @@
 //   - with the voice off, each cue waits for a reading time.
 // onCue runs when a cue starts (guided mode moves the program to the line of the cue).
 // done runs one time, after the last cue. stop() ends it all without done.
+// A new speak() or stop() never cuts a sentence hard: a clip with little time left ends
+// first, a longer one fades out, and a story that starts with the sentence that plays
+// goes on from it.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cueText, toSpeech, voiceKey } from "../lessons/voice";
 import type { Cue } from "../lessons/types";
@@ -14,6 +17,10 @@ import type { Cue } from "../lessons/types";
 const KEY = "codeanima-voice";
 /** A short pause between two cues, as a person takes a breath. */
 const GAP = 280;
+/** A new story never cuts a sentence: with less than this left, the sentence ends first (ms). */
+const FINISH = 4000;
+/** Else the sentence fades out in this time (ms). */
+const FADE = 250;
 
 function readOn(): boolean {
   try {
@@ -74,8 +81,11 @@ export function useNarrator() {
   const supported = typeof window !== "undefined" && (!!synth() || typeof Audio !== "undefined");
   const [voice, setVoiceState] = useState(() => supported && readOn());
   const timer = useRef<number | undefined>(undefined);
+  const fading = useRef<number | undefined>(undefined);
   const token = useRef(0);
   const audio = useRef<HTMLAudioElement | null>(null);
+  /** The text of the clip that plays now. */
+  const nowText = useRef<string | null>(null);
   const browserVoice = useRef<SpeechSynthesisVoice | undefined>(undefined);
 
   useEffect(() => {
@@ -88,21 +98,50 @@ export function useNarrator() {
     return () => tts.removeEventListener?.("voiceschanged", choose);
   }, []);
 
+  /** The clip that plays now, if one plays. */
+  const playing = () => {
+    const a = audio.current;
+    return a && !a.paused && !a.ended ? a : null;
+  };
+
+  /** A soft end: the volume goes down in FADE ms, then the clip stops. Never a hard cut. */
+  const fadeOut = (a: HTMLAudioElement, then?: () => void) => {
+    window.clearInterval(fading.current);
+    const v0 = a.volume;
+    const t0 = performance.now();
+    fading.current = window.setInterval(() => {
+      const k = (performance.now() - t0) / FADE;
+      if (k < 1) {
+        a.volume = v0 * (1 - k);
+        return;
+      }
+      window.clearInterval(fading.current);
+      a.pause();
+      a.volume = 1;
+      then?.();
+    }, 25);
+  };
+
   const stop = useCallback(() => {
     token.current++;
     window.clearTimeout(timer.current);
-    if (audio.current) {
-      audio.current.onended = audio.current.onerror = null;
-      audio.current.pause();
+    const a = playing();
+    if (a) {
+      a.onended = a.onerror = null;
+      fadeOut(a);
     }
+    nowText.current = null;
     synth()?.cancel();
   }, []);
 
   const speak = useCallback(
     (what: string | Cue[], opts: { done?: () => void; onCue?: (cue: Cue, i: number) => void } | (() => void) = {}) => {
-      stop();
       const { done, onCue } = typeof opts === "function" ? { done: opts, onCue: undefined } : opts;
       const cues: Cue[] = typeof what === "string" ? [what] : what.filter((c) => cueText(c).trim());
+      const prev = voice ? playing() : null;
+      const prevText = nowText.current;
+      token.current++;
+      window.clearTimeout(timer.current);
       const mine = token.current;
       const alive = () => mine === token.current;
 
@@ -151,18 +190,47 @@ export function useNarrator() {
         if (!alive()) return;
         if (has) {
           const a = (audio.current ??= new Audio());
+          window.clearInterval(fading.current);
+          a.volume = 1;
           a.onended = next;
           a.onerror = () => sayInBrowser(text, next);
           a.src = `${import.meta.env.BASE_URL}voice/${key}.mp3`;
+          nowText.current = text;
           a.play().catch(() => sayInBrowser(text, next));
           return;
         }
+        nowText.current = null;
         sayInBrowser(text, next);
       };
 
+      // A clip still plays: never cut it in the middle of a word.
+      if (prev) {
+        prev.onerror = null;
+        const after = (from: number) => () => {
+          if (!alive()) return;
+          window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => void play(from), GAP);
+        };
+        const left = (prev.duration - prev.currentTime) * 1000;
+        if (prevText !== null && cues.length && cueText(cues[0]) === prevText) {
+          // The new story starts with the sentence that plays: go on from there.
+          onCue?.(cues[0], 0);
+          prev.onended = after(1);
+          timer.current = window.setTimeout(after(1), (Number.isFinite(left) ? left : 8000) + 1500);
+        } else if (left <= FINISH) {
+          // Almost done: let the sentence end.
+          prev.onended = after(0);
+          timer.current = window.setTimeout(after(0), left + 1500);
+        } else {
+          prev.onended = null;
+          fadeOut(prev, () => void play(0));
+        }
+        return;
+      }
+      synth()?.cancel();
       void play(0);
     },
-    [voice, stop],
+    [voice],
   );
 
   const setVoice = useCallback(

@@ -233,6 +233,7 @@ for shape in shapes:
             [1, "Line one brings in two tools, ABC and abstractmethod. We need them to write a contract."],
             [4, "Line four starts the first blueprint, Shape."],
             [5, "And line five marks area as an empty slot. Keep an eye on that slot. Everything turns on it."],
+            [9, "Line nine adds a second method, describe, with a real body."],
           ],
           title: "One contract, three shapes",
           body: `This tour shows the big ideas of OOP in one program: a contract (\`Shape\`), a family tree (\`Rect\`, \`Square\`, \`Circle\`), \`super()\`, a private attribute, and one message with three answers.
@@ -250,7 +251,8 @@ Use **Next scene** or press **Guided**. The panel shows what Python does at each
             "Here's the twist: describe already calls self dot area, before anyone has filled that slot.",
             [13, "Line thirteen starts the first child, Rect."],
             [23, "Line twenty-three, Square, a child of Rect."],
-            [29, "And line twenty-nine, Circle. Let's see how the family fits together."],
+            [29, "And line twenty-nine, Circle."],
+            [34, "On line thirty-four, Circle fills the empty slot with an area of its own. Let's see how the family fits together."],
           ],
           title: "`Shape` is a contract",
           body: `\`Shape\` has two methods. \`describe\` has a body. \`area\` is an **empty slot** (\`@abstractmethod\`): each child must fill it.
@@ -364,6 +366,8 @@ On the stage, \`_r\` has a lock.`,
             [44, "Describe wraps it into a sentence, and there's the first line of output: rect, area six."],
             [9, "Next, the square gets the very same message, and climbs to describe again."],
             [19, "This time the search for area starts at Square, finds nothing, and climbs one rung to Rect. Two times two is four."],
+            [44, "The second line of output: square, area four."],
+            [9, "And now the circle gets the very same message."],
           ],
           title: "The contract calls the child",
           ask: {
