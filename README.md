@@ -32,6 +32,14 @@ grayed out on the landing page and in the course tree).
     ladder: each class that Python asks, ✗ or ✓, up to the class that has the method
     (`super()` shows the skipped class). For a new object, it shows where `__init__` comes from.
   - **On the stage**: the blueprints (with "is a") and the objects with their name tags.
+- **A still page and a live dock** (`components/Story.tsx`): the scene panel has a still
+  part and a live part. The text of the scene is a page that scrolls by itself, and it changes
+  only at a new scene. Under it, the **dock** holds what changes at each step (**Right now**,
+  **On the stage**, **Changes**, as tabs), at a fixed height. So a step never moves the text
+  that the learner reads. While a question waits, the dock folds to one line: the question gets
+  the room, and the live card cannot give the answer away. Drag the handle on top of the dock
+  to make it taller or shorter (`↑` and `↓` also work; a double-click resets it; key
+  `codeanima-dock`). From 821 px to 960 px wide the dock is to the right of the page.
 - **Playground** (`#/python/play`, also `?ex=<example id>`): paste any Python program and watch it run step by step:
   frames, objects, arrows from names to objects, and a plain-English caption for every
   step. Code with classes opens a **Story** panel on the right: the written story of an example

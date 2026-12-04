@@ -481,11 +481,37 @@ check((await count(".scene-bar .scene-dot.has-ask")) === 2, "the scene bar marks
 await page.click('.scene-bar button:has-text("Build rex")');
 await page.waitForTimeout(300);
 check((await count(".scene-ask.open")) === 1 && (await count(".scene-body")) === 0, "a guess-first scene shows its question and hides its text");
-check((await page.textContent(".oop-now"))?.includes("__init__") && (await count(".oop-now .rung")) === 2, "Python, right now: the ladder for __init__ has 2 rungs (Dog, then Animal)");
-check((await page.textContent(".oop-now .rung.yes"))?.includes("Animal"), "the ladder finds __init__ in Animal");
+check((await count(".scene-dock.folded")) === 1 && (await count(".oop-now")) === 0, "while a question waits, the dock folds: the live card cannot give the answer away");
 await page.keyboard.press("2");
 await page.waitForTimeout(200);
 check((await count(".scene-ask .explain.is-right")) === 1 && (await count(".scene-body")) === 1, "key 2 answers: the answer is correct, and the text shows");
+check((await page.textContent(".oop-now"))?.includes("__init__") && (await count(".oop-now .rung")) === 2, "Python, right now: the ladder for __init__ has 2 rungs (Dog, then Animal)");
+check((await page.textContent(".oop-now .rung.yes"))?.includes("Animal"), "the ladder finds __init__ in Animal");
+{
+  // A step changes only the dock: the text of the scene stays where it is.
+  await page.waitForTimeout(700);
+  const before = await page.evaluate(() => [".scene-title", ".scene-body", ".scene-dock"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)).join(","));
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(250);
+  const after = await page.evaluate(() => [".scene-title", ".scene-body", ".scene-dock"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)).join(","));
+  check(before === after, `a step does not move the scene text or the dock (${before} / ${after})`);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  // Drag the dock handle 40 px up: the dock is taller, the height is saved, a double-click resets it.
+  const dockH = () => page.evaluate(() => Math.round(document.querySelector(".scene-dock").getBoundingClientRect().height));
+  const h0 = await dockH();
+  const g = await page.locator(".dock-grip").boundingBox();
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 - 40, { steps: 6 });
+  await page.mouse.up();
+  const h1 = await dockH();
+  check(Math.abs(h1 - h0 - 40) <= 2 && (await page.evaluate(() => localStorage.getItem("codeanima-dock"))) !== null, `the dock handle drags the live view taller and saves it (${h0} -> ${h1})`);
+  await page.dblclick(".dock-grip");
+  check(Math.abs((await dockH()) - h0) <= 2, "a double-click resets the height of the live view");
+}
+await page.click('.dock-tabs button:has-text("On the stage")');
 check((await page.textContent(".scene-score"))?.includes("1/1"), `the panel counts the guesses: ${await page.textContent(".scene-count")}`);
 check((await count(".cast-chip.cls")) === 2 && (await page.textContent(".cast"))?.includes("is a Animal"), "On the stage lists the blueprints and the family");
 await page.click('.scene-bar button:has-text("rex.intro()")');

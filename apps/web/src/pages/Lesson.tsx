@@ -192,7 +192,7 @@ function LessonView({
             {lesson.scenes && <span className="badge">{lesson.scenes.length} scenes</span>}
           </div>
         </header>
-        <section className="lesson-panel" aria-label="Lesson" data-col="panel">
+        <section className={`lesson-panel${beat === WATCH && story && trace ? " has-scenes" : ""}`} aria-label="Lesson" data-col="panel">
           <ol className="beats" aria-label="Lesson steps">
             {BEATS.map((name, i) => {
               const locked = i > reached || (i >= WATCH && picked === null);
@@ -248,15 +248,14 @@ function LessonView({
                   glossary={lesson.glossary}
                   takeaways={lesson.takeaways}
                   next={next}
-                  live={
-                    beats.length > 0 ? (
-                      <>
-                        <OopNow trace={trace} index={index} beats={beats} />
-                        <Cast trace={trace} index={index} beats={beats} />
-                      </>
-                    ) : undefined
-                  }
+                  now={beats.length > 0 ? <OopNow trace={trace} index={index} beats={beats} /> : undefined}
+                  cast={beats.length > 0 ? <Cast trace={trace} index={index} beats={beats} /> : undefined}
                   controls={<StoryControls story={tale} />}
+                  foot={
+                    <button className={sawEnd ? "primary" : ""} onClick={() => go(TWEAK)}>
+                      Next: change the code →
+                    </button>
+                  }
                 >
                   {sawEnd && picked !== null && (
 <div className={`verdict ${picked === lesson.predict.answer ? "is-right" : "is-wrong"}`}>
@@ -271,9 +270,6 @@ function LessonView({
                   </div>
 )}
                 </ScenePanel>
-                <button className={sawEnd ? "primary" : ""} onClick={() => go(TWEAK)}>
-                  Next: change the code →
-                </button>
               </>
             )}
 

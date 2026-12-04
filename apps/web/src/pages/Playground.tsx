@@ -240,12 +240,8 @@ export function Playground({ params }: { params: URLSearchParams }) {
                 goals={tale.goals}
                 glossary={tale.glossary}
                 takeaways={tale.takeaways}
-                live={
-                  <>
-                    <OopNow trace={trace} index={index} beats={beats} />
-                    <Cast trace={trace} index={index} beats={beats} />
-                  </>
-                }
+                now={<OopNow trace={trace} index={index} beats={beats} />}
+                cast={<Cast trace={trace} index={index} beats={beats} />}
                 controls={<StoryControls story={story} />}
               />
             </aside>
