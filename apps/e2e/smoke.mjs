@@ -33,6 +33,8 @@ const ptrs = await page.$$eval(".frame .ptr", (els) => els.map((e) => e.dataset.
 check(ptrs.length === 2 && ptrs[0] === ptrs[1], `two names point to one object: ${JSON.stringify(ptrs)}`);
 check((await count(".arrows path.arrow")) >= 2, "arrows drawn");
 await page.screenshot({ path: `${OUT}/aliasing.png` });
+// Every example has a written story, with classes or not: the panel opens with it.
+check((await page.textContent(".story-panel-head .badge").catch(() => ""))?.includes("Written"), "the aliasing example (no classes) opens its written story");
 
 // Recursion example: play to the deepest step and check frames.
 await page.selectOption('select[aria-label="Examples"]', "recursion");
@@ -62,6 +64,10 @@ await page.screenshot({ path: `${OUT}/linked-list.png` });
 // Classes: methods are rows in the class card, dashed "is a" arrows, and the
 // caption says where Python found a method.
 await page.selectOption('select[aria-label="Examples"]', "inherit");
+// The example has a written story. The learner's own code (one more line) gets a story made from the run.
+await page.click(".code-pane .cm-content");
+await page.keyboard.press("Control+End");
+await page.keyboard.type("# my own copy");
 await page.click("button.run");
 await page.waitForSelector(".stage-wrap.concept", { timeout: 20_000 });
 // Code with classes opens a story panel. A program with no written story gets one made from the run.
@@ -274,14 +280,9 @@ await page.click('button:has-text("Next: predict")');
 await page.click('.option:has-text("6 5")');
 await page.click('button:has-text("Watch it run")');
 await page.waitForSelector(".frame", { timeout: 20_000 });
-let sawNote = false;
-const lessonSteps = Number((await page.textContent(".step-count")).match(/\/ (\d+)/)[1]);
-for (let i = 0; i < lessonSteps; i++) {
-  if (await count(".teacher-note")) sawNote = true;
-  await page.keyboard.press("ArrowRight");
-  await page.waitForTimeout(30);
-}
-check(sawNote, "a teacher note shows during Watch");
+// Every lesson has a written story: Watch opens the scene panel (it takes the place of the teacher notes).
+await page.waitForSelector(".scene-bar li", { timeout: 5_000 });
+check((await count(".scene-bar li")) >= 4 && (await count(".scene-goals li")) >= 2 && (await count(".scene-glossary li, .scene-glossary tr, .scene-glossary dt")) >= 2, "lesson 1 has the same story parts as the class lessons: scenes, goals, a glossary");
 await page.keyboard.press("End");
 await page.waitForSelector(".verdict.is-right");
 check(true, "the correct prediction is confirmed at the last step");
@@ -472,6 +473,9 @@ await page.click('.scene-bar button:has-text("Coming back")');
 await page.selectOption('select[aria-label="Speed"]', "4");
 await page.click('.scene-controls button:has-text("Guided")');
 check((await page.textContent(".scene-controls button"))?.includes("Stop guide"), "guided mode starts");
+// "Coming back" asks a question first: guided mode waits for the answer.
+await page.waitForSelector(".scene-ask .options button, .scene .options button", { timeout: 5_000 });
+await page.keyboard.press("1");
 await page.waitForFunction(() => document.querySelector(".scene-count")?.textContent?.includes("Scene 7 / 7"), null, { timeout: 40_000 });
 check((await page.textContent(".step-count"))?.includes("step 20 / 20"), "guided mode tells a scene, plays its steps and stops at the next scene");
 await page.click('.scene-controls button:has-text("Stop guide")');

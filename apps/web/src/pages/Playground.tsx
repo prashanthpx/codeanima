@@ -89,15 +89,18 @@ export function Playground({ params }: { params: URLSearchParams }) {
   };
   const beats = useMemo(() => (trace && hasUserClasses(trace) ? conceptBeats(trace) : []), [trace]);
   const tale = useMemo(() => {
-    if (!trace || !beats.length) return null;
-    // A class that only holds data (a linked-list Node) has no OOP story to tell.
-    const oop = beats.some((b) => b.kind === "call" || b.kind === "refused" || (b.kind === "class" && (trace.steps[b.step].heap[b.ref!] as { baseRefs?: string[] }).baseRefs?.length));
-    if (!oop) return null;
+    if (!trace) return null;
+    // Every example has a written story, with classes or not.
     const ex = EXAMPLES.find((e) => e.story && e.code === trace.code);
     if (ex?.story) {
       const starts = sceneStarts(ex.story.scenes, trace);
       if (starts.every((x) => x !== null)) return { written: true, ...ex.story, starts };
     }
+    // The learner's own code: a story made from the trace, for code with classes only.
+    // A class that only holds data (a linked-list Node) has no OOP story to tell.
+    if (!beats.length) return null;
+    const oop = beats.some((b) => b.kind === "call" || b.kind === "refused" || (b.kind === "class" && (trace.steps[b.step].heap[b.ref!] as { baseRefs?: string[] }).baseRefs?.length));
+    if (!oop) return null;
     const auto = autoStory(trace, beats);
     return auto ? { written: false, ...auto, goals: undefined, glossary: undefined } : null;
   }, [trace, beats]);
@@ -158,7 +161,7 @@ export function Playground({ params }: { params: URLSearchParams }) {
           Inline small values
         </label>
         {tale && (
-          <label className="toggle" title="The story panel for code with classes">
+          <label className="toggle" title="The story panel: the written story of an example, or a story made from code with classes">
             <input type="checkbox" checked={storyOn} onChange={(e) => setStoryOn(e.target.checked)} />
             Story
           </label>

@@ -23,6 +23,20 @@ function checkChoice(lesson, where, c) {
 }
 
 /**
+ * Uniform stories: every lesson and every example has the same parts as the model lesson
+ * (classes-and-objects): goals, a glossary, scenes with a spoken story, at least one
+ * "guess first" question, and takeaways.
+ */
+function checkUniform(who, s) {
+  if (!s?.scenes?.length) return fail(who, "no written story (scenes): every program has one");
+  if (!(s.goals?.length >= 2)) fail(who, "the story needs 2 or 3 goals");
+  if (!(s.glossary?.length >= 2)) fail(who, "the story needs a glossary (2 or more words)");
+  if (!(s.takeaways?.length >= 2)) fail(who, "the story needs 2 or more takeaways");
+  if (!s.scenes.some((sc) => sc.ask)) fail(who, "the story needs 1 or more \"guess first\" scenes (ask)");
+  if (s.scenes.at(-1)?.tag !== "result") fail(who, "the last scene must be the result (tag: \"result\")");
+}
+
+/**
  * The spoken story of the scenes (Scene.say): every written scene has one, the texts have
  * no code marks, and a cue line runs in its scene, in the order of the cues.
  */
@@ -74,6 +88,7 @@ for (const lesson of LESSONS) {
       fail(lesson, `note for line ${line} never shows (the line never runs)`);
   }
 
+  checkUniform(lesson, lesson);
   let sceneInfo = "";
   if (lesson.scenes) {
     const sc = lesson.scenes;
@@ -103,7 +118,13 @@ for (const lesson of LESSONS) {
 }
 
 // The written stories of playground examples: the same scene rules, with up to 10 scenes.
-for (const ex of EXAMPLES.filter((e) => e.story)) {
+for (const ex of EXAMPLES) {
+  if (!ex.story) {
+    fail({ id: `example ${ex.id}` }, "no written story: every program has one");
+    console.log(`FAIL example ${ex.id} (no story)`);
+    continue;
+  }
+  checkUniform({ id: `example ${ex.id}` }, ex.story);
   const sc = ex.story.scenes;
   const who = { id: `example ${ex.id}` };
   if (sc.length < 3 || sc.length > 10) fail(who, `has ${sc.length} scenes (use 3 to 10)`);

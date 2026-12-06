@@ -59,9 +59,9 @@ grayed out on the landing page and in the course tree).
   scenes of a story made from the run have their own text; they do not copy the caption.
 - **Playground** (`#/python/play`, also `?ex=<example id>`): paste any Python program and watch it run step by step:
   frames, objects, arrows from names to objects, and a plain-English caption for every
-  step. Code with classes opens a **Story** panel on the right: the written story of an example
-  (the OOP tour has 10 scenes), or a story made from the run (`trace/autoStory.ts`) for any other
-  code, the learner's own code too. The **Story** switch in the top bar closes it (key
+  step. Every example opens a **Story** panel on the right with its written story (with classes
+  or not; the OOP tour has 10 scenes). The learner's own code with classes gets a story made
+  from the run (`trace/autoStory.ts`). The **Story** switch in the top bar closes it (key
   `codeanima-story`).
 - **Resizable columns**: drag the handle between the code and the stage, or between the stage
   and the panel. A focused handle also takes `←` and `→` (24 px), and Enter or a double-click
@@ -192,6 +192,10 @@ codeanima/
      `a.b`), each cue has 60 words or fewer, a cue line runs in its scene in the order of
      the cues, at most 3 steps of a scene come after its last line cue (no long silence),
      and every spoken text has its recording (`make voice`).
+   - uniform stories: every lesson and every example has a written story with the same parts
+     as `classes-and-objects`: 2 or 3 `goals`, a `glossary`, scenes with `say`, 1 or more
+     "guess first" scenes (`ask`), a last scene with the tag `result`, and `takeaways`.
+     A program with no story fails the check.
    To find the steps, run `make captions LESSON=<id>` (or `EXAMPLE=<id>`): it prints every
    step with its event and line.
 4. Run `make e2e` to check the lesson flow in a browser.

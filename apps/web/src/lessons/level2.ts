@@ -23,6 +23,136 @@ print(first, last, letters)
       answer: 1,
       explain: "-1 means the last slot. At line 3 the list is a, b, c, d, so `letters[-1]` is \"d\".",
     },
+    minutes: 6,
+    goals: ["Read a slot by its index, starting at 0", "Count from the right with -1", "Change a slot and grow the list in place"],
+    glossary: [
+      ["Slot", "one item place in a list"],
+      ["Index", "the number of a slot: 0, 1, 2 …"],
+      ["Name tag", "a variable name"],
+      ["Arrow", "a reference from a name or a slot to an object"],
+    ],
+    scenes: [
+      {
+        after: 0,
+        tag: "setup",
+        label: "The setup",
+        say: [
+          "Let's look at a row of slots. Because that's all a list really is.",
+          [1, "Line one builds a list of four letters, a, b, c and d, and pins the name letters on it. Then we'll read from the front, read from the back, and change it."],
+        ],
+        title: "A row of four slots",
+        body: `Line 1 makes a list with four slots. Then the program reads a slot from the front and a slot from the back, changes one slot and adds one more.
+
+Keep an eye on the slots on the stage.`,
+      },
+      {
+        after: 1,
+        tag: "concept",
+        label: "Slot numbers",
+        sayAsk: "Line two reads letters at zero. Which letter does it get? One: the letter a. Two: the letter b. Or three: an error, because there's no slot zero?",
+        sayAnswer: "It gets the letter a. Python counts slots from zero, so slot zero is the very first one.",
+        say: [
+          "Up on the stage, the list sits on the right with four slots. Each slot has an arrow to its letter.",
+          "Every slot has a number, called its index. And here's the thing to remember: the numbers start at zero, not at one.",
+          [2, "Line two reads slot zero, and pins the name first on what it finds."],
+        ],
+        title: "Slots are numbered from 0",
+        ask: {
+          question: "Line 2 reads `letters[0]`. Which letter does it get?",
+          options: ['"a"', '"b"', "IndexError: there is no slot 0"],
+          answer: 0,
+          explain: "Python counts slots from 0. Slot 0 is the first slot, so `letters[0]` is \"a\".",
+        },
+        body: `A list keeps its items in order, in numbered slots. The number of a slot is its **index**, and it starts at **0**.
+
+So the four slots are 0, 1, 2 and 3. There is no slot 4.`,
+        key: "The first slot is index 0. In a list of four, the last slot is index 3.",
+        python: "`letters[0]` is an index. Indexes of a `list` go from `0` to `len(letters) - 1`.",
+      },
+      {
+        after: 2,
+        tag: "flow",
+        label: "Index zero",
+        say: [
+          "See the new name first, on the left? Its arrow goes to the letter a. That's the same object that slot zero points to.",
+          [3, "Now line three uses minus one. A negative index counts from the right end of the list."],
+        ],
+        title: "`first` points to \"a\"",
+        body: `\`letters[0]\` followed the arrow of slot 0 and found \`"a"\`. Now the name \`first\` points to it too.
+
+Line 3 uses a negative index.`,
+      },
+      {
+        after: 3,
+        tag: "surprise",
+        label: "From the right",
+        sayAsk: "Line four puts a capital B into slot one. What happens to the list? One: the same list changes one slot. Two: Python builds a new list. Or three: an error, because you can't change a list?",
+        sayAnswer: "The same list changes one slot. A list is mutable, so Python just points slot one at the new letter. The name letters stays on the same list.",
+        say: [
+          "The name last now points to d. Minus one is always the last slot, however long the list is. Minus two would be the one before it.",
+          [4, "Line four does something new. Instead of reading a slot, it writes into slot one."],
+        ],
+        title: "`-1` is the last slot",
+        ask: {
+          question: 'Line 4 runs `letters[1] = "B"`. What happens to the list?',
+          options: ["The same list changes one slot", "Python makes a new list", "TypeError: a list cannot change"],
+          answer: 0,
+          explain: "A list is mutable. Slot 1 now points to \"B\", and `letters` still points to the same list.",
+        },
+        body: `A negative index counts from the right: \`-1\` is the last slot, \`-2\` the one before it.
+
+\`last\` now points to \`"d"\`.`,
+        key: "`-1` is always the last slot, for a list of any length.",
+      },
+      {
+        after: 4,
+        tag: "concept",
+        label: "Change a slot",
+        say: [
+          "Look at slot one. Its arrow now goes to a capital B. The little b lost its arrow.",
+          "But the list itself didn't move. The arrow from letters still goes to the same list. Only one slot changed.",
+          [5, "Line five calls letters dot append, with the letter e."],
+        ],
+        title: "One slot changed",
+        body: `Slot 1 now points to \`"B"\`. The list is the **same** object as before: only one slot changed.
+
+A list is **mutable**: you can change it in place.`,
+        python: '`letters[1] = "B"` is item assignment. It changes the list in place, so `id(letters)` stays the same.',
+      },
+      {
+        after: 5,
+        tag: "flow",
+        label: "Append",
+        say: [
+          "A fifth slot appears at the end of the list, with an arrow to e. Same list, just one slot longer.",
+          [6, "Line six prints first, last, and the whole list. What do you expect to see?"],
+        ],
+        title: "`append` adds a slot",
+        body: `\`letters.append("e")\` adds a new slot at the end. The list now has five slots, 0 to 4.
+
+It is still the same list object.`,
+      },
+      {
+        after: "end",
+        tag: "result",
+        label: "Result",
+        say: [
+          "There it is: a, d, and then the list, with a capital B and an e at the end.",
+          "Notice that last still says d, even though d isn't the last slot any more. The name points to the letter, not to the slot.",
+          "Count from zero at the front, and from minus one at the back.",
+        ],
+        title: "a d ['a', 'B', 'c', 'd', 'e']",
+        body: `\`first\` and \`last\` point to the letters that they got on lines 2 and 3. The list changed after that, but those names did not.
+
+The list itself grew and changed in place.`,
+        key: "A name points to an object, not to a slot of a list.",
+      },
+    ],
+    takeaways: [
+      "`letters[0]` is the first slot and `letters[-1]` is the last",
+      '`letters[1] = "B"` changes one slot of the same list',
+      "`append` adds a slot at the end; the list is still the same object",
+    ],
     notes: {
       4: "`letters[1] = \"B\"` puts a new object in slot 1. The list is the same object; only one slot changed.",
       5: "`append` adds a slot at the end. The list object is still the same.",
@@ -75,6 +205,12 @@ print(a)
     },
     minutes: 6,
     goals: ["See what `b = a` really does", "Watch one list change through two names", "Learn when you need a copy"],
+    glossary: [
+      ["Name tag", "a variable name"],
+      ["Arrow", "a reference from a name to an object"],
+      ["Second tag", "`b = a`: one more name for the same object"],
+      ["Copy", "a new object with the same items: `a.copy()`"],
+    ],
     scenes: [
       {
         after: 0,
@@ -95,6 +231,15 @@ Keep your prediction in mind. The picture will show you if it was correct.`,
         after: 1,
         tag: "concept",
         label: "A list",
+        sayAsk: "Line two says b gets a. What does that do? One: it makes a copy of the list for b. Two: it pins the name b on the same list. Or three: it moves the name a over to b?",
+        sayAnswer: "It pins the name b on the same list. Assignment never copies. Now the one list has two names.",
+        ask: {
+          question: "Line 2 is `b = a`. What does it do?",
+          options: ["It makes a copy of the list for `b`", "It points `b` to the same list", "It moves the name `a` to `b`"],
+          answer: 1,
+          explain: "Assignment never copies. `b = a` makes `b` point to the object that `a` points to. `a` keeps its arrow.",
+        },
+        python: "`a = [1, 2]` makes a `list` object and binds the name `a` to it. A name is a reference, not a box.",
         say: [
           "Up on the stage, a list appears on the right, holding one and two.",
           "On the left, in the frame, lives the name a. See the arrow between them? A name is just a tag pinned to an object.",
@@ -151,6 +296,11 @@ For two separate lists, make a copy: \`b = a.copy()\`. You will try that in the 
         key: "Two names that point to one mutable object see each other's changes.",
       },
     ],
+    takeaways: [
+      "`b = a` copies nothing: it adds a second name to the same object",
+      "A change through one name shows through every name of that object",
+      "For a separate list, make a copy: `a.copy()`, `list(a)` or `a[:]`",
+    ],
     notes: {
       2: "Two arrows, one list. Nothing was copied.",
       3: "The list changed in place. Both arrows still point to it.",
@@ -203,6 +353,13 @@ print(grid)
     },
     minutes: 7,
     goals: ["See how a list of lists is built", "Find out what `copy()` copies", "Learn when you need `deepcopy`"],
+    glossary: [
+      ["Outer list", "the list `grid` itself"],
+      ["Row", "an inner list, like `grid[0]`"],
+      ["Arrow", "a reference in a slot"],
+      ["Shallow copy", "`copy()`: a new outer list, the same rows"],
+      ["Deep copy", "`copy.deepcopy()`: new rows too"],
+    ],
     scenes: [
       {
         after: 0,
@@ -223,6 +380,15 @@ If the copy were complete, \`grid\` would not change.`,
         after: 1,
         tag: "concept",
         label: "Nested lists",
+        sayAsk: "Line two calls grid dot copy. What does it copy? One: only the outer list. Two: all three lists. Or three: nothing, dup is just a second name?",
+        sayAnswer: "Only the outer list. Copy makes a new outer list, but its slots get the same arrows, to the same two rows.",
+        ask: {
+          question: "Line 2 calls `grid.copy()`. What does it copy?",
+          options: ["Only the outer list", "All three lists", "Nothing: `dup` is a second name"],
+          answer: 0,
+          explain: "`copy()` makes a new outer list. Its slots are copies of the old slots, so they point to the same two rows.",
+        },
+        python: "`[[0, 0], [0, 0]]` is a list whose items are lists. `grid[0]` is the first inner list.",
         say: [
           "Look at the stage. Line one made not one list, but three: an outer list, and two inner rows.",
           "Follow the two arrows that leave the outer list. Each slot holds an arrow to a row, not the row itself.",
@@ -248,6 +414,7 @@ Follow the two arrows that leave the outer list.`,
 
 There are now two outer lists, but still only two rows.`,
         key: "A shallow copy copies the arrows. It does not copy the objects at the end of the arrows.",
+        python: "`grid.copy()`, `grid[:]` and `list(grid)` are shallow: `dup is grid` is False, but `dup[0] is grid[0]` is True.",
       },
       {
         after: 3,
@@ -277,6 +444,11 @@ The outer lists did not change. Only the shared row changed.`,
 
 \`copy.deepcopy(grid)\` copies every level, so the copy gets its own rows. You will try it in the next step.`,
       },
+    ],
+    takeaways: [
+      "A list of lists holds arrows to its rows, not the rows themselves",
+      "`copy()` makes a new outer list whose slots point to the same rows",
+      "`copy.deepcopy()` copies every level, so nothing is shared",
     ],
     notes: {
       2: "Two outer lists now. Look at their slots: the arrows go to the SAME two inner lists.",
@@ -328,6 +500,87 @@ print(t)
       answer: 1,
       explain: "`t[1]` reads the slot; it does not write it. Then `.append` changes the list. The tuple still points to the same list.",
     },
+    minutes: 5,
+    goals: ["Tell a slot apart from the object in it", "Find out what immutable means for a tuple"],
+    glossary: [
+      ["Locked slots", "a `tuple`: its slots cannot change"],
+      ["Slot", "one item place in a tuple or a list"],
+      ["Arrow", "a reference to an object"],
+      ["Changeable object", "a mutable object, like a `list`"],
+    ],
+    scenes: [
+      {
+        after: 0,
+        tag: "setup",
+        label: "The setup",
+        say: [
+          "Tuples can't change. Everybody says so. So let's try to change one.",
+          [1, "Line one makes a tuple with two slots. Slot zero holds the number one. Slot one holds a list, with two and three."],
+        ],
+        title: "A tuple that holds a list",
+        body: `Line 1 makes a tuple with two slots: the number 1 and a list.
+
+A tuple is **immutable**. Then how can line 3 print something new?`,
+        key: "A tuple is immutable: its slots always point to the same objects.",
+      },
+      {
+        after: 1,
+        tag: "concept",
+        label: "Locked slots",
+        sayAsk: "Line two starts with t at one. What does that give? One: a copy of the list. Two: the very list in slot one. Or three: an error, because t is a tuple?",
+        sayAnswer: "It's the very list in slot one. Reading a slot is always fine, and Python copies nothing. It just follows the arrow.",
+        say: [
+          "On the stage, the tuple has two slots. The first points to the number one, the second to a list.",
+          "The slots of a tuple are locked. Each one points to the same object, forever. But a lock on the slot is not a lock on the list.",
+          [2, "Line two follows slot one to the list, and calls append, with four."],
+        ],
+        title: "The slots are locked, the list is not",
+        ask: {
+          question: "Line 2 starts with `t[1]`. What does that give?",
+          options: ["A copy of the list", "The list in slot 1 itself", "TypeError, because `t` is a tuple"],
+          answer: 1,
+          explain: "`t[1]` only reads the slot, and reading a tuple is fine. It gives the list object itself, not a copy.",
+        },
+        body: `The tuple has two slots. You cannot point a slot at a different object.
+
+But slot 1 points to a **list**, and a list is mutable. Line 2 reads the slot and changes the list.`,
+        python: "A `tuple` is immutable: `t[1] = …` raises `TypeError`. A `list` is mutable: `append` changes it in place.",
+      },
+      {
+        after: 2,
+        tag: "surprise",
+        label: "List grows",
+        say: [
+          "Look at the list. It now holds two, three and four.",
+          "Now look at the tuple. Its slot still points to the same list. No arrow moved, so the tuple didn't change at all.",
+          [3, "Line three prints t. What will it show?"],
+        ],
+        title: "The list grew, the tuple did not change",
+        body: `\`append\` added a 4 to the list. The tuple's slot still points to the **same** list: no arrow moved.
+
+So the tuple did not change. The object in its slot did.`,
+        key: "Immutable means that the slots cannot change. The objects in them still can.",
+      },
+      {
+        after: "end",
+        tag: "result",
+        label: "Result",
+        say: [
+          "One, and then the list two, three, four. The tuple looks different, but it never changed.",
+          "Its slots kept their arrows. Only the list at the end of one arrow grew.",
+          "Try to point a slot at something new, and Python stops you with a type error. You'll try that next.",
+        ],
+        title: "(1, [2, 3, 4])",
+        body: `The tuple prints differently, but its slots point to the same two objects as before.
+
+To write a slot, \`t[1] = [9]\`, is not allowed. You will see the error in the next step.`,
+      },
+    ],
+    takeaways: [
+      "A tuple's slots cannot change: `t[1] = …` is a TypeError",
+      "`t[1]` reads a slot and gives the object itself, not a copy",
+      "A mutable object in a tuple, like a list, can still change",
+    ],
     notes: {
       2: "The tuple card did not change: its slot points to the same list. Only the list grew.",
     },
@@ -377,6 +630,92 @@ print(a, b)
       answer: 0,
       explain: "Python makes the pair (2, 1) from the right side first. Then `a` gets 2 and `b` gets 1.",
     },
+    minutes: 5,
+    goals: ["See that Python reads the right side first", "Watch two name tags move in one step"],
+    glossary: [
+      ["Name tag", "a variable name"],
+      ["Pair", "a tuple, made by `b, a` on the right side"],
+      ["Unpacking", "`a, b = …`: one name for each item of the pair"],
+    ],
+    scenes: [
+      {
+        after: 0,
+        tag: "setup",
+        label: "The setup",
+        say: [
+          "Swapping two values sounds easy. In many languages, you need a third, temporary name. Let's see how Python does it.",
+          [1, "Line one pins the name a on the number one."],
+        ],
+        title: "A swap in one line",
+        body: `Two names, two numbers. Line 3 swaps them in one line, with no temporary name.
+
+How can that work?`,
+      },
+      {
+        after: 1,
+        tag: "flow",
+        label: "Two tags",
+        say: [
+          "On the stage, the name a has an arrow to one.",
+          [2, "Line two pins b on the number two. So now we have two names and two numbers."],
+        ],
+        title: "Two names, two numbers",
+        body: `\`a\` points to 1. Line 2 makes \`b\` point to 2.`,
+      },
+      {
+        after: 2,
+        tag: "concept",
+        label: "Right first",
+        sayAsk: "Line three says a, b gets b, a. Which side does Python work out first? One: the left side. Two: the right side. Or three: one name at a time, a first?",
+        sayAnswer: "The right side, all of it. Python reads b and a, and makes the pair two, one, before any name moves. That's why nothing gets lost.",
+        say: [
+          "Now a points to one, and b points to two.",
+          "Line three looks like it does two things at once. Here's the trick. Python works out the whole right side first. It reads b, then a, and makes a pair: two, one.",
+          [3, "Only then does it unpack the pair, left to right. a gets two, and b gets one."],
+        ],
+        title: "The right side comes first",
+        ask: {
+          question: "Line 3 is `a, b = b, a`. Which side does Python work out first?",
+          options: ["The left side", "The right side", "One name at a time, `a` first"],
+          answer: 1,
+          explain: "Python reads the whole right side first and makes the pair (2, 1). Only then does it assign the names.",
+        },
+        body: `Python reads **all** of the right side first: \`b, a\` makes the pair \`(2, 1)\`.
+
+Then it unpacks the pair into the names on the left: \`a\` gets 2, \`b\` gets 1.`,
+        python: "`b, a` on the right builds the tuple `(2, 1)`. `a, b = …` unpacks it: one name for each item.",
+      },
+      {
+        after: 3,
+        tag: "surprise",
+        label: "The swap",
+        say: [
+          "Look at the stage. Both arrows moved in one step. Now a points to two, and b points to one.",
+          "No number changed. Only the tags moved.",
+          [4, "Line four prints a and b."],
+        ],
+        title: "Both tags moved",
+        body: `\`a\` now points to 2 and \`b\` points to 1. The numbers did not change: only the name tags moved.`,
+        key: "The right side is built first, so the old values are safe while the names move.",
+      },
+      {
+        after: "end",
+        tag: "result",
+        label: "Result",
+        say: [
+          "Two, one. Swapped, in one line, with no temporary name.",
+          "The right side is built first, so the old values wait safely in the pair while the names move.",
+          "And the same trick works for three names or more. You'll try that next.",
+        ],
+        title: "2 1",
+        body: `\`a, b = b, a\` swapped the names. The pair on the right held the old values while the names moved.`,
+      },
+    ],
+    takeaways: [
+      "Python works out the whole right side first",
+      "`a, b = pair` unpacks: one name for each item",
+      "A swap moves name tags; the objects do not change",
+    ],
     notes: {
       3: "Both arrows moved in one step. No object changed; only the tags moved.",
     },
@@ -426,6 +765,105 @@ print(ages)
       answer: 0,
       explain: "\"dee\" is not a key, so `get` returns the default that you gave: 0. `ages[\"dee\"]` would raise KeyError.",
     },
+    minutes: 6,
+    goals: ["Add and change the rows of a dict by key", "Look up a missing key safely with `get`"],
+    glossary: [
+      ["Table", "a `dict`"],
+      ["Row", "one key and its value"],
+      ["Key", "the name that you look a value up by"],
+      ["Default", "what `get` gives back when the key is missing"],
+    ],
+    scenes: [
+      {
+        after: 0,
+        tag: "setup",
+        label: "The setup",
+        say: [
+          "A list finds things by position. A dictionary finds them by name. Let's build a little table of ages.",
+          [1, "Line one makes a dictionary with two rows. Ana is thirty one, and bo is twenty five."],
+        ],
+        title: "A table of ages",
+        body: `Line 1 makes a dict with two rows. The program adds a row, changes a row, and looks up a name that is not there.`,
+      },
+      {
+        after: 1,
+        tag: "concept",
+        label: "Key and value",
+        say: [
+          "On the stage, the dictionary has two rows. Each row is a key, with an arrow to its value.",
+          "There are no slot numbers here. You find a value by its key.",
+          [2, "Line two uses a key that isn't there yet: cy, with forty."],
+        ],
+        title: "Rows of key and value",
+        body: `A dict is a table of rows. Each row has a **key** and a **value**. You find a value by its key, not by a position.`,
+        python: '`{"ana": 31, "bo": 25}` is a `dict`. `ages["cy"] = 40` sets the value of a key, and adds the key if it is new.',
+      },
+      {
+        after: 2,
+        tag: "flow",
+        label: "New row",
+        sayAsk: "Line three adds one to the value of bo. What happens? One: the row bo becomes twenty six. Two: a second row for bo is added. Or three: a key error?",
+        sayAnswer: "The row bo becomes twenty six. Bo is already a key, so Python reads twenty five, makes twenty six, and puts it back in the same row. A key appears only once.",
+        say: [
+          "A new row appears at the bottom: cy, forty. Writing to a new key simply adds a row.",
+          [3, "Line three adds one to the age of bo."],
+        ],
+        title: "A new key adds a row",
+        ask: {
+          question: 'Line 3 runs `ages["bo"] += 1`. What happens?',
+          options: ["The row of bo becomes 26", "A second row for bo is added", "KeyError"],
+          answer: 0,
+          explain: "\"bo\" is already a key. `+=` reads 25, makes 26 and puts it in the same row. A dict never has two rows with the same key.",
+        },
+        body: `\`ages["cy"] = 40\` wrote to a key that was not there, so the dict got a new row at the end.
+
+It is still the same dict object.`,
+      },
+      {
+        after: 3,
+        tag: "flow",
+        label: "Same row",
+        say: [
+          "Look at the row of bo. It now points to twenty six. The row didn't move. It's still in the middle.",
+          [4, "Line four asks for dee. But there's no dee in the table."],
+        ],
+        title: "An old key gets a new value",
+        body: `\`+=\` read 25, made 26 and put it in the row of \`"bo"\`. The row kept its place.`,
+        key: "Each key appears once. Writing to a key that exists replaces its value.",
+      },
+      {
+        after: 4,
+        tag: "surprise",
+        label: "Missing key",
+        say: [
+          "Look at the output. A zero, and no error.",
+          "Get looks for the key. If it isn't there, get hands back the default that you gave it. With square brackets, the same lookup would crash with a key error.",
+          [5, "Line five prints the whole table."],
+        ],
+        title: "`get` gives the default",
+        body: `\`"dee"\` is not a key, so \`ages.get("dee", 0)\` gives the default: \`0\`.
+
+\`ages["dee"]\` would stop the program with a \`KeyError\`.`,
+        key: "Use `get` when a key may be missing.",
+        python: '`ages.get("dee", 0)` returns `0` for a missing key. `ages["dee"]` raises `KeyError`.',
+      },
+      {
+        after: "end",
+        tag: "result",
+        label: "Result",
+        say: [
+          "Ana thirty one, bo twenty six, cy forty. In the order they were added.",
+          "A dictionary is a table of keys. You write by key, you read by key, and get keeps you safe when a key is missing.",
+        ],
+        title: "Three rows, in order",
+        body: `The dict keeps its rows in the order that they were added. Changing the value of \`"bo"\` did not move its row.`,
+      },
+    ],
+    takeaways: [
+      "`d[key] = value` adds a row, or replaces the value of an old key",
+      "`d[key]` raises KeyError for a missing key; `d.get(key, default)` does not",
+      "A dict keeps its keys in the order that you added them",
+    ],
     notes: {
       2: "A new key adds a new row. The dict is still the same object.",
       3: "`+=` reads the old value 25, makes 26, and puts it in the same row.",
@@ -480,6 +918,139 @@ print(evens, short)
       answer: 0,
       explain: "It keeps the even numbers (2, 4, 6) and squares them: 4, 16, 36. It is the same as the loop above it.",
     },
+    minutes: 8,
+    goals: ["Watch a loop build a list, item by item", "Read the three parts of a comprehension", "See that a comprehension makes a new list"],
+    glossary: [
+      ["Basket", "an empty list that the loop fills: `evens = []`"],
+      ["Filter", "the `if` part: which items go in"],
+      ["Recipe", "the first part, `n * n`: what goes in"],
+      ["One-liner", "a list comprehension"],
+    ],
+    scenes: [
+      {
+        after: 0,
+        tag: "setup",
+        label: "The setup",
+        say: [
+          "Here's a job that comes up all the time. Go through a list, keep some of the items, and change them on the way.",
+          [1, "Line one makes the numbers one to six. First, we'll do the job the long way, with a loop. Then line seven does it in one line."],
+        ],
+        title: "The same job, two ways",
+        body: `Lines 2 to 5 keep the even numbers and square them, with a loop. Line 7 does the same job in one expression.`,
+      },
+      {
+        after: 2,
+        tag: "concept",
+        label: "The long way",
+        say: [
+          "On the stage, nums points to six numbers, and evens points to an empty list. That's our basket.",
+          [3, "Line three starts the loop. The name n takes the first number, one."],
+          [4, "Line four asks: is one even? The remainder after dividing by two is one, so no. The body is skipped."],
+          [3, "Back to line three. Now n is two."],
+          [4, "Is two even? Yes, this time."],
+          [5, "So line five runs. Two times two is four, and four goes into the basket."],
+        ],
+        title: "Start empty, loop, test, append",
+        body: `\`evens\` starts as an empty list. For each number, line 4 tests if it is even. Only then does line 5 append its square.`,
+        python: "`n % 2 == 0` is `True` for an even number. `evens.append(n * n)` adds the square at the end of the list.",
+      },
+      {
+        after: 5,
+        tag: "flow",
+        label: "Filter",
+        sayAsk: "Next, n becomes three. What does the loop do with it? One: it adds nine. Two: it skips line five. Or three: it stops the loop?",
+        sayAnswer: "It skips line five. Three is odd, so the if test is false, and the loop simply moves on to four.",
+        say: [
+          "Look at evens. It holds a four now.",
+          [3, "Line three gives n the next number, three."],
+          [4, "Three is odd, so line four skips the body."],
+          [3, "Then n becomes four."],
+          [4, "Four is even."],
+          [5, "So line five adds four times four, sixteen."],
+        ],
+        title: "The `if` is a filter",
+        ask: {
+          question: "Next, `n` is 3. What does the loop do with it?",
+          options: ["Appends 9", "Skips line 5", "Stops the loop"],
+          answer: 1,
+          explain: "`3 % 2` is 1, so the `if` test is False. Line 5 does not run, and the loop goes on with 4.",
+        },
+        body: `Odd numbers fail the test on line 4, so line 5 does not run for them. The \`if\` decides **which** items go in.`,
+        key: "The `if` decides which items go in. `n * n` decides what goes in.",
+      },
+      {
+        after: 5,
+        nth: 2,
+        tag: "flow",
+        label: "Last rounds",
+        say: [
+          "Sixteen is in the basket.",
+          [3, "Now n is five."],
+          [4, "Odd, so skip."],
+          [3, "And n is six, the last number."],
+          [5, "Six is even. Line five adds thirty six."],
+          [3, "Back on line three, there are no numbers left, so the loop ends. Evens holds four, sixteen and thirty six."],
+        ],
+        title: "The loop ends",
+        body: `5 is skipped and 6 goes in as 36. When \`nums\` has no more items, the loop ends.
+
+\`evens\` is \`[4, 16, 36]\`.`,
+      },
+      {
+        after: 3,
+        nth: 7,
+        tag: "concept",
+        label: "One line",
+        sayAsk: "When line seven is done, what is short? One: the very same list as evens. Two: a new list with the same items. Or three: the even numbers two, four and six?",
+        sayAnswer: "A new list with the same items. A comprehension always builds a fresh list. It just happens to hold four, sixteen and thirty six, like evens.",
+        say: [
+          "Now look at line seven. It does the whole job in one expression. Read it in three parts.",
+          "First, what goes in: n times n. Then the loop: for n in nums. And last, the filter: if n is even.",
+          [7, "Python runs that loop inside this one line. So the highlight stays on line seven while it works through the numbers."],
+        ],
+        title: "The loop in one line",
+        ask: {
+          question: "When line 7 is done, what is `short`?",
+          options: ["The same list as `evens`", "A new list with the same items", "The even numbers 2, 4, 6"],
+          answer: 1,
+          explain: "A comprehension always builds a NEW list. It has the same items as `evens`, but it is a different object.",
+        },
+        body: `\`[n * n for n in nums if n % 2 == 0]\` has three parts: **what** goes in (\`n * n\`), the **loop** (\`for n in nums\`) and the **filter** (\`if n % 2 == 0\`).
+
+It is the loop of lines 2 to 5, in one expression.`,
+        python: "A list comprehension: `[expression for name in items if test]`.",
+      },
+      {
+        after: 7,
+        nth: 3,
+        tag: "surprise",
+        label: "A new list",
+        say: [
+          "Still on line seven, still looping, one number at a time.",
+          [8, "And now the line is done. A new arrow appears, from short to a brand new list: four, sixteen, thirty six. Two lists on the stage, with the same items."],
+        ],
+        title: "`short` is a new list",
+        body: `When line 7 ends, \`short\` points to a **new** list. It has the same items as \`evens\`, but it is a different object.`,
+        key: "A comprehension always makes a new list.",
+      },
+      {
+        after: "end",
+        tag: "result",
+        label: "Result",
+        say: [
+          "Line eight prints both lists, and they match: four, sixteen, thirty six, twice.",
+          "Four lines of loop, or one line of comprehension. Same job, same answer.",
+          "Read it like a sentence: n times n, for each n in nums, if n is even.",
+        ],
+        title: "Same job, same answer",
+        body: `Both lists are \`[4, 16, 36]\`. The loop and the comprehension do the same work. The comprehension is shorter and makes the new list in one step.`,
+      },
+    ],
+    takeaways: [
+      "A comprehension is the loop: start empty, loop, test, append",
+      "`[what for n in items if test]`: the `if` filters, the first part builds",
+      "A comprehension always makes a new list",
+    ],
     notes: {
       5: "One more item in `evens`. The loop body runs only for even numbers.",
       7: "The whole loop runs inside this one line, so the step stays on line 7. When the line ends, `short` points to a NEW list.",
