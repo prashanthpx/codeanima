@@ -624,9 +624,28 @@ await page.dblclick(".splitter-s2");
   await page.click('button:has-text("Watch it run")');
   await page.waitForSelector(".scene", { timeout: 20_000 });
   const index = await page.evaluate(() => fetch("/voice/index.json").then((r) => r.json()));
+  const stepAt = async () => Number((await page.textContent(".step-count")).match(/step (\d+)/)[1]);
+  const s0 = await stepAt();
   await page.check('.scene-controls label:has-text("Read aloud") input');
   await page.evaluate(() => document.activeElement?.blur());
   await page.waitForTimeout(2500);
+  check((await page.textContent(".scene-controls button"))?.includes("Stop guide") && (await stepAt()) > s0, `Read aloud starts the voice and the animation together (step ${s0} -> ${await stepAt()})`);
+  check((await page.textContent("button.play"))?.includes("Pause"), "while the voice tells the story, the timeline button is Pause");
+  // Stop: the voice and the steps stop together.
+  await page.click(".scene-controls button:has-text(\"Stop guide\")");
+  await page.waitForTimeout(800);
+  const n1 = await page.evaluate(() => window.__played.length);
+  const s1 = await stepAt();
+  await page.waitForTimeout(2000);
+  check((await page.evaluate(() => window.__played.length)) === n1 && (await stepAt()) === s1, "Stop ends the voice and the animation together");
+  // Pause in the timeline is a Stop too.
+  await page.click(".scene-controls button:has-text(\"Guided\")");
+  await page.waitForTimeout(1500);
+  await page.click("button.play");
+  await page.waitForTimeout(800);
+  const s2 = await stepAt();
+  await page.waitForTimeout(1500);
+  check(!(await page.textContent(".scene-controls button"))?.includes("Stop guide") && (await stepAt()) === s2, "Pause in the timeline stops the voice and the animation");
   const first = await page.evaluate(() => window.__played.map((p) => p.src));
   check(first.length >= 2 && first.every((src) => index.clips.includes(src.split("/").pop().replace(".mp3", ""))), `Read aloud plays the recorded voice (${first.length} clips of ${index.voice})`);
   check((await page.evaluate(() => window.__spoken.length)) === 0, "a recorded story does not use the browser voice");
@@ -648,8 +667,10 @@ await page.dblclick(".splitter-s2");
   await page.click("button.play");
   await page.waitForTimeout(400);
   check((await page.textContent(".scene-controls button"))?.includes("Stop guide"), "with Read aloud on, Play starts guided mode, so a new scene does not cut the voice");
-  await page.click('.scene-controls button:has-text("Stop guide")');
+  // Read aloud off stops the voice and the animation.
   await page.uncheck('.scene-controls label:has-text("Read aloud") input');
+  await page.waitForTimeout(300);
+  check(!(await page.textContent(".scene-controls button"))?.includes("Stop guide"), "Read aloud off stops the guided voice and the steps");
 }
 
 check((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "dark is the default theme");

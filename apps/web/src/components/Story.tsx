@@ -391,7 +391,7 @@ export function StoryControls({ story }: { story: Story }) {
       </button>
       {story.narrator.supported && (
         <label className="toggle">
-          <input type="checkbox" checked={story.narrator.voice} onChange={(e) => story.narrator.setVoice(e.target.checked)} />
+          <input type="checkbox" checked={story.narrator.voice} onChange={(e) => story.setReadAloud(e.target.checked)} />
           Read aloud
         </label>
       )}

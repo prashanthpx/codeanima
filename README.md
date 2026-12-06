@@ -17,8 +17,10 @@ grayed out on the landing page and in the course tree).
   the highlighted line go together. The program walks to that line one step at a time (no
   jump), and after the last cue the rest of the scene walks at the same pace (0.45 s a step).
   The voice never cuts a sentence hard: a sentence with less than 4 s left ends first, a
-  longer one fades out. With Read aloud on, **Play** is guided mode, so the program waits for
-  the voice at each scene. (`research/voice-timeline.mjs` logs each clip and step with real
+  longer one fades out. The voice never talks over a still program: turning on Read aloud starts
+  guided mode from the current scene, and with Read aloud on, **Play** is guided mode too.
+  **Stop guide**, **Pause** (or Space) and Read aloud off stop the voice and the steps
+  together. (`research/voice-timeline.mjs` logs each clip and step with real
   audio, to check this.) The voice is recorded with **Kokoro** (`af_heart`, a warm
   female voice; offline, in a container) by `make voice`, so it sounds the same on every
   computer. Text with no recording (a story made from the learner's own code) goes to the

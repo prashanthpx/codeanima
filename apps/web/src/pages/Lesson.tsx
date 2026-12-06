@@ -444,10 +444,10 @@ function LessonView({
         <Timeline
           index={index}
           count={watching ? player.count : 0}
-          playing={player.playing}
+          playing={story && beat === WATCH ? tale.playing : player.playing}
           speed={player.speed}
           onSeek={player.seek}
-          onTogglePlay={player.togglePlay}
+          onTogglePlay={story && beat === WATCH ? tale.togglePlay : player.togglePlay}
           onSpeed={player.setSpeed}
         />
       </footer>

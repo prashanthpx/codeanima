@@ -1,10 +1,12 @@
 // A timeline of the narrator with real audio: each clip (start, end, or cut before its end)
 // and each step change. Run make voice first (it writes voice-lines.json).
-// Usage: MODE=guided|play|keys node research/voice-timeline.mjs
+// Usage: MODE=aloud|play node research/voice-timeline.mjs
+//   aloud: Read aloud on starts guided mode (the voice and the steps together).
+//   play:  stop it, then press Play (with the voice on, Play is guided mode too).|play|keys node research/voice-timeline.mjs
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 const BASE = process.env.CODEANIMA_URL ?? "http://web:5173";
-const MODE = process.env.MODE ?? "guided";
+const MODE = process.env.MODE ?? "aloud";
 const LESSON = process.env.LESSON ?? "classes-and-objects";
 const texts = Object.fromEntries(JSON.parse(readFileSync(process.env.LINES ?? "../web/voice-lines.json", "utf8")).lines.map((l) => [l.key, l.text]));
 const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
@@ -54,14 +56,16 @@ await p.waitForSelector(".scene", { timeout: 20_000 });
 await p.check('.scene-controls label:has-text("Read aloud") input');
 await p.evaluate(() => document.activeElement?.blur());
 const until = Date.now() + Number(process.env.SECONDS ?? 150) * 1000;
-if (MODE === "guided") await p.click('.scene-controls button:has-text("Guided")');
-if (MODE === "play") await p.click('button:has-text("Play")');
+if (MODE === "play") {
+  await p.click('.scene-controls button:has-text("Stop guide")');
+  await p.keyboard.press("Home");
+  await p.click("button.play");
+}
 while (Date.now() < until) {
   await p.waitForTimeout(500);
-  if (MODE === "keys") { await p.keyboard.press("ArrowRight"); await p.waitForTimeout(1500); }
   if (await p.locator(".scene-ask.open").count()) await p.keyboard.press("2");
   const done = await p.evaluate(() => document.querySelector(".step-count")?.textContent?.match(/step (\d+) \/ \1$/));
-  if (done && MODE !== "keys") { await p.waitForTimeout(9000); break; }
+  if (done) { await p.waitForTimeout(9000); break; }
 }
 const log = await p.evaluate(() => window.__log);
 for (const [t, e] of log) {

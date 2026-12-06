@@ -263,10 +263,10 @@ export function Playground({ params }: { params: URLSearchParams }) {
         <Timeline
           index={index}
           count={player.count}
-          playing={player.playing}
+          playing={showStory ? story.playing : player.playing}
           speed={player.speed}
           onSeek={player.seek}
-          onTogglePlay={player.togglePlay}
+          onTogglePlay={showStory ? story.togglePlay : player.togglePlay}
           onSpeed={player.setSpeed}
         />
         {notice && <div className="toast">{notice}</div>}

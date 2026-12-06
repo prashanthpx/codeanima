@@ -5,6 +5,8 @@
 //     next scene, and wait there for an answer when that scene asks a question;
 //   - the narrator tells the spoken story of a scene (Scene.say), cue by cue. In guided mode
 //     a cue with a line moves the program to that line, so the voice and the code go together;
+//   - the voice never talks over a still program: Read aloud on starts guided mode, and
+//     Stop (the guide button, Pause, Space, or Read aloud off) stops the voice and the steps;
 //   - keys: Shift+→ / Shift+← scene, G guided, 1–4 answer the question of the scene.
 import { useEffect, useRef, useState } from "react";
 import { sceneIndexAt } from "../lessons/scenes";
@@ -78,6 +80,23 @@ export function useStory({
     setGuided(true);
   };
 
+  /** Read aloud: the voice and the program go together. On starts guided mode; off stops both. */
+  const setReadAloud = (on: boolean) => {
+    narrator.setVoice(on);
+    if (on && !guided) {
+      cueAt.current = null;
+      narrated.current = -1;
+      askedAloud.current = -1;
+      if (player.atEnd) player.reset(0);
+      else if (player.playing) player.seek(index);
+      setGuided(true);
+    } else if (!on && guided) toggleGuided();
+  };
+
+  /** The Play / Pause button of the timeline: in guided mode it is a Stop for the voice and the steps. */
+  const playing = player.playing || guided;
+  const togglePlay = () => (guided ? toggleGuided() : player.togglePlay());
+
   const guess = (scene: number, g: Guess) => {
     if (guesses[scene] !== undefined) return;
     setGuesses((all) => ({ ...all, [scene]: g }));
@@ -142,6 +161,14 @@ export function useStory({
   // Guided mode.
   useEffect(() => {
     if (!guided || !active) return;
+    if (player.playing && narrator.voice) {
+      // Space (or a Play button) during the guided voice: stop the voice and the steps.
+      setGuided(false);
+      stopWalk();
+      narrator.stop();
+      player.togglePlay();
+      return;
+    }
     if (player.playing) {
       // seek() pauses in place. togglePlay() at the last step would start again from step 1.
       if (starts[sceneIdx] === index && narrated.current !== sceneIdx) player.seek(index);
@@ -195,24 +222,6 @@ export function useStory({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, guided, narrator.voice, player.playing]);
 
-  // Read aloud without guided mode: tell each new scene (or its question) when the learner reaches it.
-  const told = useRef("");
-  useEffect(() => {
-    if (!active || guided || !narrator.voice) return;
-    const key = `${sceneIdx}:${pending(sceneIdx) ? "ask" : "body"}`;
-    if (told.current === key) return;
-    told.current = key;
-    if (pending(sceneIdx)) narrator.speak(askCues(scenes[sceneIdx]));
-    else {
-      const scene = sceneIdx;
-      narrator.speak(tell(scene), {
-        onCue: (_c, i) => (cueAt.current = { scene, i }),
-        done: () => (cueAt.current = null),
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, guided, narrator.voice, sceneIdx, guesses]);
-
   // When the story leaves the screen, it stops.
   useEffect(() => {
     if (!active) {
@@ -252,6 +261,9 @@ export function useStory({
     guided,
     toggleGuided,
     narrator,
+    setReadAloud,
+    playing,
+    togglePlay,
     guesses,
     guess,
     pending,
