@@ -4,13 +4,15 @@
 //   Memory   how Python does it (frames, objects, arrows).
 // Concept opens first for code with classes. The step slider, the code band and the
 // caption are shared, so the two views always show the same moment.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { beatAt, classOrder, conceptBeats, conceptCaption, hasUserClasses, ideaSteps, IDEAS, sceneAt, type Beat } from "../trace/concept";
 import type { Ref, Step, Trace } from "../trace/types";
 import { CaptionPill, StepCaption, StepHud } from "../viz/StepInfo";
+import { followFocus } from "./camera";
 import { ConceptView } from "./ConceptView";
 import { IsoView } from "./IsoView";
 import { MemoryView } from "./MemoryView";
+import { prefersReducedMotion } from "./motion";
 
 export type Lens = "concept" | "memory";
 
@@ -161,8 +163,23 @@ export function Stage(props: {
       }}
     /> : null;
 
+  // A big picture scrolls: after each step, the stage follows the part that changed.
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const stage = host.current?.querySelector<HTMLElement>(".stage");
+      if (stage) followFocus(stage, !prefersReducedMotion());
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [index, lens, dim]);
+  const hold = (view: JSX.Element) => (
+    <div className="stage-host" ref={host}>
+      {view}
+    </div>
+  );
+
   if (lens === "memory") {
-    return (
+    return hold(
       <MemoryView
         code={trace.code}
         step={step}
@@ -195,6 +212,6 @@ export function Stage(props: {
     </div>
   );
   const bottom = <CaptionPill text={text.text} tag={text.tag} />;
-  if (dim === "3d") return <IsoView index={index} step={step} prev={prev} beats={beats} order={order} steps={trace.steps} top={top} bottom={bottom} />;
-  return <ConceptView index={index} step={step} prev={prev} beats={beats} order={order} side={side} top={top} bottom={bottom} />;
+  if (dim === "3d") return hold(<IsoView index={index} step={step} prev={prev} beats={beats} order={order} steps={trace.steps} top={top} bottom={bottom} />);
+  return hold(<ConceptView index={index} step={step} prev={prev} beats={beats} order={order} side={side} top={top} bottom={bottom} />);
 }

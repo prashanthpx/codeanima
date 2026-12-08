@@ -30,6 +30,9 @@ interface ViewCtx {
 const Ctx = createContext<ViewCtx | null>(null);
 const useView = () => useContext(Ctx)!;
 
+/** A value longer than this is cut with "…" in its slot (the full value is in the tooltip). */
+const LONG = 44;
+
 /** One value slot: an inline primitive, or a dot that an arrow starts from. */
 function Value({ refId, from }: { refId: Ref; from: string }) {
   const { step, inline, hovered, setHovered } = useView();
@@ -37,7 +40,7 @@ function Value({ refId, from }: { refId: Ref; from: string }) {
   if (!obj) return <span className="elided" title="Hidden: too many objects in this step">…</span>;
   if (inline && obj.kind === "primitive") {
     return (
-      <span className={`prim t-${obj.type}`} title={obj.type}>
+      <span className={`prim t-${obj.type}`} title={obj.repr.length > LONG ? `${obj.type}: ${obj.repr}` : obj.type}>
         {obj.repr}
       </span>
     );

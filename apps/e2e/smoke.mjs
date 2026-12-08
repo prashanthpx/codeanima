@@ -576,6 +576,18 @@ await page.evaluate(() => document.activeElement?.blur());
 await page.waitForSelector(".story-panel .scene", { timeout: 10_000 });
 check((await page.textContent(".story-panel-head .badge"))?.includes("Written"), "the OOP tour has a written story");
 check((await count(".scene-bar li")) === 10, `the OOP tour story has 10 scenes: ${await count(".scene-bar li")}`);
+{
+  // A big picture keeps a readable size (0.85x or more) and the stage scrolls instead.
+  await page.keyboard.press("End");
+  await page.waitForTimeout(600);
+  const big = await page.evaluate(() => {
+    const st = document.querySelector(".stage");
+    const cam = st?.querySelector(".camera, .i-root");
+    const s = Number(cam?.style.transform.match(/scale\(([\d.]+)\)/)?.[1] ?? 0);
+    return { s, scrolls: st?.classList.contains("scrolls"), wide: st ? st.scrollWidth > st.clientWidth || st.scrollHeight > st.clientHeight : false };
+  });
+  check(big.s >= 0.85 && big.scrolls && big.wide, `a big picture stays readable and the stage scrolls: ${JSON.stringify(big)}`);
+}
 await page.click('.scene-bar button:has-text("self.area()")');
 await page.waitForTimeout(300);
 check((await page.textContent(".scene-title"))?.includes("The contract calls the child") && (await count(".scene-ask.open")) === 1, "the tour asks which area runs");

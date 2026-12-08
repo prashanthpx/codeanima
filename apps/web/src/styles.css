@@ -225,6 +225,7 @@ code { font-family: var(--mono); background: var(--panel-2); padding: 0 4px; bor
 /* The picture sits on a lit stage: a dark floor, two soft glows that drift slowly,
    and a faint dot grid. The camera (MemoryView.tsx) centers and scales the picture. */
 .right:has(.stage-wrap) { background: var(--stage); }
+.stage-host { display: contents; }
 .stage-wrap { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; isolation: isolate; }
 .stage-wrap::before {
   content: ""; position: absolute; inset: -25%; z-index: -2; pointer-events: none;
@@ -241,7 +242,9 @@ code { font-family: var(--mono); background: var(--panel-2); padding: 0 4px; bor
 }
 @keyframes drift { from { transform: translate(-4%, -3%); } to { transform: translate(5%, 4%) scale(1.06); } }
 .stage { position: absolute; inset: 0; overflow: hidden; }
-.stage.scrolls { overflow: auto; }
+.stage.scrolls { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+/* The scroll area of a big picture (camera.ts): the picture does not get too small to read. */
+.stage-size { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 .camera {
   position: absolute; left: 0; top: 0; transform-origin: 0 0; width: max-content;
   display: grid; grid-template-columns: auto auto; gap: 72px; align-items: start; padding: 4px;
@@ -340,6 +343,8 @@ code { font-family: var(--mono); background: var(--panel-2); padding: 0 4px; bor
 .more { color: var(--muted); font-size: 12px; }
 
 .prim { font-family: var(--mono); white-space: pre; }
+/* A long value (a big string) does not make the whole stage wide: it ends with "…" (MemoryView LONG). */
+.prim:not(.big) { display: inline-block; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .prim.big { font-size: 17px; font-weight: 600; }
 .t-int, .t-float, .t-complex { color: var(--t-number); }
 .t-str, .t-bytes { color: var(--t-text); }

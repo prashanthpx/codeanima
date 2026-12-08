@@ -212,8 +212,14 @@ is kept in the browser only (`localStorage`, key `codeanima.progress.v1`).
 ## Motion rules
 
 The picture sits on a lit **stage**: a dark floor with two slow glows and a dot grid. A
-**camera** centers the picture and scales it to fit (0.6x to 1.3x). The scale changes only
+**camera** centers the picture and scales it to fit (0.85x to 1.3x). The scale changes only
 when the picture no longer fits, or when it could be 18% larger; then the stage crossfades.
+A big picture (a long program) never gets smaller than 0.85x, so its text stays readable:
+the stage scrolls in both directions instead, in all three views (Memory, Concept flat and
+3D). After each step the stage follows the part that changed, when it is off the screen.
+A long value in a slot (a big string) ends with "…"; the tooltip shows all of it.
+`research/shot-big.mjs` and `research/scales.mjs` show the views of a long program and the
+scale of each example.
 
 One motion engine (`apps/web/src/components/fx.ts`) and one motion language
 (`apps/web/src/components/motion.ts`): things that travel take 600 ms with

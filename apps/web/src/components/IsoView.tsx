@@ -16,6 +16,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { beatAt, isLive, sceneAt, type Beat, type ClassTile, type ObjectTile, type Scene } from "../trace/concept";
 import type { Ref, Step } from "../trace/types";
 import { prefersReducedMotion } from "./motion";
+import { MIN_SCALE } from "./camera";
 
 // ------------------------------------------------------------------ geometry
 
@@ -661,7 +662,7 @@ function loopDot(fx: SVGGElement, points: P[], t0: number, delay: number) {
 
 // ------------------------------------------------------------------ the view
 
-const MIN_SCALE = 0.45;
+// The same smallest scale as the other views: a big picture scrolls, it does not get too small to read.
 const MAX_SCALE = 1.25;
 
 export function IsoView(props: {
@@ -791,8 +792,14 @@ export function IsoView(props: {
   const bh = frame.y1 - frame.y0 + 40;
   const areaH = Math.max(100, size.H - size.top - size.bottom - LEGEND_H);
   const s = size.W ? Math.max(MIN_SCALE, Math.min(MAX_SCALE, (size.W - 56) / bw, (areaH - 16) / bh)) : 1;
-  const tx = (size.W - bw * s) / 2 - frame.x0 * s;
+  const tx = Math.max(28, (size.W - bw * s) / 2) - frame.x0 * s;
   const ty = size.top + LEGEND_H + Math.max(8, (areaH - bh * s) * 0.45) - frame.y0 * s + 30 * s;
+  // A picture bigger than the stage: the SVG grows, and the stage scrolls in both directions.
+  const needW = Math.ceil(bw * s + 56);
+  const needH = Math.ceil(size.top + LEGEND_H + 8 + bh * s + 30 * s + size.bottom + 16);
+  const scrolls = !!size.W && (needW > size.W || needH > size.H);
+  const svgW = scrolls ? Math.max(size.W, needW) : size.W;
+  const svgH = scrolls ? Math.max(size.H, needH) : size.H;
 
   // Links.
   const classOf = new Map(lay.classes.map((c) => [c.tile.ref, c]));
@@ -829,13 +836,13 @@ export function IsoView(props: {
 
   return (
     <div className="stage-wrap concept iso">
-      <div className="stage" ref={stageRef}>
+      <div className={`stage${scrolls ? " scrolls" : ""}`} ref={stageRef}>
         {lay.classes.length === 0 ? (
           <div className="c-placeholder i-placeholder" style={{ marginTop: size.top + 40 }}>
             <span>No classes yet. A block appears here when Python runs a <code>class</code> statement.</span>
           </div>
         ) : (
-          <svg ref={svgRef} className="i-scene" width={size.W} height={size.H} role="img" aria-label="Concept view in 3D: classes are blocks in a family tree, objects stand under them">
+          <svg ref={svgRef} className="i-scene" width={svgW} height={svgH} role="img" aria-label="Concept view in 3D: classes are blocks in a family tree, objects stand under them">
             <defs>
               <Gradients />
               <mask id="i-floor-mask" maskContentUnits="userSpaceOnUse">
