@@ -65,6 +65,10 @@ grayed out on the landing page and in the course tree).
   or not; the OOP tour has 10 scenes). The learner's own code with classes gets a story made
   from the run (`trace/autoStory.ts`). The **Story** switch in the top bar closes it (key
   `codeanima-story`).
+- **Your program stays in the browser**: the playground keeps the code in `localStorage` (key
+  `codeanima-draft`), so a reload keeps it, and the address bar stays short. Only **Share**
+  makes a link with the code (`?code=<base64>&step=N`). A shared link loads its code, then
+  the address bar goes back to `#/python/play`.
 - **Resizable columns**: drag the handle between the code and the stage, or between the stage
   and the panel. A focused handle also takes `←` and `→` (24 px), and Enter or a double-click
   resets it. The widths are kept in `localStorage` (key `codeanima-cols`). Below 961 px wide the

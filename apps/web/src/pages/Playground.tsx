@@ -29,22 +29,55 @@ function readStoryOn(): boolean {
   }
 }
 
+/** The learner's program is kept in this browser, not in the address bar: a reload keeps it. */
+const DRAFT_KEY = "codeanima-draft";
+type Draft = { code: string; stdin: string; example: string };
+
+function readDraft(): Draft | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null") as Draft | null;
+    return d && typeof d.code === "string" ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 export function Playground({ params }: { params: URLSearchParams }) {
-  const initial = useMemo(() => {
+  // The first program: a shared link (code=), an example link (ex=), the draft of this
+  // browser, or the first example.
+  const initial = useMemo((): { code: string; stdin: string; example: string; step?: number } => {
     const code = params.get("code");
     const step = params.get("step");
-    return {
-      code: code ? (decodeCode(code) ?? undefined) : undefined,
-      step: step ? Number(step) - 1 : undefined,
-      example: EXAMPLES.find((e) => e.id === params.get("ex")) ?? EXAMPLES[0],
-    };
+    const at = step ? Number(step) - 1 : undefined;
+    const shared = code ? decodeCode(code) : null;
+    if (shared !== null) return { code: shared, stdin: "", example: "", step: at };
+    const linked = EXAMPLES.find((e) => e.id === params.get("ex"));
+    const draft = linked ? null : readDraft();
+    if (draft) return { code: draft.code, stdin: draft.stdin ?? "", example: EXAMPLES.some((e) => e.id === draft.example) ? draft.example : "" };
+    const ex = linked ?? EXAMPLES[0];
+    return { code: ex.code, stdin: ex.stdin ?? "", example: ex.id, step: at };
     // Read the link one time, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const { status, failure, run: runCode } = useRunner();
-  const [code, setCode] = useState(initial.code ?? initial.example.code);
-  const [stdin, setStdin] = useState(initial.code ? "" : (initial.example.stdin ?? ""));
-  const [exampleId, setExampleId] = useState(initial.code ? "" : initial.example.id);
+  const [code, setCode] = useState(initial.code);
+  const [stdin, setStdin] = useState(initial.stdin);
+  const [exampleId, setExampleId] = useState(initial.example);
+
+  // Keep the program in this browser. The address bar stays short: only Share makes a link
+  // with the code. A shared link loads its code, then the address bar goes back to short.
+  useEffect(() => {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ code, stdin, example: exampleId } satisfies Draft));
+    } catch {
+      // The draft holds only for this page.
+    }
+  }, [code, stdin, exampleId]);
+  useEffect(() => {
+    if (params.has("code") || params.has("step")) window.history.replaceState(null, "", href.play());
+    // One time, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [trace, setTrace] = useState<Trace | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [inline, setInline] = useState(true);
@@ -58,7 +91,6 @@ export function Playground({ params }: { params: URLSearchParams }) {
       const t = await runCode(code, stdin);
       setTrace(t);
       player.reset(0);
-      window.history.replaceState(null, "", href.play(`code=${encodeCode(code)}`));
       return t;
     } catch (err) {
       setTrace(null);

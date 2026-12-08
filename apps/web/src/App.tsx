@@ -15,7 +15,7 @@ export function App() {
       {route.page === "lang" && <Home />}
       {route.page === "planned" && <Planned lang={route.lang} />}
       {route.page === "lesson" && <LessonPage id={route.id} />}
-      {route.page === "play" && <Playground key={route.params.get("ex") ?? ""} params={route.params} />}
+      {route.page === "play" && <Playground key={`${route.params.get("ex") ?? ""}|${route.params.get("code") ?? ""}`} params={route.params} />}
     </RunnerProvider>
   );
 }

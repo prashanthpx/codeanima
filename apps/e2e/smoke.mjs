@@ -208,6 +208,20 @@ await page.click("button.run");
 await page.waitForSelector(".banner", { timeout: 30_000 });
 check((await page.textContent(".banner")).includes("5,000"), "step limit banner");
 
+// The code is not in the address bar: the draft is kept in the browser, and only Share
+// makes a link with the code. A shared link loads its code, then the address goes short.
+check(!(await page.evaluate(() => location.hash)).includes("code="), `Run does not put the code in the address bar: ${await page.evaluate(() => location.hash)}`);
+await page.reload();
+await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
+check((await page.textContent(".code-pane .cm-content"))?.includes("while True"), "a reload keeps the program (the draft of this browser)");
+{
+  const shared = Buffer.from('x = "shared"\nprint(x)\n').toString("base64url");
+  await page.goto(`${BASE}/#/python/play?code=${shared}&step=2`);
+  await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
+  await page.waitForFunction(() => document.querySelector(".code-pane .cm-content")?.textContent?.includes("shared"), null, { timeout: 10_000 });
+  check((await page.evaluate(() => location.hash)) === "#/python/play", `a shared link loads its code, then the address is short: ${await page.evaluate(() => location.hash)}`);
+}
+
 // Dark mode screenshot.
 await page.emulateMedia({ colorScheme: "dark" });
 await page.selectOption('select[aria-label="Examples"]', "generator");
