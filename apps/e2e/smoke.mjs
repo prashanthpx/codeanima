@@ -221,6 +221,54 @@ check((await page.textContent(".code-pane .cm-content"))?.includes("while True")
   await page.waitForFunction(() => document.querySelector(".code-pane .cm-content")?.textContent?.includes("shared"), null, { timeout: 10_000 });
   check((await page.evaluate(() => location.hash)) === "#/python/play", `a shared link loads its code, then the address is short: ${await page.evaluate(() => location.hash)}`);
 }
+{
+  // Long names fit in their boxes: in 3D a block name gets a smaller font, two lines, or
+  // "start…end"; in Flat and in the ladder a name wraps between its word parts.
+  const code = [
+    "class AbstractConfigurationProviderBase:",
+    "    def describe_configuration_source(self):",
+    '        return "base"',
+    "class EnvironmentVariableConfigurationProvider(AbstractConfigurationProviderBase):",
+    "    def __init__(self, environment_variable_prefix):",
+    "        self.environment_variable_prefix = environment_variable_prefix",
+    "class Db(AbstractConfigurationProviderBase):",
+    "    pass",
+    'production_environment_configuration_provider = EnvironmentVariableConfigurationProvider("CODEANIMA_PRODUCTION_")',
+    "db = Db()",
+    "print(db.describe_configuration_source())",
+    "",
+  ].join("\n");
+  await page.goto(`${BASE}/#/python/play?code=${Buffer.from(code).toString("base64url")}`);
+  await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
+  await page.waitForSelector(".stage", { timeout: 20_000 });
+  await page.keyboard.press("End");
+  await page.waitForTimeout(1200);
+  const over = () =>
+    page.evaluate(() => {
+      const bad = [];
+      for (const el of document.querySelectorAll(".c-name, .c-kind, .c-mname, .c-note, .c-attr > span, .rung-cls, .rung-text")) {
+        const box = el.closest(".c-class, .c-obj, .rung")?.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        if (box && (r.right > box.right + 1 || r.left < box.left - 1)) bad.push(el.textContent);
+      }
+      for (const g of document.querySelectorAll(".i-block")) {
+        const body = g.querySelector(".i-body path")?.getBoundingClientRect();
+        const t = g.querySelector(".i-label")?.getBoundingClientRect();
+        if (body && t && (t.left < body.left - 1 || t.right > body.right + 1)) bad.push(g.querySelector(".i-label").textContent);
+      }
+      return bad;
+    });
+  if (!(await count(".i-block"))) await page.click(".dim-switch button:has-text('3D')");
+  await page.waitForTimeout(600);
+  const iso = await over();
+  const title = await page.locator(".i-class .i-label title").first().textContent().catch(() => "");
+  check(iso.length === 0 && title === "AbstractConfigurationProviderBase", `3D: long names fit in the blocks and the cards, with the full name as a tooltip: ${JSON.stringify(iso)} / ${title}`);
+  await page.click(".dim-switch button:has-text('Flat')");
+  await page.waitForTimeout(800);
+  const flat = await over();
+  check(flat.length === 0 && (await count(".c-class")) === 3, `Flat and the ladder: long names wrap inside their boxes: ${JSON.stringify(flat)}`);
+  await page.click(".dim-switch button:has-text('3D')");
+}
 
 // Dark mode screenshot.
 await page.emulateMedia({ colorScheme: "dark" });

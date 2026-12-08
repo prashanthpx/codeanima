@@ -17,6 +17,7 @@ import { beatAt, isLive, sceneAt, type Beat, type ClassTile, type ObjectTile, ty
 import type { Ref, Step } from "../trace/types";
 import { prefersReducedMotion } from "./motion";
 import { MIN_SCALE } from "./camera";
+import { fitLines, squeeze } from "./names";
 
 // ------------------------------------------------------------------ geometry
 
@@ -402,6 +403,46 @@ function Gradients() {
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, Math.max(1, n - 1)) + "…" : s);
 
+/** The longest name tag above an object, in characters: a longer name is squeezed. */
+const TAG_MAX = 24;
+
+/**
+ * The name on the front of a block. A long name gets a smaller font; a longer one goes on
+ * two lines (the first line is higher, where the block is wider); a longer one again keeps
+ * its start and its end. The full name is the tooltip. width: one line, line 1, line 2 (px).
+ */
+function BlockLabel({ text, y, font, min, width, small }: { text: string; y: number; font: number; min: number; width: number[]; small?: boolean }) {
+  const per = (w: number, fs: number) => Math.floor(w / (fs * 0.6));
+  let size = font;
+  let lines = [text];
+  if (text.length > per(width[0], font)) {
+    size = Math.max(min, Math.min(font, width[0] / (text.length * 0.6)));
+    if (text.length > per(width[0], size)) {
+      size = min;
+      lines = fitLines(text, [per(width[1], min), per(width[2], min)]);
+    }
+  }
+  const lead = size * 1.15;
+  return (
+    <text x={0} y={y - (lines.length - 1) * lead} className={`i-label${small ? " small" : ""}`} style={size === font ? undefined : { fontSize: `${size.toFixed(1)}px` }}>
+      {lines.map((l, i) => (
+        <tspan key={i} x={0} dy={i ? lead : 0}>
+          {l}
+        </tspan>
+      ))}
+      {lines.join("") !== text && <title>{text}</title>}
+    </text>
+  );
+}
+
+/** The head of a class card: the name and its kind; a long name keeps its start and end. */
+function cardHead(name: string, kind: string, room: number): string {
+  if (name.length + 3 + kind.length <= room) return `${name} · ${kind}`;
+  const short = squeeze(name, Math.min(name.length, Math.max(Math.ceil(room * 0.55), room - 3 - kind.length)));
+  const rest = room - short.length - 3;
+  return rest >= 6 ? `${short} · ${clip(kind, rest)}` : squeeze(name, room);
+}
+
 /** A soft block: shadow, side gradient, a darker right side, top gradient, sheen, rim, outline. */
 function Block({ a, h, hue }: { a: number; h: number; hue: number }) {
   const k = corners(a, h);
@@ -450,13 +491,25 @@ function CardRow({ row, i, w, head, state }: { row: Row; i: number; w: number; h
   const y = head + i * CROW;
   const note = row.note ?? "";
   const room = Math.floor((w - 26 - (note ? note.length * 6.6 + 10 : 0)) / CH);
-  const value = row.value !== undefined ? clip(row.value, Math.max(4, room - row.name.length - 1)) : "";
+  // The name and the value share the room: neither one pushes the other off the card.
+  const full = row.value ?? "";
+  let valueRoom = full.length;
+  let nameRoom = room;
+  if (full && row.name.length + 1 + full.length > room) {
+    valueRoom = Math.min(full.length, Math.max(6, Math.floor(room * 0.45)));
+    nameRoom = room - valueRoom - 1;
+    if (row.name.length < nameRoom) valueRoom += nameRoom - row.name.length;
+  } else if (full) nameRoom = room - full.length - 1;
+  const name = squeeze(row.name, nameRoom);
+  const value = full ? clip(full, valueRoom) : "";
+  const shortened = name !== row.name || value !== full;
   return (
     <g className={`i-drawer ${row.kind}${state}`} data-row={row.key}>
+      {shortened && <title>{`${row.name}${row.params ?? ""}${full ? ` = ${full}` : ""}`}</title>}
       <rect x={6} y={y + 1} width={w - 12} height={CROW - 3} rx={6} />
       <text x={14} y={y + CROW / 2 + 4.5} className="i-t">
-        <tspan className="b">{clip(row.name, room)}</tspan>
-        {row.params && room - row.name.length > 2 && <tspan className="m">{clip(row.params, room - row.name.length)}</tspan>}
+        <tspan className="b">{name}</tspan>
+        {row.params && nameRoom - name.length > 2 && <tspan className="m">{clip(row.params, nameRoom - name.length)}</tspan>}
       </text>
       {value && (
         <text x={w - 14} y={y + CROW / 2 + 4.5} className={`i-t v${row.part ? " part" : ""}`} textAnchor="end">
@@ -492,9 +545,7 @@ function ClassBlock({ c, spot, fresh, shake }: { c: IClass; spot: Spot; fresh: b
       <g className="i-body">
         <Block a={A} h={H} hue={c.hue} />
         <ClassIcon y={A / 2} />
-        <text x={0} y={A + H * 0.4 + 5} className="i-label">
-          {clip(t.name, 13)}
-        </text>
+        <BlockLabel text={t.name} y={A + H * 0.4 + 5} font={14} min={11} width={[84, 96, 84]} />
       </g>
     </g>
   );
@@ -508,7 +559,8 @@ function ClassCard({ c, spot, fresh }: { c: IClass; spot: Spot; fresh: boolean }
       <rect className="i-card" width={c.card.w} height={c.card.h} rx={11} />
       <rect className="i-card-bar" x={-1} y={9} width={3} height={c.card.h - 18} rx={1.5} />
       <text x={14} y={19} className="i-card-head">
-        {clip(`${t.name} · ${kind}`, Math.floor((c.card.w - 26) / 7.4)).toUpperCase()}
+        {cardHead(t.name, kind, Math.floor((c.card.w - 26) / 7.4)).toUpperCase()}
+        <title>{`${t.name} · ${kind}`}</title>
       </text>
       <path d={`M10 ${CARD_HEAD - 3}H${c.card.w - 10}`} className="i-card-rule" />
       {c.rows.length === 0 && (
@@ -526,7 +578,8 @@ function ClassCard({ c, spot, fresh }: { c: IClass; spot: Spot; fresh: boolean }
 
 function ObjectBlock({ io, spot, fresh }: { io: IObject; spot: Spot; fresh: boolean }) {
   const obj = io.obj;
-  const tagW = obj.tags.map((t) => t.name.length * 7.9 + 24);
+  const tags = obj.tags.map((t) => squeeze(t.name, TAG_MAX));
+  const tagW = tags.map((t) => t.length * 7.9 + 24);
   const total = tagW.reduce((x, y) => x + y + 6, -6);
   let x = -total / 2;
   return (
@@ -534,16 +587,15 @@ function ObjectBlock({ io, spot, fresh }: { io: IObject; spot: Spot; fresh: bool
       <g className="i-body">
         <Block a={OA} h={OH} hue={io.hue} />
         <ObjIcon y={OA / 2} />
-        <text x={0} y={OA + OH * 0.4 + 4} className="i-label small">
-          {clip(obj.type, 11)}
-        </text>
+        <BlockLabel text={obj.type} y={OA + OH * 0.4 + 4} font={12.5} min={10} width={[68, 80, 68]} small />
         {obj.tags.map((t, i) => {
           const tw = tagW[i];
           const el = (
             <g key={t.name} className={`i-tag${t.self ? " self" : ""}`} transform={`translate(${x.toFixed(1)}, -30)`}>
+              {tags[i] !== t.name && <title>{t.name}</title>}
               <rect width={tw} height={22} rx={11} />
               <text x={tw / 2} y={15}>
-                {t.name}
+                {tags[i]}
               </text>
             </g>
           );

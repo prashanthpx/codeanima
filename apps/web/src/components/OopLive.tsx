@@ -8,6 +8,7 @@ import { useMemo, type ReactNode } from "react";
 import { beatAt, classOrder, isLive, lookupOrder, sceneAt, type Beat } from "../trace/concept";
 import type { HeapObject, Ref, Step, Trace } from "../trace/types";
 import { Rich } from "../viz/parts";
+import { Breakable, softBreaks } from "./names";
 
 type ClassObj = Extract<HeapObject, { kind: "class" }>;
 
@@ -30,9 +31,9 @@ function Ladder({ rungs }: { rungs: Rung[] }) {
       {rungs.map((r, i) => (
         <li key={r.name + i} className={`rung ${r.state} fam-${r.family % 6}`} style={{ animationDelay: `${i * 140}ms` }}>
           <span className="rung-n">{i + 1}</span>
-          <span className="rung-cls">{r.name}</span>
+          <span className="rung-cls"><Breakable text={r.name} /></span>
           <span className="rung-text">
-            <Rich text={r.text} />
+            <Rich text={softBreaks(r.text)} />
           </span>
           <span className="rung-mark" aria-hidden="true">
             {r.state === "yes" ? "✓" : r.state === "skip" ? "↷" : "✗"}

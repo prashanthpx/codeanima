@@ -14,6 +14,7 @@ import type { Ref, Step } from "../trace/types";
 import { fitCamera, type Camera } from "./camera";
 import { clearEffects, flipFrom, ghost, layer, localBox, mark, scaleOf, takeSnapshot, type Box, type Snapshot } from "./fx";
 import { EASE_OUT, prefersReducedMotion } from "./motion";
+import { Breakable } from "./names";
 
 // ------------------------------------------------------------------ icons
 
@@ -105,8 +106,10 @@ function ClassTileView({ tile, spot }: { tile: ClassTile; spot: Spot }) {
       <div className="c-class-head">
         <BlueprintIcon />
         <div className="c-title">
-          <span className="c-name">{tile.name}</span>
-          <span className="c-kind">{abstract ? "abstract blueprint · contract" : tile.bases.length ? `blueprint · child of ${tile.bases.join(", ")}` : "blueprint"}</span>
+          <span className="c-name"><Breakable text={tile.name} /></span>
+          <span className="c-kind">
+            <Breakable text={abstract ? "abstract blueprint · contract" : tile.bases.length ? `blueprint · child of ${tile.bases.join(", ")}` : "blueprint"} />
+          </span>
         </div>
       </div>
       <div className="c-slots">
@@ -129,10 +132,10 @@ function ClassTileView({ tile, spot }: { tile: ClassTile; spot: Spot }) {
                       : undefined
               }
             >
-              <span className="c-mname">{m.name}</span>
+              <span className="c-mname"><Breakable text={m.name} /></span>
               <span className="c-params">{m.params}</span>
               {m.state === "empty" && <span className="c-note">empty slot</span>}
-              {m.state === "inherited" && <span className="c-note">↑ {m.from}</span>}
+              {m.state === "inherited" && <span className="c-note">↑ <Breakable text={m.from ?? ""} /></span>}
               {m.state === "own" && m.overrides && <span className="c-note over">overrides</span>}
             </div>
           );
@@ -167,7 +170,7 @@ function ObjectTileView({ obj, spot, changed }: { obj: ObjectTile; spot: Spot; c
       data-cnode={a.part ? `a:${obj.ref}.${a.key}` : undefined}
     >
       <span>
-        {a.name}
+        <Breakable text={a.name} />
         {a.mangled && <span className="c-note">name-mangled</span>}
       </span>
       <span className="c-val">{a.part ? <span className="c-part">{a.value}</span> : a.value}</span>
@@ -185,7 +188,7 @@ function ObjectTileView({ obj, spot, changed }: { obj: ObjectTile; spot: Spot; c
       <div className={`c-obj fam-${obj.family % 6}${spot.object === obj.ref ? " active" : ""}`} data-cnode={`o:${obj.ref}`}>
         <div className="c-obj-head">
           <CubeIcon />
-          <span className="c-name">{obj.type}</span>
+          <span className="c-name"><Breakable text={obj.type} /></span>
           <span className="c-kind">object</span>
         </div>
         {obj.attrs.length === 0 && <div className="c-empty">no attributes</div>}

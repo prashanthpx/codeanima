@@ -1504,3 +1504,21 @@ body.is-resizing-y { cursor: row-resize; user-select: none; }
 .dock-folded { margin: 0; font-size: 13px; font-family: var(--sans); display: flex; gap: 6px; align-items: center; }
 .dock-folded span { color: var(--msg); }
 @media (max-width: 960px) { .dock-grip { display: none; } }
+
+/* Long names: a name wraps between its word parts (<wbr> from names.tsx), and only
+   inside a word when one part alone is wider than the box. */
+.c-name, .c-kind, .c-mname, .c-attr > span, .rung-cls { overflow-wrap: anywhere; min-width: 0; }
+.rung-text { overflow-wrap: break-word; min-width: 0; }
+.c-slot { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
+.c-mname { white-space: normal; }
+.c-params { white-space: nowrap; flex: 1 1 0; min-width: 4ch; }
+.c-note { max-width: 100%; }
+.c-obj { max-width: 320px; }
+.c-attr .c-val { text-align: right; }
+/* A long class name pushes the text to its own line under it. */
+.rung { display: flex; flex-wrap: wrap; column-gap: 8px; row-gap: 4px; }
+.rung-n, .rung-mark { flex: none; }
+.rung-mark { width: 18px; margin-left: auto; }
+.rung-text { flex: 1 1 16ch; }
+.rung-cls { max-width: calc(100% - 30px); }
+.story-panel { overflow-wrap: break-word; }

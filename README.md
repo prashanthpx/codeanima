@@ -221,6 +221,14 @@ A long value in a slot (a big string) ends with "…"; the tooltip shows all of 
 `research/shot-big.mjs` and `research/scales.mjs` show the views of a long program and the
 scale of each example.
 
+**Long names** stay inside their boxes (`components/names.tsx`). In the Flat view and the
+Story panel, a name wraps only between its word parts: the humps of CamelCase and the words
+of snake_case (`EnvironmentVariable⏎ConfigurationProvider`). SVG text cannot wrap, so in 3D
+a block name first gets a smaller font, then goes on two lines, then keeps its start and its
+end (`Var…Provider`). A card row shares its room between the name and the value, so they
+never overlap. A shortened name has the full name as its tooltip.
+`research/shot-names.mjs` reports each name that runs past its box.
+
 One motion engine (`apps/web/src/components/fx.ts`) and one motion language
 (`apps/web/src/components/motion.ts`): things that travel take 600 ms with
 `cubic-bezier(0.25, 1, 0.5, 1)`, text comes in over 360 ms, and a ring marks a new object
