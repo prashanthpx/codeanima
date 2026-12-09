@@ -349,7 +349,7 @@ function spotFor(beat: Beat | null, step: Step): Spot {
 
 // ------------------------------------------------------------------ the palette
 
-/** Six pastel families: top-face gradient, side gradient (light to deep). */
+/** Six pastel families: top-face gradient, side gradient (light to deep). The dark theme has its own stops. */
 const HUES: { top: [string, string]; side: [string, string] }[] = [
   { top: ["#f1eafc", "#e3d8f6"], side: ["#d6c8f1", "#c3b0ea"] }, // lavender
   { top: ["#e5effb", "#d2e3f6"], side: ["#c0d6f1", "#a8c5ea"] }, // sky
@@ -364,13 +364,14 @@ function Gradients() {
     <>
       {HUES.map((h, i) => (
         <g key={i}>
+          {/* The dark theme sets --h<i>-<face><stop> in styles.css: the same hue, deep and muted. */}
           <linearGradient id={`i-top-${i}`} x1="0" y1="0" x2="0.35" y2="1">
-            <stop offset="0" stopColor={h.top[0]} />
-            <stop offset="1" stopColor={h.top[1]} />
+            <stop offset="0" style={{ stopColor: `var(--h${i}-t0, ${h.top[0]})` }} />
+            <stop offset="1" style={{ stopColor: `var(--h${i}-t1, ${h.top[1]})` }} />
           </linearGradient>
           <linearGradient id={`i-side-${i}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={h.side[0]} />
-            <stop offset="1" stopColor={h.side[1]} />
+            <stop offset="0" style={{ stopColor: `var(--h${i}-s0, ${h.side[0]})` }} />
+            <stop offset="1" style={{ stopColor: `var(--h${i}-s1, ${h.side[1]})` }} />
           </linearGradient>
         </g>
       ))}

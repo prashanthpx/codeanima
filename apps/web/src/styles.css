@@ -1522,3 +1522,72 @@ body.is-resizing-y { cursor: row-resize; user-select: none; }
 .rung-text { flex: 1 1 16ch; }
 .rung-cls { max-width: calc(100% - 30px); }
 .story-panel { overflow-wrap: break-word; }
+
+/* ------------------------------------------------------------------ dark grading
+   In the dark theme a box keeps the hue that it has in the light theme, but its lightness
+   is inverted: a deep, muted fill (about 30% saturation, 20-32% lightness), a light cream
+   text and edge, and a hard drop shadow. A light pastel box on a dark stage glares; a deep
+   one sits in the same tone as the stage and the cards. All views use this rule. */
+:root[data-theme="dark"] {
+  --box-fill: #29251f;     /* a neutral box, one step lighter than the stage */
+  --box-edge: #8f8473;     /* the edge of a box: clear on the stage, not as loud as text */
+  --box-drop: 2px 3px 0 #050403, 0 12px 24px -12px rgb(0 0 0 / 0.7);
+}
+
+/* 3D: the six block families, deep and muted (top face lighter than the sides). */
+:root[data-theme="dark"] .i-scene {
+  --h0-t0: hsl(262 30% 33%); --h0-t1: hsl(262 29% 29%); --h0-s0: hsl(262 27% 25%); --h0-s1: hsl(262 26% 21%);
+  --h1-t0: hsl(213 30% 30%); --h1-t1: hsl(212 31% 27%); --h1-s0: hsl(212 30% 23%); --h1-s1: hsl(213 30% 20%);
+  --h2-t0: hsl(28 32% 27%);  --h2-t1: hsl(27 31% 24%);  --h2-s0: hsl(26 29% 21%);  --h2-s1: hsl(25 28% 18%);
+  --h3-t0: hsl(96 30% 24%);  --h3-t1: hsl(97 28% 21%);  --h3-s0: hsl(98 27% 18%);  --h3-s1: hsl(99 25% 15%);
+  --h4-t0: hsl(338 28% 31%); --h4-t1: hsl(338 27% 28%); --h4-s0: hsl(338 25% 24%); --h4-s1: hsl(338 24% 20%);
+  --h5-t0: hsl(43 32% 24%);  --h5-t1: hsl(42 31% 21%);  --h5-s0: hsl(41 29% 18%);  --h5-s1: hsl(40 28% 15%);
+  --ink-on: #ece2d0;
+  --pill-fill: #2d2822; --pill-ink: #ece2d0; --pill-line: #ece2d0;
+}
+:root[data-theme="dark"] .i-shadow { fill: #050403; opacity: 0.6; }
+:root[data-theme="dark"] .i-dark { opacity: 0.14; }
+:root[data-theme="dark"] .i-sheen { fill: #efe6d6; opacity: 0.07; }
+:root[data-theme="dark"] .i-rim { stroke: #efe6d6; stroke-opacity: 0.22; }
+:root[data-theme="dark"] .i-rim-dark { stroke-opacity: 0.3; }
+:root[data-theme="dark"] .i-icon { stroke: #ece2d0; stroke-opacity: 0.85; }
+:root[data-theme="dark"] .i-class.abstract .i-fill { fill-opacity: 0.7; }
+
+/* Memory: a frame is a neutral box; a card is tinted with its type color. */
+:root[data-theme="dark"] .frame { background: var(--box-fill); border-color: var(--box-edge); box-shadow: var(--box-drop); }
+:root[data-theme="dark"] .frame.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 28px color-mix(in srgb, var(--accent) 22%, transparent), var(--box-drop); }
+/* The hue of each type (the same hue as its light-theme color), as the reference does it:
+   hsl(hue 30% 22%) for the fill and hsl(hue 30% 55%) for the edge. */
+:root[data-theme="dark"] .card { --tone: 35; --sat: 12%; }
+:root[data-theme="dark"] .k-sequence { --tone: 213; --sat: 32%; }
+:root[data-theme="dark"] .k-dict { --tone: 172; --sat: 28%; }
+:root[data-theme="dark"] .k-set { --tone: 47; --sat: 30%; }
+:root[data-theme="dark"] :is(.k-function, .k-method, .k-generator) { --tone: 336; --sat: 26%; }
+:root[data-theme="dark"] .k-class { --tone: 36; --sat: 32%; }
+:root[data-theme="dark"] .k-primitive.t-int, :root[data-theme="dark"] .k-primitive.t-float { --tone: 100; --sat: 26%; }
+:root[data-theme="dark"] .k-primitive.t-str { --tone: 26; --sat: 32%; }
+:root[data-theme="dark"] .card-body, :root[data-theme="dark"] .cell {
+  background: hsl(var(--tone) var(--sat) 21%);
+  border-color: hsl(var(--tone) calc(var(--sat) + 4%) 52%); box-shadow: var(--box-drop);
+}
+:root[data-theme="dark"] .card-body.is-changed { border-color: var(--changed); box-shadow: 0 0 0 3px color-mix(in srgb, var(--changed) 16%, transparent), var(--box-drop); }
+:root[data-theme="dark"] .card.hl .card-body { border-color: var(--hl); }
+:root[data-theme="dark"] .cell-changed, :root[data-theme="dark"] .cell-new {
+  border-color: var(--changed); background: hsl(100 30% 22%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--changed) 16%, transparent), 0 0 22px color-mix(in srgb, var(--changed) 22%, transparent);
+}
+/* A small value in a slot: a chip tinted with the color of its type. */
+:root[data-theme="dark"] .kv-row .prim { background: color-mix(in oklab, currentColor 12%, #1f1b17); border-color: color-mix(in oklab, currentColor 40%, #3b352d); }
+:root[data-theme="dark"] .kv-row.is-changed .prim { border-color: var(--changed); }
+
+/* Flat concept view: the body of a card has a deep tint of its family. */
+:root[data-theme="dark"] .c-class, :root[data-theme="dark"] .c-obj { background: color-mix(in oklab, var(--hue) 12%, #221e19); }
+:root[data-theme="dark"] .c-class-head { background: color-mix(in oklab, var(--hue) 30%, #221e19); }
+:root[data-theme="dark"] .c-slot { background: color-mix(in oklab, var(--hue) 10%, transparent); }
+
+/* The beat line, the idea ticks and the ladder chips: deep fills, light marks. */
+:root[data-theme="dark"] .story-beat.done .story-n { background: color-mix(in oklab, var(--changed) 26%, #221e19); border-color: var(--changed); color: var(--text); }
+:root[data-theme="dark"] .idea.seen .idea-box { background: color-mix(in oklab, var(--changed) 26%, #221e19); border-color: var(--changed); color: var(--changed); }
+:root[data-theme="dark"] .rung-cls { background: color-mix(in oklab, var(--hue) 28%, #221e19); border-color: color-mix(in oklab, var(--hue) 65%, transparent); color: var(--text); }
+/* A list or a set is only its cells: no box around them. */
+:root[data-theme="dark"] .k-sequence .card-body, :root[data-theme="dark"] .k-set .card-body { background: none; border: 0; box-shadow: none; }

@@ -748,7 +748,43 @@ await page.dblclick(".splitter-s2");
 }
 
 check((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "dark is the default theme");
-await page.click(".theme-toggle");
+{
+  // Dark grading: a box keeps its hue but is deep, with light text. In light mode it is pastel.
+  const lumOf = (c) => {
+    const [r, g, b] = c.match(/[\d.]+/g).map(Number);
+    return Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  };
+  const tones = async () => {
+    const r = await page.evaluate(() => {
+      const top = document.querySelector("#i-top-0 stop");
+      const label = document.querySelector(".i-label");
+      return { top: top ? getComputedStyle(top).stopColor : "", label: label ? getComputedStyle(label).fill : "" };
+    });
+    return { top: lumOf(r.top), label: lumOf(r.label) };
+  };
+  await page.goto(`${BASE}/#/python/play?ex=inherit`);
+  await page.waitForSelector(".lens-switch", { timeout: 90_000 });
+  await page.click(".lens-switch:not(.dim-switch) button:has-text('Concept')");
+  await page.click(".dim-switch button:has-text('3D')");
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("End");
+  await page.waitForSelector(".i-label", { timeout: 10_000 });
+  const dark = await tones();
+  check(dark.top < 90 && dark.label > 200, `dark: a 3D block is deep with a light label: ${JSON.stringify(dark)}`);
+  await page.click(".lens-switch:not(.dim-switch) button:has-text('Memory')");
+  await page.waitForSelector(".card-body", { timeout: 10_000 });
+  const card = await page.evaluate(() => {
+    const el = document.querySelector(".k-class .card-body");
+    return getComputedStyle(el).backgroundColor;
+  });
+  const [cr, cg, cb] = card.match(/[\d.]+/g).map(Number);
+  check(lumOf(card) < 70 && cr > cg && cr > cb, `dark: a Memory card has a deep tint of its type (a class is warm amber): ${card}`);
+  await page.click(".lens-switch:not(.dim-switch) button:has-text('Concept')");
+  await page.click(".theme-toggle");
+  await page.waitForTimeout(300);
+  const light = await tones();
+  check(light.top > 200 && light.label < 90, `light: the same block is pastel with a dark label: ${JSON.stringify(light)}`);
+}
 check((await page.evaluate(() => document.documentElement.dataset.theme)) === "light", "the toggle switches to light");
 await page.click(".theme-toggle");
 
