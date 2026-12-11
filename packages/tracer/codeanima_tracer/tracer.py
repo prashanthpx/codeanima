@@ -37,8 +37,11 @@ from __future__ import annotations
 
 import builtins
 import collections
+import contextlib
 import inspect
 import io
+import itertools
+import re
 import sys
 import types
 from typing import Any
@@ -110,6 +113,10 @@ class Tracer:
         self._keep_alive: list[Any] = []
         self._frame_labels: dict[int, str] = {}
         self._frames_alive: list[types.FrameType] = []
+        # The frame of the program itself. Tests run after it ends (see _run_tests), and
+        # the views need the global frame under them, so _snapshot puts it back.
+        self.module_frame: types.FrameType | None = None
+        self.in_tests = False
 
     # ------------------------------------------------------------------ labels
     def _obj_label(self, obj: Any) -> str:
@@ -300,6 +307,8 @@ class Tracer:
                 stack.append(f)
             f = f.f_back
         stack.reverse()
+        if self.in_tests and self.module_frame is not None and (not stack or stack[0] is not self.module_frame):
+            stack.insert(0, self.module_frame)
 
         heap: dict = {}
         queue: collections.deque = collections.deque()
@@ -345,6 +354,8 @@ class Tracer:
     def global_trace(self, frame: types.FrameType, event: str, arg: Any):
         if frame.f_code.co_filename != USER_FILE:
             return None  # do not trace library code
+        if self.module_frame is None and frame.f_code.co_name == "<module>":
+            self.module_frame = frame
         self._record(frame, "call", None)
         return self.local_trace
 
@@ -367,6 +378,244 @@ class Tracer:
 
         b["input"] = _input
         return b
+
+
+# ---------------------------------------------------------------------- pytest
+# A small pytest for the browser. Pyodide in codeanima has no pytest package, and a
+# test file only defines functions: pytest calls them. So "import pytest" gets this
+# module, and after the program ends, _run_tests calls each test function with its
+# fixtures. The fixtures and the tests are user code, so every step of them is traced.
+
+
+class _Outcome(Exception):
+    """pytest.skip(), pytest.fail() and pytest.xfail() raise this."""
+
+    def __init__(self, kind: str, reason: str = ""):
+        super().__init__(reason)
+        self.kind = kind
+        self.reason = reason
+
+
+def _fixture(func=None, *, scope="function", params=None, autouse=False, name=None, ids=None):
+    def mark(f):
+        f._ca_fixture = {"name": name or f.__name__, "scope": scope, "autouse": autouse}
+        return f
+
+    return mark(func) if callable(func) else mark
+
+
+class _Raises:
+    def __init__(self, expected, match=None):
+        self.expected = expected
+        self.match = match
+        self.value = None
+        self.type = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type is None:
+            name = getattr(self.expected, "__name__", str(self.expected))
+            raise _Outcome("failed", f"DID NOT RAISE {name}")
+        if not issubclass(exc_type, self.expected):
+            return False
+        if self.match is not None and not re.search(self.match, str(exc)):
+            raise _Outcome("failed", f"Regex {self.match!r} does not match {str(exc)!r}")
+        self.value, self.type = exc, exc_type
+        return True
+
+
+def _raises(expected, *args, match=None, **kwargs):
+    if not args:
+        return _Raises(expected, match)
+    with _Raises(expected, match) as info:
+        args[0](*args[1:], **kwargs)
+    return info
+
+
+class _Approx:
+    def __init__(self, expected, rel=None, abs=None):
+        self.expected = expected
+        self.rel = 1e-6 if rel is None else rel
+        self.abs = 1e-12 if abs is None else abs
+
+    def _close(self, a, b) -> bool:
+        if isinstance(b, dict):
+            return isinstance(a, dict) and a.keys() == b.keys() and all(self._close(a[k], b[k]) for k in b)
+        if isinstance(b, (list, tuple)):
+            return isinstance(a, (list, tuple)) and len(a) == len(b) and all(map(self._close, a, b))
+        try:
+            return a == b or builtins.abs(a - b) <= max(self.rel * builtins.abs(b), self.abs)
+        except TypeError:
+            return False
+
+    def __eq__(self, other) -> bool:
+        return self._close(other, self.expected)
+
+    def __repr__(self) -> str:
+        return f"approx({self.expected!r})"
+
+
+class _Mark:
+    """pytest.mark.<name>(...): the marks are kept on the function."""
+
+    def __init__(self, name: str, args=(), kwargs=None):
+        self.name, self.args, self.kwargs = name, args, kwargs or {}
+
+    def __call__(self, *args, **kwargs):
+        if len(args) == 1 and not kwargs and callable(args[0]):
+            f = args[0]
+            f._ca_marks = [*getattr(f, "_ca_marks", []), self]
+            return f
+        return _Mark(self.name, args, kwargs)
+
+
+class _MarkSpace:
+    def __getattr__(self, name: str) -> _Mark:
+        return _Mark(name)
+
+
+def _param(*values, id=None, marks=()):
+    return values[0] if len(values) == 1 else values
+
+
+def _skip(reason: str = "") -> None:
+    raise _Outcome("skipped", reason)
+
+
+def _fail(reason: str = "") -> None:
+    raise _Outcome("failed", reason)
+
+
+def _xfail(reason: str = "") -> None:
+    raise _Outcome("xfailed", reason)
+
+
+def _make_pytest_module() -> types.ModuleType:
+    mod = types.ModuleType("pytest", "codeanima's small pytest (fixtures, raises, approx, marks).")
+    mod.fixture = _fixture
+    mod.raises = _raises
+    mod.approx = _Approx
+    mod.mark = _MarkSpace()
+    mod.param = _param
+    mod.skip = _skip
+    mod.fail = _fail
+    mod.xfail = _xfail
+    mod.__version__ = "codeanima"
+    return mod
+
+
+def _cases(func) -> list[tuple[str, dict]]:
+    """One (id, arguments) case for each combination of the parametrize marks."""
+    groups = []
+    for m in reversed(getattr(func, "_ca_marks", [])):
+        if m.name != "parametrize" or len(m.args) < 2:
+            continue
+        names = m.args[0]
+        names = [n.strip() for n in names.split(",")] if isinstance(names, str) else list(names)
+        rows = []
+        for value in m.args[1]:
+            values = value if len(names) > 1 else (value,)
+            rows.append(dict(zip(names, values)))
+        groups.append(rows)
+    if not groups:
+        return [("", {})]
+    out = []
+    for combo in itertools.product(*groups):
+        args: dict = {}
+        for part in combo:
+            args.update(part)
+        out.append(("[" + "-".join(_short(repr(v))[:20] for v in args.values()) + "]", args))
+    return out
+
+
+def _run_tests(tracer: Tracer, user_globals: dict) -> None:
+    """Call the test functions that the program defined but did not call itself."""
+    called = {step["frames"][-1]["name"] for step in tracer.steps if step["event"] == "call" and step["frames"]}
+    fixtures = {}
+    tests = []
+    for name, obj in list(user_globals.items()):
+        if isinstance(obj, types.FunctionType) and obj.__code__.co_filename == USER_FILE:
+            if hasattr(obj, "_ca_fixture"):
+                fixtures[obj._ca_fixture["name"]] = obj
+            elif name.startswith("test"):
+                tests.append((name, obj, None))
+        elif isinstance(obj, type) and name.startswith("Test") and obj.__module__ == "__main__":
+            for mname, meth in vars(obj).items():
+                if mname.startswith("test") and isinstance(meth, types.FunctionType):
+                    tests.append((f"{name}::{mname}", meth, obj))
+    tests = [t for t in tests if t[1].__qualname__ not in called]
+    if not tests:
+        return
+
+    out = tracer.stdout
+    out.write(f"pytest: collected {len(tests)} test{'s' * (len(tests) != 1)}\n")
+    wide: dict = {}  # fixtures with a scope wider than one test
+    counts: collections.Counter = collections.Counter()
+    tracer.in_tests = True
+    for label, func, cls in tests:
+        marks = {m.name: m for m in getattr(func, "_ca_marks", [])}
+        for case_id, params in _cases(func):
+            name = label + case_id
+            if "skip" in marks or ("skipif" in marks and marks["skipif"].args and marks["skipif"].args[0]):
+                counts["skipped"] += 1
+                out.write(f"{name} SKIPPED\n")
+                continue
+            local: dict = {}
+            teardown: list = []
+
+            def get(fname: str, need: tuple = ()):
+                if fname in params:
+                    return params[fname]
+                if fname == "request":
+                    return types.SimpleNamespace(param=None, node=types.SimpleNamespace(name=name))
+                cache = local
+                fx = fixtures.get(fname)
+                if fx is None:
+                    raise _Outcome("error", f"fixture '{fname}' not found")
+                if fx._ca_fixture["scope"] != "function":
+                    cache = wide
+                if fname in cache:
+                    return cache[fname]
+                if fname in need:
+                    raise _Outcome("error", f"fixture '{fname}' depends on itself")
+                args = {p: get(p, (*need, fname)) for p in inspect.signature(fx).parameters}
+                value = fx(**args)
+                if inspect.isgenerator(value):
+                    gen, value = value, next(value)
+                    (teardown if cache is local else wide.setdefault("__teardown__", [])).append(gen)
+                cache[fname] = value
+                return value
+
+            status, reason = "passed", ""
+            try:
+                for fx in fixtures.values():
+                    if fx._ca_fixture["autouse"]:
+                        get(fx._ca_fixture["name"])
+                target = func.__get__(cls()) if cls is not None else func
+                args = {p: get(p) for p in inspect.signature(target).parameters}
+                target(**args)
+            except StepLimitReached:
+                raise
+            except _Outcome as exc:
+                status, reason = exc.kind, exc.reason
+            except AssertionError as exc:
+                status, reason = "failed", f"AssertionError: {exc}" if str(exc) else "AssertionError"
+            except Exception as exc:  # noqa: BLE001 - a test can raise anything
+                status, reason = "failed", f"{type(exc).__name__}: {exc}"
+            for gen in reversed(teardown):
+                with contextlib.suppress(StopIteration):
+                    next(gen)
+            if status == "failed" and "xfail" in marks:
+                status = "xfailed"
+            counts[status] += 1
+            out.write(f"{name} {status.upper()}" + (f" - {_short(reason)}" if reason else "") + "\n")
+    for gen in reversed(wide.get("__teardown__", [])):
+        with contextlib.suppress(StopIteration):
+            next(gen)
+    order = ("passed", "failed", "error", "skipped", "xfailed")
+    out.write("pytest: " + ", ".join(f"{counts[k]} {k}" for k in order if counts[k]) + "\n")
 
 
 def _user_line(exc: BaseException) -> int | None:
@@ -404,10 +653,13 @@ def run(
 
     user_globals = {"__name__": "__main__", "__builtins__": tracer.make_builtins()}
     old_stdout, old_trace = sys.stdout, sys.gettrace()
+    old_pytest = sys.modules.get("pytest")
+    sys.modules["pytest"] = _make_pytest_module()
     sys.stdout = tracer.stdout
     try:
         sys.settrace(tracer.global_trace)
         exec(compiled, user_globals)  # noqa: S102 - running user code is the purpose
+        _run_tests(tracer, user_globals)
     except StepLimitReached:
         result["truncated"] = True
     except SystemExit:
@@ -421,5 +673,9 @@ def run(
     finally:
         sys.settrace(old_trace)
         sys.stdout = old_stdout
+        if old_pytest is None:
+            sys.modules.pop("pytest", None)
+        else:
+            sys.modules["pytest"] = old_pytest
     result["stdout"] = tracer.stdout.getvalue()
     return result

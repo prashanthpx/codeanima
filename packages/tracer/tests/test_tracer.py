@@ -306,3 +306,74 @@ def test_class_inheritance_abstract_and_class_body():
     assert {f["name"] for f in bodies} == {"Pay", "Card"}
     funcs = [f for s in trace["steps"] for f in s["frames"] if f["name"] == "Card.pay"]
     assert not funcs or not funcs[0].get("classBody")
+
+
+# ---------------------------------------------------------------- pytest programs
+def test_pytest_fixture_program_runs_its_test():
+    code = (
+        "import pytest\n"
+        "\n"
+        "@pytest.fixture\n"
+        "def username():\n"
+        "    return 'prashanth'\n"
+        "\n"
+        "def test_username(username):\n"
+        "    assert username == 'prashanth'\n"
+    )
+    trace = run(code)
+    assert trace["error"] is None
+    assert "test_username PASSED" in trace["stdout"]
+    assert "1 passed" in trace["stdout"]
+    names = [s["frames"][-1]["name"] for s in trace["steps"] if s["event"] == "call"]
+    assert names[-2:] == ["username", "test_username"]
+    # The global frame stays under the test frames.
+    in_test = [s for s in trace["steps"] if s["frames"][-1]["name"] == "test_username"]
+    assert in_test and all(s["frames"][0]["name"] == "<module>" for s in in_test)
+    assert "username" in in_test[0]["frames"][-1]["locals"]
+
+
+def test_pytest_failure_yield_fixture_parametrize_raises_approx():
+    code = (
+        "import pytest\n"
+        "log = []\n"
+        "@pytest.fixture\n"
+        "def box():\n"
+        "    log.append('open')\n"
+        "    yield [1, 2]\n"
+        "    log.append('close')\n"
+        "@pytest.mark.parametrize('a, b', [(1, 2), (2, 3)])\n"
+        "def test_add(a, b):\n"
+        "    assert a + 1 == b\n"
+        "def test_box(box):\n"
+        "    assert sum(box) == 4\n"
+        "def test_raises():\n"
+        "    with pytest.raises(ZeroDivisionError, match='division'):\n"
+        "        1 / 0\n"
+        "def test_approx():\n"
+        "    assert 0.1 + 0.2 == pytest.approx(0.3)\n"
+        "@pytest.mark.skip\n"
+        "def test_later():\n"
+        "    assert False\n"
+    )
+    trace = run(code)
+    out = trace["stdout"]
+    assert trace["error"] is None
+    assert "test_add[1-2] PASSED" in out and "test_add[2-3] PASSED" in out
+    assert "test_box FAILED - AssertionError" in out
+    assert "test_raises PASSED" in out and "test_approx PASSED" in out
+    assert "test_later SKIPPED" in out
+    assert "4 passed, 1 failed, 1 skipped" in out
+    assert module_locals(last(trace))  # the global frame is still there
+
+
+def test_tests_that_the_program_calls_do_not_run_twice():
+    trace = run("def test_one():\n    print('one')\ntest_one()\n")
+    assert trace["stdout"] == "one\n"
+
+
+def test_import_pytest_is_restored_after_run():
+    import sys
+
+    before = sys.modules.get("pytest")
+    run("import pytest\n")
+    assert sys.modules.get("pytest") is before

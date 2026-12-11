@@ -171,6 +171,13 @@ codeanima/
 
 - Only the standard library is available in the playground. NumPy and other Pyodide
   packages are not loaded yet.
+- `import pytest` gets a small pytest that is built into the tracer. After the program
+  ends, the tracer calls each `test_*` function (and each `test_*` method of a `Test*`
+  class) that the program did not call. It gives the fixtures to the test by parameter
+  name. Fixtures, yield fixtures, `pytest.raises`, `pytest.approx`,
+  `mark.parametrize`, `mark.skip`, `mark.skipif` and `mark.xfail` work. Each fixture
+  and test step is animated, and the Output shows `PASSED` or `FAILED` for each test.
+  Plugins, `conftest.py` and built-in fixtures such as `tmp_path` and `capsys` do not work.
 - Threads are limited in Pyodide.
 - Library code is not traced, but user callbacks from library code are (for example a
   `key=` lambda that `sorted` calls).
