@@ -330,6 +330,9 @@ def test_pytest_fixture_program_runs_its_test():
     in_test = [s for s in trace["steps"] if s["frames"][-1]["name"] == "test_username"]
     assert in_test and all(s["frames"][0]["name"] == "<module>" for s in in_test)
     assert "username" in in_test[0]["frames"][-1]["locals"]
+    # The steps of the test session are marked; the steps of the program are not.
+    assert all(s.get("tests") for s in in_test)
+    assert not any(s.get("tests") for s in trace["steps"] if s["frames"][-1]["name"] == "<module>")
 
 
 def test_pytest_failure_yield_fixture_parametrize_raises_approx():

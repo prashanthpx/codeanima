@@ -10,6 +10,7 @@ import { EXAMPLES } from "../examples";
 import { href } from "../router";
 import { sceneStarts } from "../lessons/scenes";
 import { autoStory } from "../trace/autoStory";
+import { basicStory } from "../trace/basicStory";
 import { conceptBeats, hasUserClasses } from "../trace/concept";
 import { MAX_STEPS, useRunner } from "../trace/RunnerContext";
 import type { Ref, Trace } from "../trace/types";
@@ -108,8 +109,8 @@ export function Playground({ params }: { params: URLSearchParams }) {
   const prev = index > 0 ? steps[index - 1] : undefined;
   const stale = trace !== null && trace.code !== code;
 
-  // The story panel, for code with classes: the written story of an example, or a story
-  // made from the trace (the learner's own code).
+  // The story panel: the written story of an example, or a story made from the trace
+  // (the learner's own code).
   const [storyOn, setStoryOnState] = useState(readStoryOn);
   const setStoryOn = (on: boolean) => {
     setStoryOnState(on);
@@ -128,12 +129,11 @@ export function Playground({ params }: { params: URLSearchParams }) {
       const starts = sceneStarts(ex.story.scenes, trace);
       if (starts.every((x) => x !== null)) return { written: true, ...ex.story, starts };
     }
-    // The learner's own code: a story made from the trace, for code with classes only.
-    // A class that only holds data (a linked-list Node) has no OOP story to tell.
-    if (!beats.length) return null;
+    // The learner's own code: a story made from the trace. Code with classes gets the OOP
+    // story. A class that only holds data (a linked-list Node) has no OOP story to tell,
+    // so that code, and all code without classes, gets the basic story.
     const oop = beats.some((b) => b.kind === "call" || b.kind === "refused" || (b.kind === "class" && (trace.steps[b.step].heap[b.ref!] as { baseRefs?: string[] }).baseRefs?.length));
-    if (!oop) return null;
-    const auto = autoStory(trace, beats);
+    const auto = (oop && autoStory(trace, beats)) || basicStory(trace);
     return auto ? { written: false, ...auto, goals: undefined, glossary: undefined } : null;
   }, [trace, beats]);
   const showStory = !!tale && storyOn;
@@ -193,7 +193,7 @@ export function Playground({ params }: { params: URLSearchParams }) {
           Inline small values
         </label>
         {tale && (
-          <label className="toggle" title="The story panel: the written story of an example, or a story made from code with classes">
+          <label className="toggle" title="The story panel: the written story of an example, or a story made from the run of your code">
             <input type="checkbox" checked={storyOn} onChange={(e) => setStoryOn(e.target.checked)} />
             Story
           </label>
@@ -276,8 +276,8 @@ export function Playground({ params }: { params: URLSearchParams }) {
                 goals={tale.goals}
                 glossary={tale.glossary}
                 takeaways={tale.takeaways}
-                now={<OopNow trace={trace} index={index} beats={beats} />}
-                cast={<Cast trace={trace} index={index} beats={beats} />}
+                now={beats.length ? <OopNow trace={trace} index={index} beats={beats} /> : undefined}
+                cast={beats.length ? <Cast trace={trace} index={index} beats={beats} /> : undefined}
                 controls={<StoryControls story={story} />}
               />
             </aside>

@@ -7,7 +7,8 @@ import { LESSONS } from "../src/lessons/index.ts";
 import { missOutcome } from "../src/lessons/outcome.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { sceneStarts } from "../src/lessons/scenes.ts";
-import { codeMarks, cueLine, cueText, recordedTexts, voiceKey } from "../src/lessons/voice.ts";
+import { codeMarks, cueLine, cueText, recordedTexts, sceneCues, voiceKey } from "../src/lessons/voice.ts";
+import { basicStory, MAX_MIDDLE } from "../src/trace/basicStory.ts";
 import { makeTracer } from "./pyodide-trace.mjs";
 
 const trace = await makeTracer();
@@ -141,6 +142,55 @@ for (const ex of EXAMPLES) {
   if (new Set(known).size !== known.length) fail(who, "two scenes start at the same step");
   checkVoice(who, sc, starts, t);
   console.log(`${problems.some((p) => p.startsWith(who.id + ":")) ? "FAIL" : "PASS"} ${who.id} (${t.steps.length} steps, scenes at steps ${starts.map((x) => (x === null ? "?" : x + 1)).join(" ")})`);
+}
+
+// The basic story (code with no written story and no OOP story): for every example and
+// lesson program, and for a few programs of the kinds that learners write. It must not
+// fail, its scenes start in order, and the voice can say its text.
+{
+  const extra = {
+    "list-loop": "nums = [3, 1, 2]\ntotal = 0\nfor n in nums:\n    total += n\nnums.append(total)\nprint(nums)\n",
+    "pytest": 'import pytest\n\n@pytest.fixture\ndef username():\n    return "prashanth"\n\ndef test_username(username):\n    assert username == "prashanth"\n',
+    "recursion": "def fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nprint(fact(4))\n",
+    "error": "data = {'a': 1}\nprint(data['a'])\nprint(data['b'])\n",
+    "caught": "def parse(s):\n    try:\n        return int(s)\n    except ValueError:\n        return 0\n\nprint(parse('x'))\n",
+    "endless": "n = 0\nwhile True:\n    n += 1\n",
+  };
+  const programs = [
+    ...LESSONS.map((l) => [l.id, l.code, l.stdin]),
+    ...EXAMPLES.map((e) => [e.id, e.code, e.stdin]),
+    ...Object.entries(extra).map(([id, code]) => [id, code, ""]),
+  ];
+  let count = 0;
+  for (const [id, code, stdin] of programs) {
+    const who = { id: `basic story ${id}` };
+    const t = trace(code, stdin);
+    let story;
+    try {
+      story = basicStory(t);
+    } catch (e) {
+      fail(who, `throws: ${e}`);
+      continue;
+    }
+    if (!story) continue;
+    count++;
+    const { scenes, starts } = story;
+    if (scenes.length !== starts.length) fail(who, "scenes and starts differ in length");
+    if (starts[0] !== 0 || starts.at(-1) !== t.steps.length - 1) fail(who, "the story must start at the first step and end at the last step");
+    if (starts.some((x, i) => i > 0 && x <= starts[i - 1])) fail(who, `scene starts are not in order: ${starts}`);
+    if (scenes.length > MAX_MIDDLE + 2) fail(who, `${scenes.length} scenes, more than ${MAX_MIDDLE + 2}`);
+    scenes.forEach((sc, i) => {
+      if (sc.label.length > 14) fail(who, `scene ${i + 1}: the label "${sc.label}" is longer than 14 characters`);
+      for (const cue of sceneCues(sc)) {
+        const marks = codeMarks(cueText(cue));
+        if (marks.length) fail(who, `scene ${i + 1}: the spoken text has ${marks.join(", ")}: ${cueText(cue).slice(0, 80)}`);
+      }
+    });
+    if (process.env.SHOW_STORY === id) {
+      scenes.forEach((sc, i) => console.log(`\n[${starts[i] + 1}] ${sc.label} | ${sc.title}\n${sc.body}\n  SAY: ${sceneCues(sc).map(cueText).join(" / ")}`));
+    }
+  }
+  console.log(`basic story: ${count} programs checked`);
 }
 
 // Every spoken text has its recording (make voice).

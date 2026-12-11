@@ -27,7 +27,8 @@ Output format (version 1)::
       "out": <length of stdout at this step>,
       "elided": true,                      # only when the heap walk hit max_heap
       "return": ref,                       # only for "return"
-      "exception": {"type", "message"}     # only for "exception"
+      "exception": {"type", "message"},    # only for "exception"
+      "tests": true                        # only while the small pytest runs the tests
     }
 
 A "line" step is recorded BEFORE that line runs (this is how sys.settrace works).
@@ -344,6 +345,8 @@ class Tracer:
         self._drain(heap, queue)
         if self._elided:
             step["elided"] = True
+        if self.in_tests:
+            step["tests"] = True  # the small pytest runs this step (see _run_tests)
         return step
 
     def _record(self, frame: types.FrameType, event: str, arg: Any) -> None:

@@ -62,6 +62,8 @@ export interface Step {
   return?: Ref;
   exception?: { type: string; message: string };
   elided?: boolean;
+  /** The small pytest of the tracer runs this step: it calls the tests after the program ends. */
+  tests?: boolean;
 }
 
 export interface TraceError {
