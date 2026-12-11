@@ -52,23 +52,45 @@ export const isData = (o: HeapObject | undefined) => !!o && (o.kind === "sequenc
  * Panel text as the voice says it: no code marks. Names lose their underscores
  * (add_item -> add item), and brackets and code signs become pauses.
  */
-/** Code signs as words, inside `code` (before spokenFromCode reads it). */
-const SIGNS: [RegExp, string][] = [
+/**
+ * Code as words, inside `code` (before spokenFromCode reads it). The order matters: the
+ * signs of two characters come before the signs of one character.
+ */
+const SIGNS: [RegExp, string | ((...m: string[]) => string)][] = [
+  [/(\d)\.(\d)/g, "$1 point $2"], // 3.14
+  [/\bf(["'])/g, "$1"], // f'…' (the braces go later)
+  // words[1:] -> words from 1 to the end; nums[0] -> nums at 0
+  [/(\w+)\[\s*(-?\w*)\s*:\s*(-?\w*)\s*\]/g, (_, n, a, b) => ` ${n} from ${a || "the start"} to ${b || "the end"} `],
+  [/(\w+)\[([^\][:]+)\]/g, " $1 at $2 "],
+  [/\[\]/g, " an empty list "],
+  [/\{\}/g, " an empty dict "],
   [/==/g, " equals "],
   [/!=/g, " is not equal to "],
   [/<=/g, " is at most "],
   [/>=/g, " is at least "],
   [/\+=/g, " plus equals "],
   [/-=/g, " minus equals "],
-  [/\*\*/g, " double star "],
-  [/\*/g, " star "],
+  [/\*=/g, " times equals "],
+  [/->/g, " returns "],
+  [/\s\*\*\s/g, " to the power "],
+  [/\*\*(?=\w)/g, " double star "],
+  [/\s\*\s/g, " times "],
+  [/\*(?=\w)/g, " star "],
+  [/\s\/\/\s/g, " floor divided by "],
+  [/\s\/\s/g, " divided by "],
+  [/\s%\s/g, " modulo "],
+  [/\s\+\s/g, " plus "],
+  [/\s-\s/g, " minus "],
+  [/(^|[\s(,:])-(?=\w)/g, "$1minus "],
   [/@/g, " at "],
   [/(\w)\s*<\s*(\w)/g, "$1 is less than $2"],
   [/(\w)\s*>\s*(\w)/g, "$1 is greater than $2"],
 ];
 
+const speakCode = (c: string) => SIGNS.reduce((t, [re, w]) => t.replace(re, w as string), c);
+
 export function speakable(text: string): string {
-  const words = text.replace(/`([^`]*)`/g, (_, c: string) => "`" + SIGNS.reduce((t, [re, w]) => t.replace(re, w), c) + "`");
+  const words = text.replace(/`([^`]*)`/g, (_, c: string) => "`" + speakCode(c) + "`");
   return spokenFromCode(words)
     .replace(/_+/g, " ")
     .replace(/[()[\]{}=<>#|\\]/g, " ")

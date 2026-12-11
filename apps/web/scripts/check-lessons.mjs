@@ -10,6 +10,7 @@ import { sceneStarts } from "../src/lessons/scenes.ts";
 import { codeMarks, cueLine, cueText, recordedTexts, sceneCues, voiceKey } from "../src/lessons/voice.ts";
 import { basicStory, MAX_MIDDLE } from "../src/trace/basicStory.ts";
 import { EXPLAINED } from "../src/trace/concepts.ts";
+import { speakable } from "../src/trace/storyText.ts";
 import { makeTracer } from "./pyodide-trace.mjs";
 
 const trace = await makeTracer();
@@ -207,6 +208,31 @@ for (const ex of EXAMPLES) {
     }
   }
   console.log(`basic story: ${count} programs checked`);
+}
+
+// How the voice reads code in a story made from the run.
+{
+  const cases = [
+    ["`words[1:]`", "words from 1 to the end"],
+    ["`words[:2]`", "words from the start to 2"],
+    ["`nums[0]`", "nums at 0"],
+    ["`x * x for x in range(3)`", "x times x for x in range of 3"],
+    ["`username == 'prashanth'`", "username equals prashanth"],
+    ["`lambda v: -v`", "lambda v: minus v"],
+    ["`3.14`", "3 point 14"],
+    ["`**kwargs`", "double star kwargs"],
+    ["`*args`", "star args"],
+    ["`a ** 2`", "a to the power 2"],
+    ["`bag=[]`", "bag gets an empty list"],
+    ["`total += n`", "total plus equals n"],
+    ["`n - 1`", "n minus 1"],
+    ["`f'{total}'`", "total"],
+    ["`add_item`", "add item"],
+    ["`i < n`", "i is less than n"],
+  ];
+  const bad = cases.filter(([code, want]) => speakable(code) !== want).map(([code, want]) => `${code} -> "${speakable(code)}", want "${want}"`);
+  if (bad.length) problems.push(`speech: ${bad.join("; ")}`);
+  else console.log(`speech: ${cases.length} code forms read as words`);
 }
 
 // Every spoken text has its recording (make voice).
