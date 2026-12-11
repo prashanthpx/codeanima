@@ -1,0 +1,7 @@
+{
+  "name": "codeanima-kokoro-test",
+  "private": true,
+  "type": "module",
+  "description": "Speed test: Kokoro voice in the browser (kokoro-js). Not part of the app.",
+  "dependencies": { "kokoro-js": "1.2.1" }
+}

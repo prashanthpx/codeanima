@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kokoro speed test</title>
+<pre id="log">loading…</pre>
+<script type="module">
+// Speed test: the Kokoro voice in the browser. ?dtype=q8|fp32|q4
+// The model URL is fixed to Hugging Face. Send those requests to the files in models/.
+const realFetch = self.fetch.bind(self);
+self.fetch = (url, opts) => realFetch(String(url instanceof Request ? url.url : url).replace(/^https:\/\/huggingface\.co\/(.+?)\/resolve\/main\//, "/models/$1/"), opts);
+const { KokoroTTS, env } = await import("/node_modules/kokoro-js/dist/kokoro.web.js");
+const q = new URLSearchParams(location.search);
+const dtype = q.get("dtype") ?? "q8";
+const device = q.get("device") ?? "wasm";
+const log = (s) => (document.getElementById("log").textContent += "\n" + s);
+// Self-hosted WebAssembly. ONNX Runtime uses threads only when the page is
+// cross-origin isolated (port 8702).
+env.wasmPaths = "/node_modules/@huggingface/transformers/dist/";
+
+const TEXTS = [
+  "Now line two: b equals a. Does Python build a second list? Let's watch.",
+  "The fixture username returns the text prashanth.",
+  "Here's a tiny program with a big lesson inside. Three names, and a question: how many lists?",
+  "No new list. Just a second arrow, from b, to the very same list. Now line three appends a three, through b, and every name that points at this list will see the change.",
+];
+const out = { dtype, device, isolated: self.crossOriginIsolated, cores: navigator.hardwareConcurrency, webgpu: !!navigator.gpu };
+try {
+  let t = performance.now();
+  const tts = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype, device });
+  out.loadMs = Math.round(performance.now() - t);
+  t = performance.now();
+  await tts.generate("Hello.", { voice: "af_heart", speed: 0.94 });
+  out.warmMs = Math.round(performance.now() - t);
+  out.runs = [];
+  for (const text of TEXTS) {
+    t = performance.now();
+    const a = await tts.generate(text, { voice: "af_heart", speed: 0.94 });
+    const genMs = performance.now() - t;
+    const audioS = a.audio.length / a.sampling_rate;
+    out.runs.push({ words: text.split(/\s+/).length, genS: +(genMs / 1000).toFixed(2), audioS: +audioS.toFixed(2), rtf: +(genMs / 1000 / audioS).toFixed(2) });
+    if (text === TEXTS[0]) {
+      const buf = new Uint8Array(await a.toBlob().arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+      out.wav = btoa(bin);
+    }
+  }
+} catch (e) {
+  out.error = String(e && e.stack || e);
+}
+window.result = out;
+log(JSON.stringify({ ...out, wav: out.wav ? "(wav)" : undefined }, null, 1));
+</script>
