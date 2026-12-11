@@ -16,8 +16,11 @@ Output format (version 1)::
       "steps": [Step, ...],
       "stdout": "<all output>",
       "error": null | {"type", "message", "line"},
-      "truncated": false
+      "truncated": false,
+      "concepts": [Concept, ...]
     }
+
+    Concept = {"id": "for-loop", "line": 3, ...}   # see concepts(): the Python ideas in the code
 
     Step = {
       "event": "call" | "line" | "return" | "exception",
@@ -36,6 +39,7 @@ A "line" step is recorded BEFORE that line runs (this is how sys.settrace works)
 
 from __future__ import annotations
 
+import ast
 import builtins
 import collections
 import contextlib
@@ -631,6 +635,219 @@ def _user_line(exc: BaseException) -> int | None:
     return line
 
 
+# --------------------------------------------------------------------- concepts
+# The Python ideas in the source: a fixture, a loop, a comprehension, a closure, ...
+# The story of the page explains each idea at the step where it runs. The scan reads the
+# syntax tree only (it runs nothing), and it never fails: bad code gives no concepts.
+
+MAX_CONCEPTS = 300
+_MUTATORS = {"append", "extend", "insert", "pop", "remove", "clear", "sort", "reverse", "update", "add", "discard", "setdefault", "popitem"}
+
+
+def _src(node: ast.AST, n: int = 40) -> str:
+    try:
+        text = ast.unparse(node)
+    except Exception:  # noqa: BLE001 - unparse of odd trees
+        return ""
+    if isinstance(node, ast.Tuple) and text.startswith("(") and text.endswith(")"):
+        text = text[1:-1]  # "a, b" as the code has it, not "(a, b)"
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
+def _dotted(node: ast.AST) -> str:
+    """The dotted name of a decorator or a call: "pytest.mark.parametrize"."""
+    if isinstance(node, ast.Call):
+        node = node.func
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if isinstance(node, ast.Name):
+        parts.append(node.id)
+    return ".".join(reversed(parts))
+
+
+def _own(fn: ast.AST):
+    """The nodes of a function body, without the bodies of nested functions and classes."""
+    stack = list(ast.iter_child_nodes(fn))
+    while stack:
+        node = stack.pop()
+        yield node
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+            stack.extend(ast.iter_child_nodes(node))
+
+
+def _params(fn: ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda) -> list[str]:
+    a = fn.args
+    names = [x.arg for x in (*a.posonlyargs, *a.args, *a.kwonlyargs)]
+    if a.vararg:
+        names.append(a.vararg.arg)
+    if a.kwarg:
+        names.append(a.kwarg.arg)
+    return names
+
+
+def _assigned(fn: ast.AST) -> set[str]:
+    out = set(_params(fn)) if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) else set()
+    for node in _own(fn):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            out.add(node.id)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            out.add(node.name)
+    return out
+
+
+def concepts(code: str) -> list[dict]:
+    """The Python ideas in ``code``, in the order of the lines."""
+    try:
+        tree = ast.parse(code)
+    except (SyntaxError, ValueError, RecursionError):
+        return []
+    out: list[dict] = []
+    seen: set = set()
+
+    def add(cid: str, node: ast.AST, **extra: Any) -> None:
+        line = getattr(node, "lineno", None)
+        key = (cid, line, extra.get("name"))
+        if line is None or key in seen or len(out) >= MAX_CONCEPTS:
+            return
+        seen.add(key)
+        out.append({"id": cid, "line": line, **extra})
+
+    def function(fn, parent, cls) -> None:
+        decs = [_dotted(d) for d in fn.decorator_list]
+        first = min([d.lineno for d in fn.decorator_list] + [fn.lineno])
+        own = list(_own(fn))
+        yields = any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in own)
+        params = [p for p in _params(fn) if p not in ("self", "cls")]
+        is_fixture = any(d.split(".")[-1] == "fixture" for d in decs)
+        if is_fixture:
+            add("pytest-fixture", fn, name=fn.name, first=first, yields=yields, uses=params)
+        for d, node in zip(decs, fn.decorator_list):
+            if d.endswith("mark.parametrize") and isinstance(node, ast.Call) and node.args:
+                add("pytest-parametrize", fn, name=fn.name, first=first, args=_src(node.args[0]), cases=_src(node.args[1], 60) if len(node.args) > 1 else "")
+        others = [d for d in decs if d and d.split(".")[-1] != "fixture" and ".mark." not in f".{d}."]
+        if others:
+            add("decorator", fn, name=fn.name, first=first, decorators=others)
+        if fn.name.startswith("test") and parent is None and (cls is None or cls.name.startswith("Test")):
+            add("pytest-test", fn, name=fn.name, uses=params, cls=cls.name if cls else None)
+        if yields and not is_fixture:
+            add("generator", fn, name=fn.name)
+        if any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == fn.name for n in own):
+            add("recursion", fn, name=fn.name)
+        a = fn.args
+        pos = [*a.posonlyargs, *a.args]
+        for arg, default in [*zip(pos[len(pos) - len(a.defaults):], a.defaults), *zip(a.kwonlyargs, a.kw_defaults)]:
+            if default is None:
+                continue
+            mutable = isinstance(default, (ast.List, ast.Dict, ast.Set)) or (isinstance(default, ast.Call) and _dotted(default) in ("list", "dict", "set"))
+            add("mutable-default" if mutable else "default-arg", fn, name=fn.name, first=first, param=arg.arg, value=_src(default))
+            break
+        if a.vararg or a.kwarg:
+            add("star-args", fn, name=fn.name, args=a.vararg.arg if a.vararg else None, kwargs=a.kwarg.arg if a.kwarg else None)
+        if isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            shared = {name for n in own if isinstance(n, ast.Nonlocal) for name in n.names}
+            mine = _assigned(fn) - shared
+            outer = _assigned(parent)
+            loads = {n.id for n in own if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+            free = sorted(((loads - mine) | shared) & outer)
+            if free:
+                add("closure", fn, name=fn.name, outer=parent.name, uses=free)
+
+    def visit(node: ast.AST, parent, cls) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                function(child, parent, cls)
+                visit(child, child, None)
+                continue
+            if isinstance(child, ast.ClassDef):
+                add("class", child, name=child.name, bases=[_src(b) for b in child.bases])
+                decs = [_dotted(d) for d in child.decorator_list]
+                if decs:
+                    add("decorator", child, name=child.name, first=min(d.lineno for d in child.decorator_list), decorators=decs)
+                visit(child, parent, child)
+                continue
+            one(child)
+            visit(child, parent, cls)
+
+    def one(node: ast.AST) -> None:
+        if isinstance(node, ast.For):
+            it = node.iter
+            kind = "items"
+            fn = _dotted(it) if isinstance(it, ast.Call) else ""
+            if fn == "range":
+                kind = "range"
+            elif fn in ("enumerate", "zip", "reversed", "sorted"):
+                kind = fn
+            elif isinstance(it, ast.Call) and isinstance(it.func, ast.Attribute) and it.func.attr in ("items", "keys", "values"):
+                kind = "dict-" + it.func.attr
+            add("for-loop", node, kind=kind, target=_src(node.target), iter=_src(it), unpack=isinstance(node.target, (ast.Tuple, ast.List)))
+        elif isinstance(node, ast.While):
+            add("while-loop", node, test=_src(node.test), forever=isinstance(node.test, ast.Constant) and bool(node.test.value))
+        elif isinstance(node, ast.Break):
+            add("break", node)
+        elif isinstance(node, ast.Continue):
+            add("continue", node)
+        elif isinstance(node, ast.If):
+            chain = 0
+            cur = node
+            while len(cur.orelse) == 1 and isinstance(cur.orelse[0], ast.If):
+                chain += 1
+                cur = cur.orelse[0]
+            add("if", node, test=_src(node.test), elifs=chain, orelse=bool(cur.orelse), body=node.body[0].lineno)
+        elif isinstance(node, ast.Try) or type(node).__name__ == "TryStar":
+            add("try", node, handlers=[_src(h.type) if h.type is not None else "" for h in node.handlers], final=bool(node.finalbody), orelse=bool(node.orelse))
+        elif isinstance(node, ast.Raise):
+            add("raise", node, exc=_src(node.exc) if node.exc is not None else "")
+        elif isinstance(node, (ast.With, ast.AsyncWith)):
+            for item in node.items:
+                if _dotted(item.context_expr).split(".")[-1] == "raises":
+                    expr = item.context_expr
+                    add("pytest-raises", node, exc=_src(expr.args[0]) if isinstance(expr, ast.Call) and expr.args else "")
+                    break
+            else:
+                add("with", node, ctx=_src(node.items[0].context_expr), alias=_src(node.items[0].optional_vars) if node.items[0].optional_vars else None)
+        elif isinstance(node, ast.Assert):
+            add("assert", node, test=_src(node.test))
+        elif isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            kind = {ast.ListComp: "list", ast.SetComp: "set", ast.DictComp: "dict", ast.GeneratorExp: "generator"}[type(node)]
+            add("comprehension", node, kind=kind, src=_src(node, 50))
+        elif isinstance(node, ast.Lambda):
+            add("lambda", node, src=_src(node))
+        elif isinstance(node, ast.JoinedStr):
+            add("fstring", node, src=_src(node))
+        elif isinstance(node, ast.Assign):
+            target = node.targets[0]
+            if isinstance(target, (ast.Tuple, ast.List)):
+                add("unpacking", node, target=_src(target), value=_src(node.value))
+            elif isinstance(target, ast.Name) and isinstance(node.value, ast.Name) and len(node.targets) == 1:
+                add("alias", node, name=target.id, source=node.value.id)
+            elif isinstance(target, ast.Subscript):
+                add("item-assign", node, target=_src(target.value), key=_src(target.slice))
+        elif isinstance(node, ast.AugAssign):
+            add("aug-assign", node, target=_src(node.target), op=_src(node).split(" ")[1] if " " in _src(node) else "")
+        elif isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Slice):
+            add("slice", node, src=_src(node))
+        elif isinstance(node, ast.Call):
+            f = node.func
+            if isinstance(f, ast.Attribute) and f.attr in _MUTATORS and isinstance(f.value, ast.Name):
+                add("mutation", node, name=f.value.id, method=f.attr)
+            elif isinstance(f, ast.Name) and f.id == "input":
+                add("input", node)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            mods = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or "."]
+            add("import", node, modules=mods)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            add("global" if isinstance(node, ast.Global) else "nonlocal", node, names=list(node.names))
+
+    try:
+        visit(tree, None, None)
+    except RecursionError:
+        pass
+    out.sort(key=lambda c: c["line"])
+    return out
+
+
 def run(
     code: str,
     stdin: list[str] | None = None,
@@ -647,6 +864,7 @@ def run(
         "stdout": "",
         "error": None,
         "truncated": False,
+        "concepts": concepts(code),
     }
     try:
         compiled = compile(code, USER_FILE, "exec")

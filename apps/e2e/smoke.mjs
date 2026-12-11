@@ -272,8 +272,8 @@ check((await page.textContent(".code-pane .cm-content"))?.includes("while True")
 
 // Code without classes gets a basic story made from the run, so Read aloud works for it too.
 for (const [what, code, want] of [
-  ["a list program", "nums = [3, 1, 2]\ntotal = 0\nfor n in nums:\n    total += n\nnums.append(total)\nprint(nums)\n", /New nums/],
-  ["a pytest program", 'import pytest\n\n@pytest.fixture\ndef username():\n    return "prashanth"\n\ndef test_username(username):\n    assert username == "prashanth"\n', /test_username/],
+  ["a list program", "nums = [3, 1, 2]\ntotal = 0\nfor n in nums:\n    total += n\nnums.append(total)\nprint(nums)\n", /for loop/],
+  ["a pytest program", 'import pytest\n\n@pytest.fixture\ndef username():\n    return "prashanth"\n\ndef test_username(username):\n    assert username == "prashanth"\n', /Fixture/],
 ]) {
   await page.goto(`${BASE}/#/python/play?code=${Buffer.from(code).toString("base64url")}`);
   await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
@@ -283,7 +283,7 @@ for (const [what, code, want] of [
   const badge = await page.textContent(".story-panel-head .badge");
   const bar = await page.$$eval(".scene-bar li", (els) => els.map((e) => e.textContent.trim()));
   const aloud = await count('.story-panel label.toggle:has-text("Read aloud")');
-  check(badge?.includes("Made from your run") && bar.length >= 3 && bar.some((t) => want.test(t)) && aloud === 1, `${what} gets a basic story with Read aloud: ${badge} / ${JSON.stringify(bar)} / Read aloud ${aloud}`);
+  check(badge?.includes("Made from your run") && bar.length >= 3 && bar.some((t) => want.test(t)) && aloud === 1, `${what} gets a story that explains its Python ideas, with Read aloud: ${badge} / ${JSON.stringify(bar)} / Read aloud ${aloud}`);
   if (what === "a pytest program") {
     await page.click('.scene-bar button:has-text("Result")');
     await page.waitForTimeout(500);

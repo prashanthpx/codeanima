@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { sceneStarts } from "../src/lessons/scenes.ts";
 import { codeMarks, cueLine, cueText, recordedTexts, sceneCues, voiceKey } from "../src/lessons/voice.ts";
 import { basicStory, MAX_MIDDLE } from "../src/trace/basicStory.ts";
+import { EXPLAINED } from "../src/trace/concepts.ts";
 import { makeTracer } from "./pyodide-trace.mjs";
 
 const trace = await makeTracer();
@@ -148,18 +149,26 @@ for (const ex of EXAMPLES) {
 // lesson program, and for a few programs of the kinds that learners write. It must not
 // fail, its scenes start in order, and the voice can say its text.
 {
+  // [code, the scene labels that the story must have]
   const extra = {
-    "list-loop": "nums = [3, 1, 2]\ntotal = 0\nfor n in nums:\n    total += n\nnums.append(total)\nprint(nums)\n",
-    "pytest": 'import pytest\n\n@pytest.fixture\ndef username():\n    return "prashanth"\n\ndef test_username(username):\n    assert username == "prashanth"\n',
-    "recursion": "def fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nprint(fact(4))\n",
-    "error": "data = {'a': 1}\nprint(data['a'])\nprint(data['b'])\n",
-    "caught": "def parse(s):\n    try:\n        return int(s)\n    except ValueError:\n        return 0\n\nprint(parse('x'))\n",
-    "endless": "n = 0\nwhile True:\n    n += 1\n",
+    "list-loop": ["nums = [3, 1, 2]\ntotal = 0\nfor n in nums:\n    total += n\nnums.append(total)\nprint(nums)\n", ["for loop", "+=", ".append()"]],
+    pytest: ['import pytest\n\n@pytest.fixture\ndef username():\n    return "prashanth"\n\ndef test_username(username):\n    assert username == "prashanth"\n', ["import", "Fixture", "Test", "assert"]],
+    "pytest-more": [
+      "import pytest\n\n@pytest.fixture\ndef db():\n    conn = {'open': True}\n    yield conn\n    conn['open'] = False\n\n@pytest.mark.parametrize('a, b', [(1, 2), (2, 3)])\ndef test_add(a, b):\n    assert a + 1 == b\n\ndef test_db(db):\n    assert db['open']\n\ndef test_zero():\n    with pytest.raises(ZeroDivisionError):\n        1 / 0\n",
+      ["Fixture", "Parametrize", "raises"],
+    ],
+    recursion: ["def fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nprint(fact(4))\n", ["Recursion", "if"]],
+    error: ["data = {'a': 1}\nprint(data['a'])\nprint(data['b'])\n", []],
+    caught: ["def parse(s):\n    try:\n        return int(s)\n    except ValueError:\n        return 0\n\nprint(parse('x'))\n", ["try"]],
+    endless: ["n = 0\nwhile True:\n    n += 1\n", ["while loop"]],
+    closure: ["def make():\n    count = 0\n    def step():\n        nonlocal count\n        count += 1\n        return count\n    return step\n\ntick = make()\ntick()\nprint(tick())\n", ["Closure", "nonlocal"]],
+    data: ["words = ['b', 'a', 'c']\nfirst, *rest = words\nlens = {w: len(w) for w in words}\nother = words\nother.sort()\nprint(f'{first} {words[1:]}', lens)\nfor k, v in lens.items():\n    if v > 1:\n        break\n", ["Unpacking", "Dict comp.", "Same object", ".sort()", "f-string"]],
+    functions: ["import functools\n\ndef add(item, bag=[]):\n    bag.append(item)\n    return bag\n\ndef total(*nums, **opts):\n    return sum(nums)\n\n@functools.cache\ndef sq(x):\n    return x * x\n\ndef count_up(n):\n    i = 0\n    while i < n:\n        yield i\n        i += 1\n\nadd(1)\nadd(2)\nprint(total(1, 2, scale=3), sq(4), list(count_up(2)), sorted([3, 1], key=lambda v: -v))\n", ["Default trap", "*args", "Decorator", "Generator", "lambda"]],
   };
   const programs = [
     ...LESSONS.map((l) => [l.id, l.code, l.stdin]),
     ...EXAMPLES.map((e) => [e.id, e.code, e.stdin]),
-    ...Object.entries(extra).map(([id, code]) => [id, code, ""]),
+    ...Object.entries(extra).map(([id, [code]]) => [id, code, ""]),
   ];
   let count = 0;
   for (const [id, code, stdin] of programs) {
@@ -186,6 +195,13 @@ for (const ex of EXAMPLES) {
         if (marks.length) fail(who, `scene ${i + 1}: the spoken text has ${marks.join(", ")}: ${cueText(cue).slice(0, 80)}`);
       }
     });
+    const want = extra[id]?.[1] ?? [];
+    const labels = scenes.map((sc) => sc.label);
+    // An idea on the same line as another idea is told in that scene: look in the text too.
+    const lost = want.filter((w) => !labels.includes(w) && !scenes.some((sc) => sc.body.includes(`**${w}**`) || sc.body.includes(`Also on this line, ${w}`)));
+    if (lost.length) fail(who, `no scene for ${lost.join(", ")}: ${JSON.stringify(labels)}`);
+    const unknown = (t.concepts ?? []).map((c) => c.id).filter((c) => !EXPLAINED().includes(c));
+    if (unknown.length) fail(who, `the tracer finds ideas that concepts.ts does not explain: ${[...new Set(unknown)].join(", ")}`);
     if (process.env.SHOW_STORY === id) {
       scenes.forEach((sc, i) => console.log(`\n[${starts[i] + 1}] ${sc.label} | ${sc.title}\n${sc.body}\n  SAY: ${sceneCues(sc).map(cueText).join(" / ")}`));
     }

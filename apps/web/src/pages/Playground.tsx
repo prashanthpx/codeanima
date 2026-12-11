@@ -11,6 +11,7 @@ import { href } from "../router";
 import { sceneStarts } from "../lessons/scenes";
 import { autoStory } from "../trace/autoStory";
 import { basicStory } from "../trace/basicStory";
+import { addConcepts } from "../trace/concepts";
 import { conceptBeats, hasUserClasses } from "../trace/concept";
 import { MAX_STEPS, useRunner } from "../trace/RunnerContext";
 import type { Ref, Trace } from "../trace/types";
@@ -133,7 +134,8 @@ export function Playground({ params }: { params: URLSearchParams }) {
     // story. A class that only holds data (a linked-list Node) has no OOP story to tell,
     // so that code, and all code without classes, gets the basic story.
     const oop = beats.some((b) => b.kind === "call" || b.kind === "refused" || (b.kind === "class" && (trace.steps[b.step].heap[b.ref!] as { baseRefs?: string[] }).baseRefs?.length));
-    const auto = (oop && autoStory(trace, beats)) || basicStory(trace);
+    const made = oop ? autoStory(trace, beats) : null;
+    const auto = (made && addConcepts(made, trace)) || basicStory(trace);
     return auto ? { written: false, ...auto, goals: undefined, glossary: undefined } : null;
   }, [trace, beats]);
   const showStory = !!tale && storyOn;

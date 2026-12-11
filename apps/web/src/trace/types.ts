@@ -72,6 +72,18 @@ export interface TraceError {
   line: number | null;
 }
 
+/**
+ * A Python idea in the source code, from the syntax tree (concepts() in the tracer):
+ * {id: "for-loop", line: 3, kind: "items", target: "n", iter: "nums", ...}.
+ * The other fields depend on the id (trace/concepts.ts reads them).
+ */
+export interface Concept {
+  id: string;
+  line: number;
+  name?: string;
+  [field: string]: unknown;
+}
+
 export interface Trace {
   version: number;
   python: string;
@@ -80,6 +92,8 @@ export interface Trace {
   stdout: string;
   error: TraceError | null;
   truncated: boolean;
+  /** The Python ideas in the code. Older traces (and the lesson data) have none. */
+  concepts?: Concept[];
 }
 
 /** Child references of an object, in display order. */

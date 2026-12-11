@@ -380,3 +380,109 @@ def test_import_pytest_is_restored_after_run():
     before = sys.modules.get("pytest")
     run("import pytest\n")
     assert sys.modules.get("pytest") is before
+
+
+# ---------------------------------------------------------------- concepts
+from codeanima_tracer.tracer import concepts  # noqa: E402
+
+
+def ids(code):
+    return [c["id"] for c in concepts(code)]
+
+
+def test_concepts_of_a_pytest_program():
+    cs = concepts(
+        "import pytest\n"
+        "\n"
+        "@pytest.fixture\n"
+        "def username():\n"
+        "    return 'prashanth'\n"
+        "\n"
+        "def test_username(username):\n"
+        "    assert username == 'prashanth'\n"
+    )
+    by = {c["id"]: c for c in cs}
+    assert by["import"]["modules"] == ["pytest"]
+    assert by["pytest-fixture"]["name"] == "username" and by["pytest-fixture"]["first"] == 3
+    assert by["pytest-fixture"]["line"] == 4 and by["pytest-fixture"]["yields"] is False
+    assert by["pytest-test"]["uses"] == ["username"]
+    assert by["assert"]["line"] == 8
+    assert "decorator" not in by  # a fixture is explained as a fixture, not as a decorator
+
+
+def test_concepts_of_data_and_flow():
+    code = (
+        "nums = [3, 1, 2]\n"
+        "total = 0\n"
+        "for n in nums:\n"
+        "    total += n\n"
+        "nums.append(total)\n"
+        "b = nums\n"
+        "squares = [x * x for x in range(3)]\n"
+        "a, c = 1, 2\n"
+        "print(f'{total}', nums[1:])\n"
+        "d = {}\n"
+        "d['k'] = 1\n"
+        "while total > 0:\n"
+        "    total -= 5\n"
+        "    if total < 2:\n"
+        "        break\n"
+    )
+    got = ids(code)
+    for cid in ["for-loop", "aug-assign", "mutation", "alias", "comprehension", "unpacking", "fstring", "slice", "item-assign", "while-loop", "if", "break"]:
+        assert cid in got, cid
+    loop = next(c for c in concepts(code) if c["id"] == "for-loop")
+    assert loop["kind"] == "items" and loop["iter"] == "nums" and loop["target"] == "n"
+
+
+def test_concepts_of_functions():
+    code = (
+        "import functools\n"
+        "def fact(n):\n"
+        "    return 1 if n <= 1 else n * fact(n - 1)\n"
+        "def add(item, bag=[]):\n"
+        "    bag.append(item)\n"
+        "def make():\n"
+        "    count = 0\n"
+        "    def step():\n"
+        "        nonlocal count\n"
+        "        count += 1\n"
+        "        return count\n"
+        "    return step\n"
+        "def gen(*args, **kw):\n"
+        "    yield from args\n"
+        "@functools.cache\n"
+        "def f(x=1):\n"
+        "    return lambda y: x + y\n"
+        "class Test:\n"
+        "    def test_one(self):\n"
+        "        with open('x') as fh:\n"
+        "            pass\n"
+        "class Box:\n"
+        "    def test_not(self):\n"
+        "        try:\n"
+        "            raise ValueError('no')\n"
+        "        except ValueError:\n"
+        "            pass\n"
+    )
+    cs = concepts(code)
+    by = {}
+    for c in cs:
+        by.setdefault(c["id"], []).append(c)
+    assert by["recursion"][0]["name"] == "fact"
+    assert by["mutable-default"][0]["param"] == "bag"
+    assert by["closure"][0] == {"id": "closure", "line": 8, "name": "step", "outer": "make", "uses": ["count"]}
+    assert by["generator"][0]["name"] == "gen" and by["star-args"][0]["kwargs"] == "kw"
+    assert by["decorator"][0]["decorators"] == ["functools.cache"] and by["default-arg"][0]["param"] == "x"
+    assert "lambda" in by and "nonlocal" in by and "with" in by and "try" in by and "raise" in by
+    assert [c["name"] for c in by["pytest-test"]] == ["test_one"]  # Box is not a test class
+
+
+def test_concepts_never_fail():
+    assert concepts("def broken(:\n") == []
+    assert concepts("") == []
+    deep = "x = " + "(" * 300 + "1" + ")" * 300 + "\n"
+    assert isinstance(concepts(deep), list)
+    trace = run("for i in range(2):\n    pass\n")
+    assert [c["id"] for c in trace["concepts"]] == ["for-loop"]
+    assert trace["concepts"][0]["kind"] == "range"

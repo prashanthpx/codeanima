@@ -64,10 +64,20 @@ grayed out on the landing page and in the course tree).
   step. Every example opens a **Story** panel on the right with its written story (with classes
   or not; the OOP tour has 10 scenes). The learner's own code with classes gets a story made
   from the run (`trace/autoStory.ts`). All other code gets a basic story made from the run
-  (`trace/basicStory.ts`): a scene when a name gets a new list, dict, set or tuple (the first
-  3), the first call of each function and what it returns, the first output, the first
-  exception, and a result scene (done, the error, or the step limit, with the pytest result).
-  At most 8 scenes stay between the setup and the result. Each scene has a spoken text
+  (`trace/basicStory.ts`). **Both stories explain the Python ideas of the code**: the tracer
+  finds them in the syntax tree (`concepts()` in `tracer.py`, field `concepts` of the trace),
+  and `trace/concepts.ts` explains each one at the step where it first runs, with the names
+  and values of the program: pytest (fixture, yield fixture, test, `assert`, `parametrize`,
+  `pytest.raises`), functions (decorator, default and mutable default, `*args`, `lambda`,
+  closure, recursion, generator, `global`, `nonlocal`), data (aliasing, `append` and other
+  in-place changes, item assignment, `+=`, unpacking, slice, comprehension, f-string,
+  `input`, `import`) and flow (`for` with the count of passes, `while`, `break`,
+  `continue`, `if` with the branch taken, `try`, `raise`, `with`). Two ideas on one line share
+  one scene. Between the ideas, the basic story also stops when a name gets a new list, dict,
+  set or tuple (the first 3), at the first call of each function and what it returns, at the
+  first output and the first exception, and it ends with a result scene (done, the error, or
+  the step limit, with the pytest result). At most 12 scenes stay between the setup and the
+  result; the OOP story gets at most 6 idea scenes. Each scene has a spoken text
   without code marks, so **Read aloud** works for all code (with the browser voice). `make
   lessons` checks the basic story of every example, every lesson and 6 more programs. The
   **Story** switch in the top bar closes it (key `codeanima-story`).

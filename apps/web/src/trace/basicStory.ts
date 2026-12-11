@@ -1,6 +1,7 @@
 // A basic story for any program, made from the trace: the story of code that has no
-// written story and no OOP story (trace/autoStory.ts). It stops at the moments that matter
-// in most programs:
+// written story and no OOP story (trace/autoStory.ts). First, it explains each Python idea
+// of the code at the step where it runs (trace/concepts.ts: a fixture, a loop, a
+// comprehension, a closure, …). Between those, it stops at the moments of most programs:
 //   - a name gets a new list, dict, set or tuple;
 //   - the first call of each function, and what that call returns;
 //   - the first output;
@@ -9,9 +10,10 @@
 // The text says what to watch for. It does not repeat the caption of the stage, which
 // tells what Python does at each step. The panel text is read aloud (sceneCues).
 // Imports use .ts so that the lesson check script can load this file in Node.
-import type { Scene, SceneTag } from "../lessons/types.ts";
-import { spokenFromCode } from "../lessons/voice.ts";
-import type { HeapObject, Ref, Step, Trace } from "./types.ts";
+import type { Scene } from "../lessons/types.ts";
+import { conceptMoments } from "./concepts.ts";
+import { fname, isData, KIND_NAME, labelFor, plural, scene, short, valueText, type Moment } from "./storyText.ts";
+import type { HeapObject, Ref, Trace } from "./types.ts";
 
 export interface BasicStory {
   scenes: Scene[];
@@ -21,81 +23,9 @@ export interface BasicStory {
 }
 
 /** At most this many scenes between the setup and the result. */
-export const MAX_MIDDLE = 8;
+export const MAX_MIDDLE = 12;
 /** At most this many "new data" scenes: the first ones tell the most. */
 const MAX_DATA = 3;
-
-type Kind = "data" | "call" | "return" | "output" | "raise";
-interface Moment {
-  kind: Kind;
-  step: number;
-  prio: number;
-  scene: Scene;
-}
-
-const short = (s: string, n = 14) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
-/** "outer.<locals>.inner" -> "inner". */
-const fname = (qualname: string) => qualname.split(".").pop() ?? qualname;
-const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-const KIND_NAME: Record<string, string> = { list: "list", tuple: "tuple", dict: "dict", set: "set", frozenset: "frozenset" };
-
-/** A value as short text for the panel: 3, 'abc', a list of 3 items, … */
-export function valueText(step: Step, ref: Ref | undefined): string {
-  const o: HeapObject | undefined = ref ? step.heap[ref] : undefined;
-  if (!o) return "a value";
-  switch (o.kind) {
-    case "primitive":
-      return `\`${short(o.repr, 24)}\``;
-    case "sequence":
-    case "set": {
-      const n = o.items.length + o.more;
-      return n === 0 ? `an empty ${KIND_NAME[o.type] ?? o.type}` : `a ${KIND_NAME[o.type] ?? o.type} of ${plural(n, "item")}`;
-    }
-    case "dict": {
-      const n = o.entries.length + o.more;
-      return n === 0 ? "an empty dict" : `a dict with ${plural(n, "key")}`;
-    }
-    case "function":
-      return `the function \`${fname(o.name)}\``;
-    case "instance":
-      return `a \`${o.type}\` object`;
-    case "class":
-      return `the class \`${o.name}\``;
-    default:
-      return `a \`${o.type}\` value`;
-  }
-}
-
-const isData = (o: HeapObject | undefined) => !!o && (o.kind === "sequence" || o.kind === "set" || o.kind === "dict");
-
-/**
- * Panel text as the voice says it: no code marks. Names lose their underscores
- * (add_item -> add item), and brackets and code signs become pauses.
- */
-export function speakable(text: string): string {
-  return spokenFromCode(text)
-    .replace(/_+/g, " ")
-    .replace(/[()[\]{}=<>#|\\]/g, " ")
-    .replace(/([A-Za-z])\.([A-Za-z])/g, "$1 dot $2")
-    .replace(/\s+([,.:;!?])/g, "$1")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/** "Call fact" when it fits the scene bar, else the name alone. */
-const labelFor = (text: string, name: string) => (text.length <= 14 ? text : short(name));
-
-function scene(tag: SceneTag, label: string, title: string, body: string, python?: string, say?: string): Scene {
-  return {
-    after: 0,
-    tag,
-    label: short(label),
-    title,
-    body,
-    ...(python ? { python } : {}),
-    say: [speakable(say ?? body)],
-  };
-}
 
 /** The moments of the run, in the order of the steps. */
 function moments(trace: Trace): Moment[] {
@@ -117,7 +47,8 @@ function moments(trace: Trace): Moment[] {
     // The first call of each function (not a class body, not a resumed generator).
     if (s.event === "call" && top.name !== "<module>" && !top.classBody) {
       const name = fname(top.name);
-      if (!called.has(name)) {
+      // A lambda or a generator expression has no name: its idea scene tells it (concepts.ts).
+      if (!called.has(name) && !name.startsWith("<")) {
         called.add(name);
         firstFrame.set(top.id, name);
         const args = Object.entries(top.locals);
@@ -262,7 +193,7 @@ function setupScene(trace: Trace): Scene {
     `A program of ${plural(lines, "line")}`,
     `${funcs.length ? `This program defines ${plural(funcs.length, "function")}: ${list}.` : "This program has no functions."} Python runs it one line at a time, from line 1.
 
-The story stops at each moment that matters: a new list or dict, a call, a return, an output, an error. The text under the stage tells what Python does at each step.`,
+The story explains each Python idea of the code at the moment it runs, and it stops at each call, return, output and error that matters. The text under the stage tells what Python does at each step.`,
   );
 }
 
@@ -297,6 +228,12 @@ ${again}`;
   return { ...scene("result", "Result", trace.error ? "The program stops" : "What this run did", body), after: "end" };
 }
 
+/** The scene, with the idea of another scene on the same line added at the end. */
+function alsoTells(main: Scene, other: Scene): Scene {
+  const body = `${main.body}\n\n**Also on this line, ${other.title.replace(/^./, (ch) => ch.toLowerCase())}:** ${other.body}`;
+  return { ...main, body, say: [...(main.say ?? []), ...(other.say ?? [])] };
+}
+
 export function basicStory(trace: Trace): BasicStory | null {
   const steps = trace.steps;
   if (steps.length < 3) return null;
@@ -305,10 +242,14 @@ export function basicStory(trace: Trace): BasicStory | null {
   // One moment for each step: the most telling one. Then the most telling moments, in
   // the order of the run.
   const byStep = new Map<number, Moment>();
-  for (const m of moments(trace)) {
+  for (const m of [...conceptMoments(trace), ...moments(trace)]) {
     if (m.step <= 0 || m.step >= last) continue;
     const had = byStep.get(m.step);
-    if (!had || m.prio > had.prio) byStep.set(m.step, m);
+    if (had && had.kind.startsWith("concept:") && m.kind.startsWith("concept:")) {
+      // Two ideas on one line: one scene tells both.
+      const [a, b] = m.prio > had.prio ? [m, had] : [had, m];
+      byStep.set(m.step, { ...a, scene: alsoTells(a.scene, b.scene) });
+    } else if (!had || m.prio > had.prio) byStep.set(m.step, m);
   }
   let keep = [...byStep.values()].sort((a, b) => a.step - b.step);
   if (keep.length > MAX_MIDDLE) {
