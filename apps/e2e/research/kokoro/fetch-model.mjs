@@ -8,7 +8,6 @@ const FILES = [
   "tokenizer.json",
   "tokenizer_config.json",
   "onnx/model_quantized.onnx", // q8
-  "onnx/model_q4.onnx",
   "onnx/model.onnx", // fp32
   "voices/af_heart.bin",
 ];

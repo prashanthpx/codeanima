@@ -6,6 +6,7 @@
 #   make lessons run every lesson in Pyodide and check its answers
 #   make voice   record the spoken stories (Kokoro voice, in a container) into public/voice/
 #   make e2e     browser smoke test (headless Chromium in a container)
+#   make voice-speed  Kokoro voice speed test for your own browser at http://localhost:8381
 #   make stop    stop all codeanima containers
 
 export HOST_UID := $(shell id -u)
@@ -17,7 +18,7 @@ COMPOSE := docker compose
 PY      := $(COMPOSE) run --rm py
 NODE    := $(COMPOSE) run --rm node
 
-.PHONY: help setup images install test dev dev-bg stop e2e typecheck build smoke lessons captions voice check trace prod prod-down shell-py shell-node clean
+.PHONY: help setup images install test dev dev-bg stop e2e typecheck build smoke lessons captions voice voice-speed check trace prod prod-down shell-py shell-node clean
 
 help:
 	@grep -E '^#   make' Makefile | sed 's/^#   //'
@@ -72,6 +73,13 @@ captions:
 voice:
 	$(NODE) npm run -s voice-lines
 	$(COMPOSE) --profile tts run --rm tts
+
+# Speed test of the Kokoro voice in your own browser (research for voice on your own code).
+# It downloads the model once (about 420 MB), then serves http://localhost:8381.
+# From a laptop, tunnel the port first: ssh -L 8381:localhost:8381 <this host>
+voice-speed:
+	$(COMPOSE) --profile e2e run --rm -p 8381:8381 -w /repo/apps/e2e/research/kokoro e2e \
+		sh -c "npm install --no-audit --no-fund >/dev/null && node fetch-model.mjs && node serve.mjs"
 
 check: test typecheck build smoke lessons
 

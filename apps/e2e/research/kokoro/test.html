@@ -1,20 +1,109 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kokoro speed test</title>
-<pre id="log">loading…</pre>
+<style>
+  :root { color-scheme: dark; --bg:#1c1915; --fg:#ece2d0; --dim:#a89c88; --ok:#9fd08a; --bad:#e8907a; --line:#3a342c; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 900px; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  p { color: var(--dim); margin: 4px 0 12px; }
+  button { background: #2d2822; color: var(--fg); border: 1px solid #8f8473; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; margin: 0 6px 6px 0; }
+  button:disabled { opacity: .5; cursor: default; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: middle; }
+  th { color: var(--dim); font-weight: 500; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  #status { white-space: pre-wrap; color: var(--dim); }
+  textarea { width: 100%; box-sizing: border-box; background: #29251f; color: var(--fg); border: 1px solid #8f8473; border-radius: 6px; padding: 8px; font: inherit; }
+  audio { height: 28px; vertical-align: middle; max-width: 100%; }
+  section { margin-bottom: 20px; overflow-x: auto; }
+</style>
+<h1>Kokoro voice: speed test in this browser</h1>
+<p>Each button loads the model in a fresh page and makes 4 sentences with the voice af_heart.
+  "× real time" below 1.0 means that the voice is made faster than it plays.</p>
+
+<section>
+  <div id="env"></div>
+  <div>
+    <button data-run="q8:wasm">q8 · WebAssembly (92 MB)</button>
+    <button data-run="fp32:wasm">fp32 · WebAssembly (326 MB)</button>
+    <button data-run="fp32:webgpu">fp32 · WebGPU (326 MB)</button>
+    <button id="clear">Clear results</button>
+    <button id="copy">Copy results</button>
+  </div>
+  <div id="status"></div>
+</section>
+
+<section>
+  <h2>This run</h2>
+  <table id="runs"><tr><th>Words</th><th>Make</th><th>Voice length</th><th>× real time</th><th>Listen</th></tr></table>
+  <textarea id="text" rows="2">Type a sentence here, then press Speak.</textarea>
+  <div><button id="speak" disabled>Speak</button> <span id="said"></span></div>
+</section>
+
+<section>
+  <h2>All runs in this browser</h2>
+  <table id="all"><tr><th>Model</th><th>Device</th><th>Threads</th><th>Load</th><th>First sentence</th><th>× real time</th></tr></table>
+</section>
+
 <script type="module">
-// Speed test: the Kokoro voice in the browser. ?dtype=q8|fp32|q4
+// ?dtype=q8|fp32 &device=wasm|webgpu runs the test at once (run.mjs uses this too).
 // The model URL is fixed to Hugging Face. Send those requests to the files in models/.
 const realFetch = self.fetch.bind(self);
-self.fetch = (url, opts) => realFetch(String(url instanceof Request ? url.url : url).replace(/^https:\/\/huggingface\.co\/(.+?)\/resolve\/main\//, "/models/$1/"), opts);
-const { KokoroTTS, env } = await import("/node_modules/kokoro-js/dist/kokoro.web.js");
+self.fetch = (url, opts) =>
+  realFetch(String(url instanceof Request ? url.url : url).replace(/^https:\/\/huggingface\.co\/(.+?)\/resolve\/main\//, "/models/$1/"), opts);
+
+const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search);
-const dtype = q.get("dtype") ?? "q8";
+const dtype = q.get("dtype");
 const device = q.get("device") ?? "wasm";
-const log = (s) => (document.getElementById("log").textContent += "\n" + s);
-// Self-hosted WebAssembly. ONNX Runtime uses threads only when the page is
-// cross-origin isolated (port 8702).
-env.wasmPaths = "/node_modules/@huggingface/transformers/dist/";
+const status = (s) => ($("#status").textContent = s);
+const STORE = "kokoro-speed-results";
+const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || "[]"); } catch { return []; } };
+const save = (rows) => { try { localStorage.setItem(STORE, JSON.stringify(rows)); } catch {} };
+
+// ONNX Runtime uses threads only when the page is cross-origin isolated, and the browser
+// allows that (and WebGPU) only in a secure context: https, or http://localhost.
+const threads = self.crossOriginIsolated ? Math.min(4, Math.ceil(navigator.hardwareConcurrency / 2)) : 1;
+let gpu = "none";
+if (navigator.gpu) {
+  try {
+    const a = await navigator.gpu.requestAdapter();
+    gpu = a ? (a.info?.description || a.info?.vendor || "yes") : "no adapter";
+  } catch { gpu = "error"; }
+}
+const env = { secure: self.isSecureContext, isolated: self.crossOriginIsolated, cores: navigator.hardwareConcurrency, threads, gpu };
+$("#env").innerHTML =
+  `<p>Secure context: <b class="${env.secure ? "ok" : "bad"}">${env.secure}</b> · ` +
+  `cross-origin isolated: <b class="${env.isolated ? "ok" : "bad"}">${env.isolated}</b> · ` +
+  `cores: <b>${env.cores}</b> · WebAssembly threads: <b>${threads}</b> · WebGPU: <b>${gpu}</b></p>` +
+  (env.secure ? "" : `<p class="bad">Open this page as http://localhost:8381 (SSH tunnel). With another host name, the browser gives no threads and no WebGPU.</p>`);
+
+function renderAll() {
+  const t = $("#all");
+  t.querySelectorAll("tr.r").forEach((r) => r.remove());
+  for (const r of load()) {
+    const tr = t.insertRow();
+    tr.className = "r";
+    const rtf = r.error ? `<span class="bad">${r.error.slice(0, 80)}</span>` : `<b class="${r.rtf < 1 ? "ok" : "bad"}">${r.rtf}</b>`;
+    tr.innerHTML = `<td>${r.dtype}</td><td>${r.device}</td><td>${r.threads}</td><td>${r.loadS ?? "–"} s</td><td>${r.firstS ?? "–"} s</td><td>${rtf}</td>`;
+  }
+}
+renderAll();
+
+document.querySelectorAll("[data-run]").forEach((b) =>
+  b.addEventListener("click", () => {
+    const [d, dev] = b.dataset.run.split(":");
+    location.search = `?dtype=${d}&device=${dev}`;
+  }),
+);
+$("#clear").onclick = () => { save([]); renderAll(); };
+$("#copy").onclick = () => {
+  const text = JSON.stringify({ env, ua: navigator.userAgent, runs: load() }, null, 1);
+  navigator.clipboard?.writeText(text).then(() => status("Results copied."), () => status(text));
+};
 
 const TEXTS = [
   "Now line two: b equals a. Does Python build a second list? Let's watch.",
@@ -22,31 +111,63 @@ const TEXTS = [
   "Here's a tiny program with a big lesson inside. Three names, and a question: how many lists?",
   "No new list. Just a second arrow, from b, to the very same list. Now line three appends a three, through b, and every name that points at this list will see the change.",
 ];
-const out = { dtype, device, isolated: self.crossOriginIsolated, cores: navigator.hardwareConcurrency, webgpu: !!navigator.gpu };
-try {
-  let t = performance.now();
-  const tts = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype, device });
-  out.loadMs = Math.round(performance.now() - t);
-  t = performance.now();
-  await tts.generate("Hello.", { voice: "af_heart", speed: 0.94 });
-  out.warmMs = Math.round(performance.now() - t);
-  out.runs = [];
-  for (const text of TEXTS) {
+const VOICE = { voice: "af_heart", speed: 0.94 };
+
+if (dtype) {
+  document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  const out = { dtype, device, ...env };
+  let tts;
+  try {
+    status(`Loading ${dtype} on ${device}… (the first time, this downloads the model)`);
+    const { KokoroTTS, env: kenv } = await import("/node_modules/kokoro-js/dist/kokoro.web.js");
+    kenv.wasmPaths = "/node_modules/@huggingface/transformers/dist/"; // self-hosted, no CDN
+    let t = performance.now();
+    tts = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype, device });
+    out.loadMs = Math.round(performance.now() - t);
+    status("Warm-up…");
     t = performance.now();
-    const a = await tts.generate(text, { voice: "af_heart", speed: 0.94 });
-    const genMs = performance.now() - t;
-    const audioS = a.audio.length / a.sampling_rate;
-    out.runs.push({ words: text.split(/\s+/).length, genS: +(genMs / 1000).toFixed(2), audioS: +audioS.toFixed(2), rtf: +(genMs / 1000 / audioS).toFixed(2) });
-    if (text === TEXTS[0]) {
-      const buf = new Uint8Array(await a.toBlob().arrayBuffer());
-      let bin = "";
-      for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-      out.wav = btoa(bin);
+    await tts.generate("Hello.", VOICE);
+    out.warmMs = Math.round(performance.now() - t);
+    out.runs = [];
+    for (const [i, text] of TEXTS.entries()) {
+      status(`Sentence ${i + 1} of ${TEXTS.length}…`);
+      t = performance.now();
+      const a = await tts.generate(text, VOICE);
+      const genS = (performance.now() - t) / 1000;
+      const audioS = a.audio.length / a.sampling_rate;
+      const run = { words: text.split(/\s+/).length, genS: +genS.toFixed(2), audioS: +audioS.toFixed(2), rtf: +(genS / audioS).toFixed(2) };
+      out.runs.push(run);
+      const blob = a.toBlob();
+      const tr = $("#runs").insertRow();
+      tr.innerHTML = `<td>${run.words}</td><td>${run.genS} s</td><td>${run.audioS} s</td><td class="${run.rtf < 1 ? "ok" : "bad"}">${run.rtf}</td><td><audio controls src="${URL.createObjectURL(blob)}"></audio></td>`;
+      if (i === 0) {
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        let bin = "";
+        for (let k = 0; k < buf.length; k += 0x8000) bin += String.fromCharCode(...buf.subarray(k, k + 0x8000));
+        out.wav = btoa(bin);
+      }
     }
+    const sum = (k) => out.runs.reduce((s, r) => s + r[k], 0);
+    out.rtf = +(sum("genS") / sum("audioS")).toFixed(2);
+    status(`Done. ${dtype} on ${device}: ${out.rtf} × real time.`);
+  } catch (e) {
+    out.error = String((e && e.message) || e);
+    status("Error: " + out.error);
   }
-} catch (e) {
-  out.error = String(e && e.stack || e);
+  save([...load(), { dtype, device, threads: device === "webgpu" ? "–" : threads, loadS: out.loadMs && +(out.loadMs / 1000).toFixed(1), firstS: out.runs?.[0]?.genS, rtf: out.rtf, error: out.error }]);
+  renderAll();
+  window.result = out;
+  document.querySelectorAll("button").forEach((b) => (b.disabled = false));
+  $("#speak").disabled = !tts;
+  $("#speak").onclick = async () => {
+    $("#speak").disabled = true;
+    const t = performance.now();
+    const a = await tts.generate($("#text").value, VOICE);
+    const genS = (performance.now() - t) / 1000;
+    const audioS = a.audio.length / a.sampling_rate;
+    $("#said").innerHTML = `${genS.toFixed(2)} s for ${audioS.toFixed(2)} s of voice <audio controls autoplay src="${URL.createObjectURL(a.toBlob())}"></audio>`;
+    $("#speak").disabled = false;
+  };
 }
-window.result = out;
-log(JSON.stringify({ ...out, wav: out.wav ? "(wav)" : undefined }, null, 1));
 </script>
+</html>
