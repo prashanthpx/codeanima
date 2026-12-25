@@ -126,7 +126,19 @@ for (const lesson of LESSONS) {
     if (sm) fail(who, `code: ${sm} stdout=${JSON.stringify(st.stdout)} error=${st.error?.type ?? null}`);
     checkUniform(who, sample);
     const sc = sample.scenes;
-    if (sc.length < 3 || sc.length > 8) fail(who, `has ${sc.length} scenes (use 3 to 8)`);
+    // A sample is shorter than the lesson story: 4 or 5 scenes, one "guess first" question.
+    if (sc.length < 4 || sc.length > 5) fail(who, `has ${sc.length} scenes (use 4 or 5)`);
+    const asks = sc.filter((x) => x.ask).length;
+    if (asks !== 1) fail(who, `has ${asks} "guess first" questions (use 1)`);
+    // A pitfall has a "Fix the bug" task: its code misses the goal, the solution meets it.
+    if (sample.kind === "pitfall" && !sample.fix) fail(who, "a pitfall needs a fix task (fix)");
+    if (sample.fix) {
+      if (!sample.fix.task || !sample.fix.goalText) fail(who, "fix: task and goalText are required");
+      const fs = trace(sample.fix.solution, sample.stdin);
+      const fm = missOutcome(sample.fix.goal, fs);
+      if (fm) fail(who, `fix solution: ${fm} stdout=${JSON.stringify(fs.stdout)} error=${fs.error?.type ?? null}`);
+      if (!missOutcome(sample.fix.goal, st)) fail(who, "the pitfall code already meets the fix goal");
+    }
     if (sc[0] && sc[0].after !== 0) fail(who, "the first scene must start at the first step (after: 0)");
     const starts = sceneStarts(sc, st);
     starts.forEach((at, i) => {

@@ -615,6 +615,17 @@ The same bug comes from \`x = x.append(4)\`, \`x = x.reverse()\` and \`x = x.ext
           "The error shows up later, on the line that uses `x`",
           "`append`, `extend`, `reverse` and `sort` all return `None`",
         ],
+        fix: {
+          task: "Change line 2 so that `scores` is the sorted list. Then line 3 prints the list, and line 4 prints the lowest score.",
+          goal: { stdout: "[70, 82, 95]\n70\n", error: null },
+          goalText: "Prints `[70, 82, 95]`, then `70`",
+          hint: "`.sort()` returns `None`. Call it on its own line, or use `sorted()` and store its result.",
+          solution: `scores = [70, 95, 82]
+scores.sort()
+print(scores)
+print(scores[0])
+`,
+        },
       },
       {
         kind: "deeper",
@@ -661,9 +672,8 @@ for place, (name, score) in enumerate(table, start=1):
             after: 7,
             tag: "concept",
             label: "Key calls",
-            sayAsk: "How many times will Python call rank? One: one time. Two: four times, one for each player. Or three: each time it compares two players?",
-            sayAnswer: "Four times, one for each player. Sorted calls the key function once for each item, keeps the keys, and then compares only the keys.",
             say: [
+              "Sorted calls rank one time for each player: four calls. It keeps the four keys, and then it compares only the keys.",
               [4, "The first call gets cy, with 82. Line four unpacks the tuple into name and score."],
               [5, "Line five gives back the key: minus 82, then cy. The minus turns a high score into a small number, so high scores come first."],
               [4, "Next, ben, with 95."],
@@ -674,13 +684,7 @@ for place, (name, score) in enumerate(table, start=1):
               [5, "Minus 70, dee."],
             ],
             title: "`sorted` calls `rank` for each player",
-            ask: {
-              question: "How many times will Python call `rank`?",
-              options: ["1 time", "4 times, one for each player", "Each time it compares two players"],
-              answer: 1,
-              explain: "`sorted()` calls the key function one time for each item. Then it compares only the keys.",
-            },
-            body: `Watch the stack: \`rank\` gets one player, and returns a tuple \`(-score, name)\`.
+            body: `\`sorted()\` calls \`rank\` **one time for each player**, then compares only the keys. Watch the stack: \`rank\` gets one player, and returns a tuple \`(-score, name)\`.
 
 Python sorts from small to large. \`-95\` is smaller than \`-82\`, so the highest score comes first.`,
             python: "`key=rank` passes the function itself, with no `()`. `sorted()` calls it for each item.",

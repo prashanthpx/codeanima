@@ -105,15 +105,7 @@ export interface Lesson {
   /** Beat 3: an extra note when a line has just run (key = line number). */
   notes?: Record<number, string>;
   /** Beat 4. */
-  tweak: {
-    task: string;
-    goal: Outcome;
-    /** Text that tells the learner what the goal is, for example "Prints [1, 2]". */
-    goalText: string;
-    hint?: string;
-    /** A program that meets the goal. The check script runs it. */
-    solution: string;
-  };
+  tweak: Fix;
   /** Beat 5. */
   check: Choice[];
   /**
@@ -141,6 +133,19 @@ export interface Sample {
   glossary: Glossary;
   scenes: Scene[];
   takeaways: string[];
+  /** A pitfall program: the learner edits the code until it works ("Fix the bug"). */
+  fix?: Fix;
+}
+
+/** A task on the code of a program: the tweak of a lesson, or the fix of a pitfall. */
+export interface Fix {
+  task: string;
+  goal: Outcome;
+  /** Text that tells the learner what the goal is, for example "Prints [1, 2]". */
+  goalText: string;
+  hint?: string;
+  /** A program that meets the goal. The check script runs it. */
+  solution: string;
 }
 
 /** The written stories of a lesson: its own, then one for each sample program. */

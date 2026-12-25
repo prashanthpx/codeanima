@@ -468,6 +468,7 @@ kbd { font: 12px var(--mono); border: 1px solid var(--border); border-bottom-wid
 .program-intro { padding: 6px 10px; border-radius: 6px; width: 100%; font-family: var(--sans); font-size: 14px; }
 .program-intro.is-pitfall { background: var(--error-soft); box-shadow: inset 3px 0 0 var(--error); }
 .program-intro.is-deeper { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.fix-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .hint { width: 100%; }
 .hint summary { cursor: pointer; color: var(--accent); }
 .hint p { margin-top: 6px; }
