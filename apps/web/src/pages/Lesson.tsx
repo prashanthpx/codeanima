@@ -266,7 +266,8 @@ function LessonView({
         <section className={`lesson-panel${storyOn && trace ? " has-scenes" : ""}`} aria-label="Lesson" data-col="panel">
           <ol className="beats" aria-label="Lesson steps">
             {BEATS.map((name, i) => {
-              const locked = i > reached || (i >= WATCH && picked === null);
+              // The end of the lesson program opens Tweak: the other programs are optional.
+              const locked = (i > reached && !(i === TWEAK && sawEnd)) || (i >= WATCH && picked === null);
               return (
                 <li key={name}>
                   <button

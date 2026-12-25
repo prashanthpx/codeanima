@@ -458,8 +458,11 @@ kbd { font: 12px var(--mono); border: 1px solid var(--border); border-bottom-wid
 .verdict.is-right { background: var(--ran); box-shadow: inset 3px 0 0 var(--t-number); }
 .verdict.is-wrong { background: var(--error-soft); box-shadow: inset 3px 0 0 var(--error); }
 /* The programs of a lesson: the right way, the pitfall, going deeper. */
-.programs { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; }
-.program-tab { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 14px; font-size: 12.5px; }
+.programs { display: flex; gap: 4px; width: 100%; }
+.program-tab {
+  flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 3px 6px; border-radius: 14px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .program-tab.on { font-weight: 600; border-color: var(--accent); background: var(--accent-soft); }
 .program-mark { font-weight: 700; }
 .program-tab.is-right .program-mark { color: var(--t-number); }

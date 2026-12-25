@@ -152,6 +152,239 @@ print(x, y)
           "Assignment moves the tag. Objects like 5 never change. Python removes an object later, when no name points to it.",
       },
     ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "`is` is not `==`",
+        intro: "`a is b` reads like \"a equals b\", but it asks a different question: **the same object?** Watch the stage: two lists, with equal values.",
+        code: `a = [1, 2]
+b = [1, 2]
+print(a == b)
+if a is b:
+    print("same")
+else:
+    print("different")
+`,
+        expect: { stdout: "True\ndifferent\n", error: null },
+        goals: [
+          "See two objects with equal values",
+          "Know what `is` asks, and what `==` asks",
+          "Use `==` to compare values",
+        ],
+        glossary: [
+          ["Equal values", "`a == b`"],
+          ["The same object", "`a is b`: two tags on one object"],
+          ["Two objects", "each `[1, 2]` makes a new list"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Two lists that hold the same numbers, one and two. The program wants to know: are they the same?",
+              [1, "Line one makes a list, and pins the tag a on it."],
+            ],
+            title: "Are they the same?",
+            body: `\`a\` and \`b\` hold the same numbers. Line 4 tests them with \`is\`.
+
+We expect \`same\`. Count the lists on the stage.`,
+          },
+          {
+            after: 1,
+            tag: "concept",
+            label: "Two lists",
+            say: [
+              [2, "On the stage, a points to a list: one, two. Line two writes the same numbers again, for b."],
+            ],
+            title: "Each `[1, 2]` makes a list",
+            body: `Every time Python runs \`[1, 2]\`, it makes a **new** list object.
+
+Line 2 does not reuse the list of line 1.`,
+          },
+          {
+            after: 2,
+            tag: "flow",
+            label: "Equal values",
+            say: [
+              "Look at the stage now. Two separate lists, each with its own tag. Same numbers inside, but two objects.",
+              [3, "Line three compares them with double equals: do they hold equal values?"],
+            ],
+            title: "Two objects, equal values",
+            body: `\`a\` and \`b\` point to **two** list objects. Their values are equal, so \`a == b\` is \`True\`.`,
+            python: "`==` compares values. For lists, it compares the items one by one.",
+          },
+          {
+            after: 3,
+            tag: "surprise",
+            label: "a is b",
+            sayAsk: "The output says True: the values are equal. Now line four asks: a is b. What does the program print? One: same. Two: different. Or three: an error?",
+            sayAnswer: "Different. The word is asks: do a and b point to the very same object? There are two lists on the stage, so the answer is no.",
+            say: [
+              [4, "Line four tests with the word is."],
+              [7, "And the highlight goes to the else, line seven. Different."],
+            ],
+            title: "`is` asks: one object?",
+            ask: {
+              question: "`a == b` is `True`. What does `if a is b:` print?",
+              options: ["`same`", "`different`", "An error"],
+              answer: 1,
+              explain: "`is` is `True` only when both names point to one object. Here there are two lists.",
+            },
+            body: `\`a is b\` does not compare the values. It asks: do \`a\` and \`b\` point to the **same object**?
+
+Two lists, two arrows to different places: \`False\`.`,
+            key: "`==` asks: equal values? `is` asks: the same object?",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "True, then different. Equal values, but not the same object.",
+              "To compare values, use double equals. Keep the word is for one job: checking for None, as in x is None.",
+            ],
+            title: "True, then different",
+            body: `The values are equal, but \`is\` asked about the objects.
+
+- Compare values with \`==\`: \`if a == b:\`.
+- Use \`is\` for one object only, mostly \`x is None\`.`,
+          },
+        ],
+        takeaways: [
+          "`==` compares values; `is` checks for the same object",
+          "Two lists with equal items are still two objects",
+          "Use `is` mostly for `x is None`",
+        ],
+        fix: {
+          task: "Change the test on line 4 so that it compares the values. The program then prints `same`.",
+          goal: { stdout: "True\nsame\n", error: null },
+          goalText: "Prints `True`, then `same`",
+          hint: "Which test did line 3 use to compare the values?",
+          solution: `a = [1, 2]
+b = [1, 2]
+print(a == b)
+if a == b:
+    print("same")
+else:
+    print("different")
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Tags in a function call",
+        intro: "A function parameter is one more tag on the same object. Watch `add_bonus` move **its own** tag, and leave `score` where it was.",
+        code: `def add_bonus(points):
+    points = points + 10
+    return points
+
+score = 50
+same = score
+new_score = add_bonus(score)
+print(score, same, new_score)
+print(same is score)
+`,
+        expect: { stdout: "50 50 60\nTrue\n", error: null },
+        goals: [
+          "See a parameter as a tag on the caller's object",
+          "Watch an assignment in a function move only the local tag",
+          "Use `is` to ask: same object?",
+        ],
+        glossary: [
+          ["Parameter", "`points`: a tag in the frame of the call"],
+          ["Local tag", "a name that lives only in one frame"],
+          ["Same object?", "`a is b`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A small scoring program. A function adds a bonus, and we watch which tags move.",
+              [1, "Line one defines add bonus. It moves its own tag, points, then gives it back."],
+              [5, "Line five pins score on fifty."],
+              [6, "And line six pins a second tag, same, on that very same fifty."],
+            ],
+            title: "A score and a bonus",
+            body: `\`add_bonus\` takes \`points\`, moves it 10 higher, and returns it. \`score\` and \`same\` are two tags on one 50.
+
+Does the call change \`score\`?`,
+          },
+          {
+            after: 6,
+            tag: "concept",
+            label: "The call",
+            sayAsk: "Inside add bonus, line two moves the tag points onto a new number. What happens to score, out in the global frame? One: score becomes sixty too. Two: nothing, only the points tag moves. Or three: an error?",
+            sayAnswer: "Nothing happens to score. Points is a tag in the frame of the call. Moving it never touches the tags in another frame.",
+            say: [
+              "On the stage, one fifty with two arrows: score and same.",
+              [7, "Line seven calls add bonus, with score."],
+              [2, "A new frame opens. Its tag, points, sits on the very same fifty. That makes three tags on one object."],
+            ],
+            title: "`points` is one more tag",
+            ask: {
+              question: "Line 2 runs `points = points + 10`. What happens to `score`?",
+              options: ["`score` becomes 60 too", "Nothing: only the `points` tag moves", "An error"],
+              answer: 1,
+              explain: "`points` is a tag in the frame of the call. Moving it does not move `score`.",
+            },
+            body: `The call passes the **object**, not the name. \`points\` is a new tag, in the frame of \`add_bonus\`, on the same 50.
+
+Line 2 makes a new object, 60, and moves \`points\` onto it.`,
+            python: "Python passes a reference to the object. A parameter is a local name bound to it.",
+          },
+          {
+            after: 2,
+            tag: "surprise",
+            label: "Local tag",
+            say: [
+              "Look at the stage. Points has moved to sixty. But score and same still point to fifty.",
+              [3, "Line three gives back the sixty."],
+              [8, "The frame closes, and new score is pinned on sixty. Line eight prints all three."],
+            ],
+            title: "Only the local tag moved",
+            body: `\`points\` now points to 60. \`score\` and \`same\` still point to 50: an assignment moves only a tag of its **own** frame.
+
+The function hands 60 back, and \`new_score\` keeps it.`,
+            key: "An assignment inside a function moves only the function's own tag.",
+          },
+          {
+            after: 8,
+            tag: "flow",
+            label: "is",
+            say: [
+              "Fifty, fifty, sixty.",
+              [9, "Line nine asks a sharper question with the word is: do same and score point to the very same object?"],
+            ],
+            title: "`is` asks: the same object?",
+            body: `\`==\` asks: equal values? \`is\` asks: the **same object**?
+
+\`same\` and \`score\` are two tags on one 50, so \`same is score\` is \`True\`.`,
+            python: "`a is b` is `True` when both names point to one object.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "True. Two names, one object, all the way through.",
+              "The call never changed score. To change it, store what the function gives back: score equals add bonus, with score.",
+            ],
+            title: "50 50 60, then True",
+            body: `The function moved only its own tag. \`score\` kept its 50.
+
+To change \`score\`, assign the result: \`score = add_bonus(score)\`.`,
+          },
+        ],
+        takeaways: [
+          "A parameter is one more tag on the caller's object",
+          "Assignment inside a function moves only the local tag",
+          "`is` checks for the same object; `==` checks for equal values",
+        ],
+      },
+    ],
   },
   {
     id: "strings-never-change",
@@ -302,6 +535,231 @@ print(j)
         options: ["`s` becomes 'bat'", "TypeError", "It makes a copy"],
         answer: 1,
         explain: "`str` does not support item assignment: TypeError: 'str' object does not support item assignment.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The clean-up that does nothing",
+        intro: "`name.strip()` on its own line looks like it cleans `name`. It makes a clean string, and then throws it away. Watch the cards on lines 2 and 3.",
+        code: `name = "  ada  "
+name.strip()
+name.title()
+print("[" + name + "]")
+`,
+        expect: { stdout: "[  ada  ]\n", error: null },
+        goals: ["See a string method's result get lost", "Know that `name` never changes by itself", "Keep the result with an assignment"],
+        glossary: [
+          ["Trim the spaces", "`name.strip()`"],
+          ["Capital first letter", "`name.title()`"],
+          ["Keep the result", "`name = name.strip()`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A name typed by a user, with spaces around it. We want it clean: no spaces, and a capital A.",
+              [1, "Line one makes the messy string. Then lines two and three call strip and title on it."],
+            ],
+            title: "Clean up a name",
+            body: `\`name\` has spaces on both sides and a small first letter. Line 2 trims the spaces. Line 3 makes the first letter a capital.
+
+Or does it? The brackets on line 4 will show every space.`,
+          },
+          {
+            after: 1,
+            tag: "concept",
+            label: "strip()",
+            sayAsk: "Line two calls strip on name, on a line of its own. What happens to name? One: its spaces are removed. Two: nothing, strip makes a new string. Or three: an error?",
+            sayAnswer: "Nothing happens to name. A string can't change, so strip builds a new string, ada with no spaces, and hands it back. And this line doesn't keep it.",
+            say: [
+              "On the stage, the name tag points to one card, with spaces around ada.",
+              [2, "Line two calls strip, and stores nothing."],
+            ],
+            title: "`strip()` on its own line",
+            ask: {
+              question: "Line 2 is `name.strip()`. What happens to `name`?",
+              options: ["Its spaces are removed", "Nothing: `strip()` makes a new string", "An error"],
+              answer: 1,
+              explain: "A string never changes. `strip()` returns a new string. Line 2 does not keep it.",
+            },
+            body: `\`strip()\` cannot change the string. It builds a **new** string with no spaces, and returns it.
+
+Line 2 has no \`=\`. No tag is pinned on the new string.`,
+          },
+          {
+            after: 2,
+            tag: "surprise",
+            label: "Lost result",
+            say: [
+              "Look at the stage. The name tag still points to the old card, spaces and all. The clean ada was made, and lost at once, because no tag held it.",
+              [3, "Line three does the same with title."],
+            ],
+            title: "The clean string is gone",
+            body: `\`strip()\` made \`"ada"\`, but no name points to it, so Python removes it. \`name\` still points to \`"  ada  "\`.
+
+Python gives no error and no warning.`,
+            key: "A string method that nobody stores does nothing you can see.",
+          },
+          {
+            after: 3,
+            tag: "flow",
+            label: "title()",
+            say: [
+              "Title made a new string too: two spaces, then Ada with a capital, then two spaces. And it was lost too.",
+              [4, "Line four prints name between two brackets, so we can see the spaces."],
+            ],
+            title: "`title()` is lost too",
+            body: `\`title()\` built \`"  Ada  "\`, and line 3 did not keep it either.
+
+\`name\` is the same card that line 1 made.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "The spaces are still there, and the a is still small. Neither call did anything to name.",
+              "Keep each result with an assignment: name equals name dot strip. Or do both in one line: name equals name dot strip, dot title.",
+            ],
+            title: "[  ada  ]",
+            body: `The name is as messy as before. Keep each result:
+- \`name = name.strip()\`, then \`name = name.title()\`, or
+- in one line: \`name = name.strip().title()\`.
+
+The same bug comes from \`s.lower()\`, \`s.replace(...)\` and every other \`str\` method on a line of its own.`,
+          },
+        ],
+        takeaways: [
+          "A `str` method returns a new string and never changes the old one",
+          "A result with no name is lost at once",
+          "Keep it: `name = name.strip()`",
+        ],
+        fix: {
+          task: "Change lines 2 and 3 so that `name` really is clean. Line 4 then prints the name with no spaces and a capital A.",
+          goal: { stdout: "[Ada]\n", error: null },
+          goalText: "Prints `[Ada]`",
+          hint: "Pin the name on each new string: `name = name.strip()`.",
+          solution: `name = "  ada  "
+name = name.strip()
+name = name.title()
+print("[" + name + "]")
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Build a line of text",
+        intro: "A loop that grows a string. Each round, `+` makes a **new** string, and `line` moves to it. The old ones are left behind.",
+        code: `words = ["py", "is", "fun"]
+line = ""
+for w in words:
+    line = line + w.upper() + " "
+line = line.strip()
+print(line)
+print(len(line))
+`,
+        expect: { stdout: "PY IS FUN\n9\n", error: null },
+        goals: [
+          "Watch `+` make a new string each round",
+          "See the `line` tag move from string to string",
+          "Know the shorter way: `\" \".join(...)`",
+        ],
+        glossary: [
+          ["Join two strings", "`a + b`: a new string"],
+          ["Grow a string", "`line = line + ...` in a loop"],
+          ["Join a list", "`\" \".join(words)`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Three short words, and we want one line of text, all in capitals, with spaces between.",
+              [1, "Line one makes the list of words."],
+              [2, "Line two starts line as an empty string. The loop will grow it."],
+            ],
+            title: "Three words, one line",
+            body: `\`line\` starts as an empty string. The loop adds one word in capitals, and a space, each round.
+
+But a string never changes. So how does \`line\` grow?`,
+          },
+          {
+            after: 2,
+            tag: "concept",
+            label: "Round 1",
+            say: [
+              [3, "Round one. The loop pins w on py."],
+              [4, "Line four builds a brand new string: the empty line, plus py in capitals, plus a space. Then it moves the tag line onto it."],
+            ],
+            title: "A new string each round",
+            body: `\`w.upper()\` makes \`"PY"\`. Then \`+\` makes \`"PY "\`: a **new** string. The assignment moves \`line\` onto it.
+
+The empty string did not change. \`line\` just points somewhere else.`,
+            python: "`a + b` on two `str` objects returns a new `str`.",
+          },
+          {
+            after: 4,
+            tag: "surprise",
+            label: "Round 2",
+            sayAsk: "Round two. Line four adds is, in capitals, to line. Does it add the letters to the end of the old string, or build a new one? One: it adds them to the old string. Two: it builds a whole new string.",
+            sayAnswer: "It builds a whole new string. A string can't grow. Python copies the old letters and the new ones into a fresh string, and moves the tag.",
+            say: [
+              "On the stage, line points to py in capitals, with a space.",
+              [3, "Round two: w is the word is."],
+              [4, "Watch line four. A fresh card appears, and the tag line jumps onto it."],
+              [3, "Round three: fun."],
+              [4, "One more new string, and one more jump."],
+            ],
+            title: "The tag moves, the strings stay",
+            ask: {
+              question: "Round 2: `line = line + w.upper() + \" \"`. What happens?",
+              options: ["The letters are added to the end of the old string", "Python builds a new string and moves `line`"],
+              answer: 1,
+              explain: "A string cannot grow. `+` builds a new string, and the assignment moves the tag.",
+            },
+            body: `Each round builds a new, longer string and moves \`line\` onto it. The old string is left behind with no tag.
+
+After round 3, \`line\` is \`"PY IS FUN "\`, with one space too many at the end.`,
+            key: "A string never grows. `+` makes a new one each time.",
+          },
+          {
+            after: 3,
+            nth: 4,
+            tag: "flow",
+            label: "strip()",
+            say: [
+              [5, "The loop is done. Line five calls strip to cut the last space, and keeps the result in line."],
+              [6, "Line six prints it."],
+              [7, "And line seven prints its length: nine letters and spaces."],
+            ],
+            title: "Keep the result of `strip()`",
+            body: `\`line.strip()\` returns a new string with no space at the end. Line 5 **keeps** it: \`line = line.strip()\`.
+
+\`len(line)\` counts the letters and the spaces: 9.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "PY IS FUN, and nine.",
+              "Every step made a new string, and the tag line moved each time. For a long list, there's a shorter and faster way: join. A space dot join of the words builds the whole line at once.",
+            ],
+            title: "PY IS FUN",
+            body: `Each round made a new string: \`"PY "\`, \`"PY IS "\`, \`"PY IS FUN "\`. Line 5 made one more, with no space at the end. \`line\` moved each time.
+
+For many words, use \`" ".join(words)\`: it builds the line in one step, with no extra space.`,
+          },
+        ],
+        takeaways: [
+          "`+` on strings makes a new string; the old one does not change",
+          "`line = line + ...` moves the tag to a longer string each round",
+          "`\" \".join(words)` builds the whole line in one step",
+        ],
       },
     ],
   },
@@ -465,6 +923,234 @@ print("result:", result)
         explain: "Zero, empty containers, empty strings, None and False are falsy. The strings 'False' and '0' are not empty, so they are truthy.",
       },
     ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The `or` that is always true",
+        intro: "`answer == \"yes\" or \"y\"` reads like English, but Python does not read it that way. Watch which branch runs when the answer is `\"no\"`.",
+        code: `answer = "no"
+print("You typed:", answer)
+if answer == "yes" or "y":
+    print("Saving the file")
+else:
+    print("Cancelled")
+`,
+        expect: { stdout: "You typed: no\nSaving the file\n", error: null },
+        goals: [
+          "See how Python groups `a == b or c`",
+          "Know why a non-empty string makes `or` true",
+          "Write the test the right way",
+        ],
+        glossary: [
+          ["Compare", "`answer == \"yes\"`: True or False"],
+          ["Counts as true", "truthy: like the string `\"y\"`"],
+          ["One of these", "`answer in (\"yes\", \"y\")`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A program asks: save the file? The user typed no. So we expect it to cancel.",
+              [1, "Line one stores the answer: no."],
+            ],
+            title: "Save the file?",
+            body: `The user typed \`"no"\`. The test on line 3 should accept \`"yes"\` or \`"y"\`, and nothing else.
+
+So the program should print \`Cancelled\`.`,
+          },
+          {
+            after: 1,
+            tag: "concept",
+            label: "The answer",
+            say: [
+              [2, "Line two shows what the user typed. On the stage, answer points to the string no."],
+            ],
+            title: "`answer` is `\"no\"`",
+            body: `\`answer\` points to \`"no"\`. It is not \`"yes"\`, and it is not \`"y"\`.
+
+Line 3 is the test.`,
+          },
+          {
+            after: 2,
+            tag: "surprise",
+            label: "The test",
+            sayAsk: "The answer is no. Line three tests: answer equals yes, or y. Which line runs next? One: the print of Cancelled. Two: the print of Saving the file. Or three: an error?",
+            sayAnswer: "Saving the file. Python reads the test as two parts: answer equals yes, which is false. Or the string y on its own. And a string that is not empty counts as true.",
+            say: [
+              "The output says: You typed: no.",
+              [3, "Now line three. Watch where the highlight goes next."],
+            ],
+            title: "`answer == \"yes\" or \"y\"`",
+            ask: {
+              question: "`answer` is `\"no\"`. Which line runs after line 3?",
+              options: ['`print("Cancelled")`', '`print("Saving the file")`', "An error"],
+              answer: 1,
+              explain: 'Python reads `(answer == "yes") or "y"`. The left side is `False`, so `or` gives back `"y"`, and `"y"` is truthy.',
+            },
+            body: `Python groups the test like this: \`(answer == "yes") or "y"\`.
+
+The left side is \`False\`. So \`or\` looks at the right side: \`"y"\`, a non-empty string. It is **truthy**, so the whole test is true.`,
+            key: "`or` joins two whole tests. It does not share the `answer ==` part.",
+          },
+          {
+            after: 3,
+            tag: "flow",
+            label: "Wrong branch",
+            say: [
+              [4, "The highlight jumped into the if block, to line four: Saving the file. The else never runs. And it never would, whatever the user typed."],
+            ],
+            title: "The `else` can never run",
+            body: `The right side is always \`"y"\`, so the test is **always** true. \`no\`, \`maybe\`, an empty answer: all of them save the file.
+
+The bug is on line 3, but nothing crashes.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Saving the file, after the user said no.",
+              "Write the whole comparison on both sides of or: answer equals yes, or answer equals y. Or ask one question: is answer in the pair yes and y?",
+            ],
+            title: "It saved anyway",
+            body: `Write one of these instead:
+- \`if answer == "yes" or answer == "y":\`, or
+- \`if answer in ("yes", "y"):\`.
+
+Each side of \`or\` is its own test. \`x == a or b\` never means "x is a or b".`,
+          },
+        ],
+        takeaways: [
+          "`x == a or b` means `(x == a) or b`",
+          "A non-empty string on its own counts as true",
+          "Test each value, or use `x in (a, b)`",
+        ],
+        fix: {
+          task: "Fix the test on line 3 so that only `\"yes\"` or `\"y\"` saves the file. With `\"no\"`, the program cancels.",
+          goal: { stdout: "You typed: no\nCancelled\n", error: null },
+          goalText: "Prints `You typed: no`, then `Cancelled`",
+          hint: "Each side of `or` must be a full test: `answer == \"y\"`. Or use `in`.",
+          solution: `answer = "no"
+print("You typed:", answer)
+if answer == "yes" or answer == "y":
+    print("Saving the file")
+else:
+    print("Cancelled")
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A chain of fallbacks",
+        intro: "`a or b or c` gives back the **first value that counts as true**. Here it picks the best name to show for each user: a nickname, a name, or `\"guest\"`.",
+        code: `def label(user):
+    name = user.get("nick") or user.get("name") or "guest"
+    return name.title()
+
+people = [{"name": "ada", "nick": ""}, {"name": "linus", "nick": "lin"}, {}]
+for p in people:
+    print(label(p))
+`,
+        expect: { stdout: "Ada\nLin\nGuest\n", error: null },
+        goals: [
+          "Use `or` to pick the first value that counts as true",
+          "See `\"\"` and `None` fall through to the next choice",
+          "Give a default at the end of the chain",
+        ],
+        glossary: [
+          ["A fallback", "the value after `or`"],
+          ["Missing key", "`user.get(\"nick\")` gives `None`"],
+          ["The default", "the last value: `\"guest\"`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Three users. Some have a nickname, some don't, and one has nothing at all.",
+              [1, "Line one defines label. Line two is a chain: the nickname, or the name, or the word guest."],
+              [5, "Line five makes the users. Ada's nickname is an empty string. Linus has lin. The last one is empty."],
+              [6, "Line six walks through them."],
+            ],
+            title: "Who do we greet?",
+            body: `Each user is a dict. \`user.get("nick")\` gives the nickname, or \`None\` when there is no such key.
+
+Line 2 tries the nickname, then the name, then \`"guest"\`.`,
+          },
+          {
+            after: 6,
+            tag: "concept",
+            label: "ada",
+            say: [
+              [7, "First, ada. Line seven calls label."],
+              [2, "In line two, the nickname is an empty string. It counts as false, so or moves on, to the name: ada. That counts as true, so or stops there."],
+              [3, "Line three gives back Ada, with a capital."],
+            ],
+            title: "An empty nickname falls through",
+            body: `\`""\` is falsy, so \`or\` looks at the next value: \`"ada"\`. It is truthy, so \`or\` **stops** and gives it back. \`"guest"\` is never looked at.`,
+            python: "`A or B` returns `A` if `A` is truthy, else `B`.",
+          },
+          {
+            after: 6,
+            nth: 2,
+            tag: "flow",
+            label: "linus",
+            say: [
+              [7, "Next, linus."],
+              [2, "This time the nickname is lin. It counts as true at once, so or stops at the first value. It never even calls get for the name."],
+              [3, "Lin, with a capital."],
+            ],
+            title: "A nickname wins at once",
+            body: `\`"lin"\` is truthy, so \`or\` stops at the first value. The right side, \`user.get("name")\`, **never runs**.`,
+            key: "`or` stops at the first truthy value.",
+          },
+          {
+            after: 6,
+            nth: 3,
+            tag: "surprise",
+            label: "Nobody",
+            sayAsk: "The last user is an empty dict: no nickname, no name. What does label give back? One: Guest. Two: None. Or three: an error?",
+            sayAnswer: "Guest. Get gives back None for each missing key, and None counts as false. So the chain falls all the way through to its last value, guest.",
+            say: [
+              [7, "The last user, with no keys at all."],
+              [2, "Both gets give back None. Watch name on the stage."],
+              [3, "And line three makes it Guest."],
+            ],
+            title: "The default at the end",
+            ask: {
+              question: "The user is `{}`. What does `label` return?",
+              options: ['`"Guest"`', "`None`", "An error"],
+              answer: 0,
+              explain: '`get` returns `None` for a missing key. `None or None or "guest"` is `"guest"`.',
+            },
+            body: `\`user.get("nick")\` and \`user.get("name")\` both give \`None\`, which is falsy. So the chain ends on its last value: \`"guest"\`.
+
+The last value is the **default**: it is used when nothing before it counts as true.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Ada, Lin, Guest. One line of ors picked the right name every time.",
+              "But take care: zero and the empty string count as false too. If zero is a real answer, test for None instead.",
+            ],
+            title: "Ada, Lin, Guest",
+            body: `\`a or b or c\` gives back the first truthy value, or the last value if none is truthy.
+
+Take care: \`0\` and \`""\` are falsy too. When \`0\` is a real value, use \`x if x is not None else default\`.`,
+          },
+        ],
+        takeaways: [
+          "`a or b or c` returns the first value that counts as true",
+          "`\"\"`, `None` and `0` fall through to the next value",
+          "Put a default as the last value of the chain",
+        ],
+      },
+    ],
   },
   {
     id: "loops-break-continue",
@@ -623,6 +1309,258 @@ print(total)
         options: ["2", "3", "4"],
         answer: 1,
         explain: "x is 0, 1, 2 at the check: 3 times. When x is 3, the condition is false and the loop stops.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The break that stops too little",
+        intro: "In a loop inside a loop, `break` leaves **only the inner loop**. Watch the highlight after `break`: the outer loop goes on to the next row.",
+        code: `grid = [[1, 2], [3, -1], [5, 6]]
+for row in grid:
+    for n in row:
+        if n < 0:
+            break
+        print(n)
+print("done")
+`,
+        expect: { stdout: "1\n2\n3\n5\n6\ndone\n", error: null },
+        goals: [
+          "Follow a loop inside a loop",
+          "See which loop `break` leaves",
+          "Stop both loops with a flag",
+        ],
+        glossary: [
+          ["Outer loop", "`for row in grid:`"],
+          ["Inner loop", "`for n in row:`"],
+          ["A flag", "a `True`/`False` name that says: stop now"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A grid of numbers, in three rows. We want to print the numbers, and stop everything at the first negative.",
+              [1, "Line one makes the grid. The minus one is in the middle row."],
+              [2, "Line two loops over the rows, and line three loops over the numbers in each row."],
+            ],
+            title: "Stop at the first negative",
+            body: `The plan: print each number, row by row. At the first negative number, stop **everything**.
+
+So we expect \`1\`, \`2\`, \`3\`, then \`done\`.`,
+          },
+          {
+            after: 2,
+            tag: "concept",
+            label: "Two loops",
+            say: [
+              "On the stage, row points to the first row: one and two.",
+              [4, "The inner loop pins n on one. Line four: not negative."],
+              [6, "So line six prints it."],
+              [4, "Then n is two. Not negative either."],
+              [6, "Printed."],
+              [2, "The inner loop has run out, so the highlight goes back up to line two, for the next row."],
+            ],
+            title: "A loop inside a loop",
+            body: `The outer loop, line 2, picks a row. The inner loop, line 3, walks through the numbers of that row.
+
+For each row, the inner loop runs from start to end.`,
+            python: "A nested loop runs the whole inner loop once for each round of the outer loop.",
+          },
+          {
+            after: 2,
+            nth: 2,
+            tag: "flow",
+            label: "Row 2",
+            say: [
+              [3, "Row two: three, and minus one."],
+              [6, "Three is fine, and it's printed."],
+              [4, "Now n is minus one. Line four asks: less than zero? Yes."],
+            ],
+            title: "Row 2 has the negative",
+            body: `\`3\` is printed. Then \`n\` is \`-1\`, and line 4 is true. Line 5 is \`break\`.`,
+          },
+          {
+            after: 4,
+            nth: 4,
+            tag: "surprise",
+            label: "Inner only",
+            sayAsk: "Line five is break. Which loop does it leave? One: both loops, so done comes next. Two: only the inner loop, so the next row comes next. Or three: the whole program stops?",
+            sayAnswer: "Only the inner loop. Break leaves the nearest loop around it, which is the loop over n. The outer loop over rows carries on.",
+            say: [
+              [5, "The highlight is on break."],
+              [2, "And look where it lands: line two, the outer loop. Not line seven."],
+              [6, "Row three, five and six, and they're printed."],
+              [4, "Six is checked."],
+              [6, "And printed too."],
+              [7, "Only now, after every row, does it reach done."],
+            ],
+            title: "`break` leaves one loop",
+            ask: {
+              question: "Line 5 runs `break`. Which loop does it leave?",
+              options: ["Both loops: `done` comes next", "Only the inner loop: the next row comes next", "The program stops"],
+              answer: 1,
+              explain: "`break` leaves the nearest loop around it: `for n in row`. The outer loop goes on.",
+            },
+            body: `\`break\` leaves the **nearest** loop: \`for n in row\`. The outer loop, \`for row in grid\`, does not know about it, and goes on with row 3.
+
+So \`5\` and \`6\` are printed, after the negative.`,
+            key: "`break` leaves only the loop it is in.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "One, two, three, five, six, done. The break stopped too little.",
+              "To stop both loops, set a flag before the break, say found equals True. Then, in the outer loop, check the flag and break again. Or put the loops in a function, and use return.",
+            ],
+            title: "It went on after -1",
+            body: `\`break\` skipped only the rest of row 2. To stop both loops, use one of these:
+- a flag: \`found = True\` before \`break\`, and \`if found: break\` in the outer loop, or
+- put the loops in a function, and \`return\` from it.`,
+          },
+        ],
+        takeaways: [
+          "`break` leaves only the nearest loop",
+          "The outer loop goes on with its next item",
+          "Use a flag or `return` to stop both loops",
+        ],
+        fix: {
+          task: "Make the program stop both loops at the first negative number. It prints `1`, `2`, `3`, then `done`.",
+          goal: { stdout: "1\n2\n3\ndone\n", error: null },
+          goalText: "Prints `1`, `2`, `3`, then `done`",
+          hint: "Set `found = True` before the `break`. After the inner loop, add `if found: break` in the outer loop. Start with `found = False`.",
+          solution: `grid = [[1, 2], [3, -1], [5, 6]]
+found = False
+for row in grid:
+    for n in row:
+        if n < 0:
+            found = True
+            break
+        print(n)
+    if found:
+        break
+print("done")
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Read a settings list",
+        intro: "A real reader of settings uses both words: `continue` skips the comments and the blank lines, and `break` stops at the `END` mark.",
+        code: `lines = ["# config", "size=3", "", "color=red", "END", "debug=on"]
+settings = []
+for line in lines:
+    if line == "END":
+        break
+    if not line or line.startswith("#"):
+        continue
+    settings.append(line)
+print(settings)
+`,
+        expect: { stdout: "['size=3', 'color=red']\n", error: null },
+        goals: [
+          "Use `continue` to skip the lines you do not need",
+          "Use `break` to stop at an end mark",
+          "Put the checks first, and the real work last",
+        ],
+        glossary: [
+          ["Skip this line", "`continue`"],
+          ["Stop reading", "`break` at `\"END\"`"],
+          ["Blank line", "`\"\"`: falsy, so `not line` is true"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A list of setting lines, like a small config file. Some are comments, one is blank, and there's an end mark.",
+              [1, "Line one makes the list. Look at the last item: debug on comes after END, so it must not be read."],
+              [2, "Line two starts an empty list for the settings we keep."],
+            ],
+            title: "Lines of a config file",
+            body: `A comment starts with \`#\`. A blank line is \`""\`. \`END\` means: stop here.
+
+The loop keeps only the real settings.`,
+          },
+          {
+            after: 2,
+            tag: "concept",
+            label: "Skip, keep",
+            say: [
+              [4, "The first line is the comment. Line four: is it END? No."],
+              [7, "Line six saw a hash sign at the start, so line seven, continue, skips the rest of the round."],
+              [3, "Back to line three, for the next line: size equals three."],
+              [8, "Not END, not blank, not a comment, so it reaches line eight, and is kept."],
+            ],
+            title: "Checks first, work last",
+            body: `Each round runs the checks first. \`continue\` jumps back to line 3, so the comment never reaches line 8.
+
+\`"size=3"\` passes both checks and is appended.`,
+            python: "`continue` skips the rest of the body and starts the next round.",
+          },
+          {
+            after: 8,
+            tag: "surprise",
+            label: "Blank line",
+            sayAsk: "The next line is an empty string. Line six asks: not line, or it starts with a hash sign. Does it skip the blank line? One: yes, it's skipped. Two: no, it's appended. Or three: an error?",
+            sayAnswer: "Yes, it's skipped. An empty string counts as false, so not line is true. And or stops right there: startswith never even runs.",
+            say: [
+              [4, "The third item is empty. Line four: not END."],
+              [6, "Line six tests it."],
+              [7, "And continue: the blank line is skipped."],
+            ],
+            title: "`not line` catches the blank",
+            ask: {
+              question: "`line` is `\"\"`. What does line 6 do?",
+              options: ["The blank line is skipped", "It is appended", "An error"],
+              answer: 0,
+              explain: "`\"\"` is falsy, so `not line` is `True`, and `continue` runs. `or` stops early: `startswith` never runs.",
+            },
+            body: `\`""\` counts as false, so \`not line\` is \`True\`. \`or\` stops early, and \`continue\` runs.
+
+The order of the checks matters: \`not line\` comes first, so a blank line never reaches the rest.`,
+          },
+          {
+            after: 7,
+            nth: 2,
+            tag: "flow",
+            label: "END",
+            say: [
+              [3, "Next, color equals red."],
+              [8, "It passes the checks and is kept."],
+              [4, "Then END. Line four is true at last."],
+              [5, "Break."],
+              [9, "And the highlight leaves the loop, to line nine. Debug on is never read."],
+            ],
+            title: "`break` at the end mark",
+            body: `\`"color=red"\` is kept. Then \`line\` is \`"END"\`, and \`break\` leaves the loop.
+
+\`"debug=on"\` is still in the list, but no round reaches it.`,
+            key: "`continue` skips one item. `break` skips all the rest.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Two settings: size equals three, and color equals red.",
+              "Continue threw out the comment and the blank line. Break stopped at END. That's the shape of many real readers: checks at the top, the real work at the bottom.",
+            ],
+            title: "Two settings",
+            body: `\`settings\` holds only the two real lines.
+
+This shape is common: guard checks with \`continue\` or \`break\` at the top of the loop, and the real work at the bottom.`,
+          },
+        ],
+        takeaways: [
+          "`continue` skips one item and goes on with the loop",
+          "`break` stops the loop for all the items left",
+          "Checks at the top of the body keep the real work simple",
+        ],
       },
     ],
   },
@@ -787,6 +1725,247 @@ print(average(scores))
         options: ["TypeError", "ValueError", "NameError"],
         answer: 1,
         explain: "The type (str) is correct, but the value cannot become an int: ValueError.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "One step too far",
+        intro: "A loop that counts its own index often goes one step too far. Read the error, `IndexError: list index out of range`, then look at the value of `i` on the stage: it tells you why.",
+        code: `nums = [4, 7, 9]
+total = 0
+for i in range(1, len(nums) + 1):
+    total += nums[i]
+print(total)
+`,
+        expect: { stdout: "", error: "IndexError" },
+        goals: [
+          "Read `IndexError: list index out of range`",
+          "Use the value of `i` at the error line to find the cause",
+          "Loop over the items, not over counted indexes",
+        ],
+        glossary: [
+          ["A position", "an index: `nums[0]` is the first item"],
+          ["Past the end", "`IndexError: list index out of range`"],
+          ["Each item", "`for n in nums:`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Three numbers to add up: four, seven and nine. That makes twenty.",
+              [1, "Line one makes the list."],
+              [2, "Line two starts the total at zero. Line three counts the positions from one up to the length, the way people count."],
+            ],
+            title: "Add three numbers",
+            body: `The loop counts \`i\` from 1 to \`len(nums)\`, and adds \`nums[i]\` to \`total\`.
+
+We expect \`20\`. Watch the value of \`i\` on the stage.`,
+          },
+          {
+            after: 2,
+            tag: "concept",
+            label: "Round 1",
+            say: [
+              [3, "Round one. Range starts at one, so i is one."],
+              [4, "Line four adds nums at one. But that's seven, the second item. The four, at index zero, is skipped, and nobody notices."],
+            ],
+            title: "Index 0 is skipped",
+            body: `A list counts its positions from **0**. \`nums[0]\` is 4, and \`nums[1]\` is 7.
+
+\`range(1, ...)\` starts at 1, so the first item is never added. No error tells you.`,
+            python: "Indexes of a list with `n` items go from `0` to `n - 1`.",
+          },
+          {
+            after: 4,
+            tag: "surprise",
+            label: "Last round",
+            sayAsk: "The list has three items, at index zero, one and two. On the last round, i will be three. What does nums at three give? One: nine, the last item. Two: an index error. Or three: zero?",
+            sayAnswer: "An index error. Index three would be a fourth item, and there is none. The largest index of a list with three items is two.",
+            say: [
+              [3, "Round two: i is two."],
+              [4, "Nine is added. Total is sixteen."],
+              [3, "Round three. Range stops just before the length plus one, so i is three."],
+              [4, "Line four asks for nums at three."],
+            ],
+            title: "`i` reaches 3",
+            ask: {
+              question: "`nums` has 3 items. What does `nums[3]` give?",
+              options: ["`9`, the last item", "`IndexError`", "`0`"],
+              answer: 1,
+              explain: "The indexes are 0, 1 and 2. Index 3 is past the end of the list.",
+            },
+            body: `\`range(1, len(nums) + 1)\` gives 1, 2, 3. But the indexes of \`nums\` are 0, 1, 2.
+
+So the last round asks for a slot that does not exist.`,
+          },
+          {
+            after: 4,
+            nth: 3,
+            tag: "flow",
+            label: "The error",
+            say: [
+              [4, "There it is: an index error, list index out of range, on line four. Now look at the stage. I is three, and the list has three items. That's your clue: the index is one too big."],
+            ],
+            title: "Read the error, then the names",
+            body: `\`IndexError: list index out of range\` says: an index was past the end. The line, 4, says where: \`nums[i]\`.
+
+The stage says why: \`i\` is 3, and \`len(nums)\` is 3. The loop went **one step too far**.`,
+            key: "At the error line, look at the values of the names. They show the cause.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "The program stops, and total is never printed. And even before the crash, the four was skipped.",
+              "The simplest fix: don't count at all. Write for n in nums, and add n. If you really need the index, use range of the length, which starts at zero.",
+            ],
+            title: "IndexError on the last round",
+            body: `Two bugs from one line: index 0 was skipped, and index 3 does not exist.
+
+Write one of these instead:
+- \`for n in nums:\` and \`total += n\`: no index at all, or
+- \`for i in range(len(nums)):\`: 0 up to 2.`,
+          },
+        ],
+        takeaways: [
+          "`IndexError: list index out of range` means an index past the end",
+          "At the error line, the values of the names show the cause",
+          "`for n in nums:` walks the items with no index to get wrong",
+        ],
+        fix: {
+          task: "Fix the loop so that it adds every number, and line 5 prints the total.",
+          goal: { stdout: "20\n", error: null },
+          goalText: "Prints `20`",
+          hint: "Loop over the items: `for n in nums:`, then `total += n`. Or use `range(len(nums))`, which starts at 0.",
+          solution: `nums = [4, 7, 9]
+total = 0
+for n in nums:
+    total += n
+print(total)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Catch an error, and go on",
+        intro: "An error travels back through the frames, looking for code that can handle it. Here a `try` in the loop **catches** it, so one bad value does not stop the program.",
+        code: `def parse_age(text):
+    return int(text)
+
+ages = []
+for text in ["31", "x7", "45"]:
+    try:
+        ages.append(parse_age(text))
+    except ValueError as err:
+        print("skip:", err)
+print(ages)
+`,
+        expect: { stdout: "skip: invalid literal for int() with base 10: 'x7'\n[31, 45]\n", error: null },
+        goals: [
+          "Watch an error leave a function frame",
+          "Catch it by its type with `try` and `except`",
+          "Read the message of the error in your own code",
+        ],
+        glossary: [
+          ["Try this", "`try:`"],
+          ["If this alarm goes off", "`except ValueError as err:`"],
+          ["The message", "`err`: the text of the error"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Ages typed by users. Most are numbers, but one is a typo: x7.",
+              [1, "Line one defines parse age. It turns text into a whole number with int."],
+              [4, "Line four starts an empty list of ages."],
+              [5, "And line five walks through the three texts."],
+            ],
+            title: "Ages, with a typo",
+            body: `\`int("31")\` gives 31. But \`int("x7")\` cannot work: it raises \`ValueError\`.
+
+Lines 6 to 9 are ready for that: a \`try\` with an \`except\`.`,
+          },
+          {
+            after: 5,
+            tag: "concept",
+            label: "A good one",
+            say: [
+              [6, "The first text is 31. Line six opens the try block."],
+              [7, "Line seven calls parse age."],
+              [2, "In the new frame, int turns 31 into a number."],
+              [5, "The frame closes, the 31 is appended, and the loop goes on."],
+            ],
+            title: "`try` runs the normal path",
+            body: `With no error, the \`try\` block runs as usual, and the \`except\` block is skipped.
+
+\`ages\` is now \`[31]\`.`,
+            python: "`try:` runs its block. An `except` block runs only if an error of its type happens.",
+          },
+          {
+            after: 5,
+            nth: 2,
+            tag: "surprise",
+            label: "The typo",
+            sayAsk: "Now the text is x7. In line two, int can't read it, and raises a value error. Where does the program go next? One: it stops, with a traceback. Two: to the except on line eight. Or three: it skips x7, and says nothing?",
+            sayAnswer: "To the except on line eight. The error leaves the frame of parse age, and comes back to line seven. That line is inside a try, and its except names value error, so it catches it.",
+            say: [
+              [7, "The next text is x7. Line seven calls parse age again."],
+              [2, "Line two tries to turn x7 into a number."],
+            ],
+            title: "`int(\"x7\")` raises",
+            ask: {
+              question: "`int(\"x7\")` raises `ValueError` in line 2. Where does the program go?",
+              options: ["It stops with a traceback", "To the `except` on line 8", "It skips `x7` and says nothing"],
+              answer: 1,
+              explain: "The error leaves `parse_age` and comes back to line 7. Line 7 is in a `try` whose `except` names `ValueError`, so it catches it.",
+            },
+            body: `\`int("x7")\` raises \`ValueError\` inside the frame of \`parse_age\`. No code there catches it, so the frame closes and the error goes back to the caller, line 7.
+
+Line 7 is inside a \`try\`.`,
+          },
+          {
+            after: 2,
+            nth: 4,
+            tag: "flow",
+            label: "Caught",
+            say: [
+              [7, "The error is back on line seven. Nothing was appended."],
+              [9, "The except on line eight matches, and names the error err. Line nine prints its message."],
+              [7, "The loop goes on: 45 is parsed and appended."],
+              [10, "Line ten prints the ages."],
+            ],
+            title: "`except` catches it by type",
+            body: `\`except ValueError as err\` matches the type of the error. \`err\` is the error object, and printing it shows its message.
+
+Then the loop goes on with \`"45"\`, as if nothing had happened.`,
+            key: "An `except` catches an error on its way back through the frames.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "One skip line, with the message from int, then the list: 31 and 45.",
+              "The error took the same path as before, out of the frame, back to the caller. This time a try was waiting there.",
+              "Catch only the type you expect. A bare except would hide real bugs too.",
+            ],
+            title: "Skipped one, kept two",
+            body: `The message tells you what and why: \`invalid literal for int() with base 10: 'x7'\`.
+
+Catch only the error you expect, like \`ValueError\` here. A bare \`except:\` would hide every other bug too.`,
+          },
+        ],
+        takeaways: [
+          "An error leaves each frame until a `try` catches it",
+          "`except ValueError as err` catches one type, and `err` holds the message",
+          "Catch only the errors you expect",
+        ],
       },
     ],
   },

@@ -374,7 +374,8 @@ await page.waitForSelector(".verdict.is-right");
 check(true, "the correct prediction is confirmed at the last step");
 await page.screenshot({ path: `${OUT}/lesson-watch.png` });
 
-await page.click('button:has-text("Next: change the code")');
+check((await page.textContent(".scene-foot"))?.includes("Next: the pitfall"), "the last scene of the right way leads to the pitfall");
+await page.click('.beat:has-text("Tweak")');
 check(!(await page.locator(".code-pane.locked").count()), "the editor is unlocked in Tweak");
 await page.click(".code-pane .cm-content");
 await page.keyboard.press("Control+a");
@@ -593,7 +594,7 @@ check((await count(".frame")) === 5, `the base case shows 4 fact frames and the 
 check((await count(".scene-bar li.past")) === 4, "the scene bar marks the 4 scenes before as seen");
 await page.keyboard.press("End");
 await page.waitForTimeout(200);
-check((await page.textContent(".scene-next"))?.includes("Closures remember"), "the last scene shows Up next");
+check((await page.textContent(".scene-foot"))?.includes("Next: the pitfall") && !(await count(".scene-next")), "the last scene of the right way leads to the pitfall, not yet to the next lesson");
 check((await count(".scene .verdict.is-right")) === 1, "the last scene confirms the prediction");
 await page.click('.scene-bar button:has-text("Coming back")');
 await page.selectOption('select[aria-label="Speed"]', "4");
@@ -640,16 +641,16 @@ check((await page.textContent(".oop-now .rung.yes"))?.includes("Animal"), "the l
   check(before === after, `a step does not move the scene text or the dock (${before} / ${after})`);
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
-  // Drag the dock handle 40 px up: the dock is taller, the height is saved, a double-click resets it.
+  // Drag the dock handle 20 px up (the story text keeps its room: the dock stops at the limit): the dock is taller, the height is saved, a double-click resets it.
   const dockH = () => page.evaluate(() => Math.round(document.querySelector(".scene-dock").getBoundingClientRect().height));
   const h0 = await dockH();
   const g = await page.locator(".dock-grip").boundingBox();
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.down();
-  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 - 40, { steps: 6 });
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 - 20, { steps: 6 });
   await page.mouse.up();
   const h1 = await dockH();
-  check(Math.abs(h1 - h0 - 40) <= 2 && (await page.evaluate(() => localStorage.getItem("codeanima-dock"))) !== null, `the dock handle drags the live view taller and saves it (${h0} -> ${h1})`);
+  check(Math.abs(h1 - h0 - 20) <= 2 && (await page.evaluate(() => localStorage.getItem("codeanima-dock"))) !== null, `the dock handle drags the live view taller and saves it (${h0} -> ${h1})`);
   await page.dblclick(".dock-grip");
   check(Math.abs((await dockH()) - h0) <= 2, "a double-click resets the height of the live view");
 }

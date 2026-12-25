@@ -155,6 +155,250 @@ print(greet("Bo"))
         explain: "Every call makes a new frame. This is what makes recursion work.",
       },
     ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "Print is not return",
+        intro: "`area` shows the right numbers on the screen, so it looks done. But it **prints** its result instead of **returning** it. Watch what each call hands back to line 5.",
+        code: `def area(w, h):
+    result = w * h
+    print(result)
+
+total = area(3, 4) + area(2, 5)
+print(total)
+`,
+        expect: { stdout: "12\n10\n", error: "TypeError" },
+        goals: ["See the difference between `print` and `return`", "Find out what a function with no `return` hands back", "Read the error that it causes on the caller's line"],
+        glossary: [
+          ["Show on screen", "`print(result)`: text for the person, not a value for the code"],
+          ["Hand back", "`return result`: the value goes to the caller"],
+          ["Nothing back", "`None`: what a function without `return` gives"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A small function to work out the area of a rectangle. We want to add two areas together.",
+              [1, "Line one defines area. It takes a width and a height. Look at its last line: it prints the result."],
+            ],
+            title: "Two areas, one total",
+            body: `\`area\` multiplies \`w\` by \`h\` and prints the result. Line 5 calls it two times and adds the two answers.
+
+The function has no \`return\` line. Keep that in mind.`,
+          },
+          {
+            after: 1,
+            tag: "flow",
+            label: "First call",
+            say: [
+              [5, "Line five calls area with three and four. Python must run that call before it can add anything."],
+              [1, "A new frame opens. W is three, and h is four."],
+              [2, "Line two multiplies them. Result is twelve."],
+              [3, "And line three prints twelve on the screen. It looks like it worked."],
+            ],
+            title: "12 on the screen",
+            body: `The first call opens a frame with \`w = 3\` and \`h = 4\`. Line 2 makes \`result = 12\`, and line 3 prints it.
+
+Printing shows the value to **you**. It does not give it to the code that called.`,
+          },
+          {
+            after: 3,
+            tag: "surprise",
+            label: "Back to line 5",
+            sayAsk: "The body of area is done, and there's no return line. What does this call hand back to line five? One: twelve. Two: None. Or three: the text twelve, as it was printed?",
+            sayAnswer: "It hands back None. A function that ends without a return gives None. The twelve was only printed, and it stayed on the screen.",
+            say: [
+              [3, "The frame closes, and the name result goes with it. What reaches line five is None."],
+              [1, "Now the second call: width two, height five."],
+              [2, "Result is ten."],
+              [3, "Line three prints ten. And again, the call will hand back None."],
+            ],
+            title: "The call hands back `None`",
+            ask: {
+              question: "`area(3, 4)` ends with no `return`. What does it hand back to line 5?",
+              options: ["`12`", "`None`", "The text \"12\""],
+              answer: 1,
+              explain: "A function that ends without `return` returns `None`. `print` showed 12, but did not hand it back.",
+            },
+            body: `The body ends with no \`return\`, so the call returns \`None\`. The 12 went to the screen, not to line 5.
+
+The second call does the same: it prints 10 and returns \`None\`.`,
+            key: "A function without `return` hands back `None`, whatever it printed.",
+          },
+          {
+            after: 3,
+            nth: 4,
+            tag: "concept",
+            label: "The crash",
+            say: [
+              [5, "Back on line five, Python has two answers to add: None, and None. It can't add those, so it stops with an error."],
+            ],
+            title: "`None + None`",
+            body: `Line 5 now runs \`None + None\`. Python cannot add two \`None\` values, and raises a **TypeError**.
+
+The error shows on line 5, but the bug is on line 3.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Type error: unsupported operand types for plus, None type and None type. Line six never runs.",
+              "When you see None where you expected a value, look at the function. Does it print the answer instead of returning it?",
+              "The right form: return result. Then the caller gets the value, and can print it, add it, or keep it.",
+            ],
+            title: "TypeError at line 5, bug at line 3",
+            body: `\`TypeError: unsupported operand type(s) for +: 'NoneType' and 'NoneType'\`.
+
+Write \`return result\` instead of \`print(result)\`. Let the **caller** decide whether to print the value.`,
+            key: "`print` shows a value. `return` hands it back.",
+          },
+        ],
+        takeaways: [
+          "`print` shows a value on the screen; only `return` hands it back to the caller",
+          "A function with no `return` returns `None`",
+          "The error shows up on the caller's line, but the bug is in the function",
+        ],
+        fix: {
+          task: "Change line 3 so that `area` hands its result back. Then line 6 prints the total.",
+          goal: { stdout: "22\n", error: null },
+          goalText: "Prints `22`",
+          hint: "Use `return result` instead of `print(result)`.",
+          solution: `def area(w, h):
+    result = w * h
+    return result
+
+total = area(3, 4) + area(2, 5)
+print(total)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A receipt: calls inside calls",
+        intro: "A real program splits its work into small functions that call each other. Watch the stack grow to **three frames**, and see a default value and a keyword argument at work.",
+        code: `def with_tax(price, rate=0.2):
+    return price + price * rate
+
+def receipt(items):
+    total = 0
+    for name, price in items:
+        total += with_tax(price)
+    return total
+
+cart = [("tea", 5), ("cake", 10)]
+print(receipt(cart))
+print(with_tax(10, rate=0.1))
+`,
+        expect: { stdout: "18.0\n11.0\n", error: null },
+        goals: [
+          "Watch one function call another, with both frames on the stack",
+          "See a default value fill in a missing argument",
+          "Pass an argument by name: `rate=0.1`",
+        ],
+        glossary: [
+          ["Helper", "a small function that another function calls"],
+          ["Default value", "`rate=0.2`: used when the caller gives no rate"],
+          ["Keyword argument", "`rate=0.1`: an argument passed by its name"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A tiny shop. Two functions work together to make a receipt.",
+              [1, "Line one defines with tax. It takes a price, and a rate. If you give no rate, it uses 0.2, that's twenty percent."],
+              [4, "Line four defines receipt. It walks through the items, and asks with tax for each price."],
+              [10, "Line ten makes the cart: tea for five, and cake for ten."],
+            ],
+            title: "Two functions, one receipt",
+            body: `\`with_tax\` adds tax to one price. \`receipt\` adds up the taxed prices of a cart.
+
+\`rate=0.2\` is a **default value**: the call can leave the rate out.`,
+          },
+          {
+            after: 10,
+            tag: "flow",
+            label: "Call in call",
+            sayAsk: "Receipt is running, and on line seven it calls with tax. How many frames are on the stack at that moment? One: one frame, because receipt is replaced. Two: two frames. Or three: three frames, the global one, receipt, and with tax?",
+            sayAnswer: "Three frames. Receipt does not go away. It waits on line seven, while with tax runs on top of it.",
+            say: [
+              [11, "Line eleven calls receipt with the cart."],
+              [4, "A frame for receipt lands on the stack. Items points to the cart."],
+              [5, "Total starts at zero."],
+              [6, "The loop takes the first item, and unpacks it: name is tea, price is five."],
+              [7, "Line seven calls with tax with the price. Receipt has to wait for the answer."],
+              [1, "Look at the stack: a third frame. Price is five, and rate is 0.2, the default, because the call gave no rate."],
+              [2, "Five plus five times 0.2. That's six point oh."],
+            ],
+            title: "Three frames at once",
+            ask: {
+              question: "On line 7, `receipt` calls `with_tax`. How many frames are on the stack?",
+              options: ["One: `receipt` is replaced", "Two", "Three: global, `receipt` and `with_tax`"],
+              answer: 2,
+              explain: "The caller waits under the new frame. The global frame, `receipt` and `with_tax` are all on the stack.",
+            },
+            body: `\`receipt\` pauses on line 7 and calls \`with_tax(price)\`. A new frame goes **on top** of it.
+
+The call gives no rate, so \`rate\` gets its default, \`0.2\`.`,
+            key: "The caller's frame waits under the frame of the function it called.",
+          },
+          {
+            after: 2,
+            tag: "concept",
+            label: "Answers back",
+            say: [
+              [2, "With tax returns six point oh, and its frame closes."],
+              [6, "Receipt wakes up on line seven, adds six to total, and the loop takes the cake."],
+              [7, "Another call to with tax, this time with ten."],
+              [1, "A fresh frame, with its own price, ten. The old price, five, is long gone."],
+              [8, "Twelve comes back, total is eighteen, and line eight returns it."],
+              [12, "Line eleven prints eighteen point oh. Now line twelve calls with tax on its own."],
+            ],
+            title: "Each answer goes to its caller",
+            body: `Each \`return\` goes to the frame just below: \`with_tax\` hands 6.0 and then 12.0 to \`receipt\`, and \`receipt\` hands 18.0 to line 11.
+
+Every call of \`with_tax\` gets a **new** frame with its own \`price\`.`,
+            python: "`price * rate` is a `float`, so the total is `18.0`, not `18`.",
+          },
+          {
+            after: 12,
+            tag: "flow",
+            label: "By name",
+            say: [
+              [1, "This call passes rate by its name: rate is 0.1. So the default is not used. The frame shows price ten, rate 0.1."],
+              [2, "Ten plus one. Eleven point oh."],
+            ],
+            title: "A keyword argument",
+            body: `\`with_tax(10, rate=0.1)\` passes \`rate\` **by name**. The value from the call wins over the default.
+
+The global frame calls \`with_tax\` directly here, so the stack has only two frames.`,
+            python: "Arguments can be passed by position (`10`) or by keyword (`rate=0.1`). A default is used only when the argument is missing.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Two lines: eighteen point oh for the cart, and eleven point oh for one price with a lower tax.",
+              "The stack grew to three frames, and every answer went back to the frame that asked for it. That's how bigger programs are built: small functions, calling each other.",
+            ],
+            title: "18.0 and 11.0",
+            body: `\`receipt\` used \`with_tax\` as a helper, and the stack grew to three frames.
+
+The default \`rate=0.2\` filled in the missing argument, and \`rate=0.1\` replaced it.`,
+          },
+        ],
+        takeaways: [
+          "When a function calls another, the caller's frame waits under the new one",
+          "A default value fills in an argument that the call leaves out",
+          "A keyword argument like `rate=0.1` passes a value by its name",
+        ],
+      },
+    ],
   },
   {
     id: "mutable-default-trap",
@@ -313,6 +557,269 @@ print(add_item("cup"))
         options: ["`items=[]`", "`items=None`", "`items={}`"],
         answer: 1,
         explain: "None is immutable. Make the list inside the function when the argument is None.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The fix that drops your list",
+        intro: "A popular short fix for the trap is `bag = bag or []`. It works for a full bag, but an **empty** list from the caller gets lost. Watch which list the cup goes into.",
+        code: `def add_item(item, bag=None):
+    bag = bag or []
+    bag.append(item)
+    return bag
+
+box = ["key"]
+add_item("pen", box)
+print(box)
+mine = []
+add_item("cup", mine)
+print(mine)
+`,
+        expect: { stdout: "['key', 'pen']\n[]\n", error: null },
+        goals: [
+          "See why `bag or []` replaces an empty list",
+          "Know which values Python treats as false",
+          "Use `if bag is None` to test for a missing argument",
+        ],
+        glossary: [
+          ["Falsy", "a value that counts as false: `None`, `0`, `\"\"`, `[]`"],
+          ["Or-default", "`bag or []`: the right side when the left is falsy"],
+          ["Missing argument", "`bag is None`: the caller gave no bag"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "This function already uses the safe default, None. But look closely at how it makes the new list.",
+              [1, "Line one: add item takes an item, and a bag. If you give no bag, bag is None."],
+              [6, "Line six makes a box that holds a key."],
+            ],
+            title: "A short fix for the trap",
+            body: `The default is \`None\`, so the trap of the shared list is gone. Line 2 makes a new list when there is no bag: \`bag = bag or []\`.
+
+It is short. Does it do the same as \`if bag is None\`?`,
+          },
+          {
+            after: 6,
+            tag: "flow",
+            label: "A full box",
+            say: [
+              [7, "Line seven adds a pen to the box."],
+              [1, "In the new frame, item is pen, and bag points to the box, the very same list."],
+              [2, "Line two: bag or a new list. The box holds a key, so it counts as true, and bag keeps pointing to the box."],
+              [3, "Line three puts the pen into the box."],
+              [8, "Line eight prints the box: key and pen. It works."],
+              [9, "Now line nine makes another list, mine. This one is empty."],
+            ],
+            title: "With a full list, it works",
+            body: `\`box\` holds "key", so \`bag or []\` gives \`bag\`: the box itself. The pen goes into the caller's list.
+
+The output is \`['key', 'pen']\`, as expected.`,
+          },
+          {
+            after: 9,
+            tag: "surprise",
+            label: "An empty box",
+            sayAsk: "Line ten passes mine, an empty list. On line two, bag or a new list runs. What does bag point to after it? One: mine, the caller's list. Two: a brand new empty list. Or three: None?",
+            sayAnswer: "A brand new empty list. An empty list counts as false, so or skips it and takes the new list on the right. The caller's list is dropped.",
+            say: [
+              [10, "Line ten adds a cup to mine."],
+              [1, "The frame opens. Bag points to mine, the empty list the caller gave."],
+              [2, "And now line two runs: bag or a new list."],
+            ],
+            title: "An empty list counts as false",
+            ask: {
+              question: "Line 10 passes `mine`, which is `[]`. After line 2, what does `bag` point to?",
+              options: ["`mine`, the caller's list", "A new empty list", "`None`"],
+              answer: 1,
+              explain: "`[]` is falsy, so `bag or []` gives the right side: a new list. `bag` no longer points to `mine`.",
+            },
+            body: `\`or\` gives the left side when it is **true**, else the right side. An empty list counts as **false**, just like \`None\`.
+
+So \`bag or []\` throws away the caller's empty list and makes a new one.`,
+            key: "`x or default` replaces every falsy value, not only `None`.",
+          },
+          {
+            after: 2,
+            nth: 2,
+            tag: "concept",
+            label: "Wrong list",
+            say: [
+              [3, "Look at the stage: there are two empty lists now. Line three puts the cup into the new one, not into mine."],
+              [4, "Line four hands the new list back. But line ten does not keep it, so the cup is lost."],
+              [11, "Line eleven prints mine."],
+            ],
+            title: "The cup goes into the wrong list",
+            body: `The cup goes into the **new** list. Line 10 does not store the return value, so that list and the cup are lost.
+
+\`mine\` is still empty.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "An empty list. The cup never reached mine.",
+              "Or can't tell a missing bag from an empty bag. Both count as false.",
+              "The right test asks exactly one question: is bag None? Write: if bag is None, then bag gets a new empty list.",
+            ],
+            title: "`[]`: the cup is not in `mine`",
+            body: `\`bag or []\` treats an empty list like a missing one. The same goes for \`0\`, \`""\` and \`{}\`.
+
+Test for the missing argument only: \`if bag is None:\`, then \`bag = []\` on the next line.`,
+          },
+        ],
+        takeaways: [
+          "`x or default` replaces every falsy value: `None`, `0`, `\"\"`, `[]` and `{}`",
+          "An empty list from the caller is a real list: keep it",
+          "`if bag is None:` tests for the missing argument and nothing else",
+        ],
+        fix: {
+          task: "Change line 2 so that only a missing bag (`None`) gets a new list. Then the cup goes into `mine`.",
+          goal: { stdout: "['key', 'pen']\n['cup']\n", error: null },
+          goalText: "Prints `['key', 'pen']`, then `['cup']`",
+          hint: "Use `if bag is None:` and make the new list on the next line.",
+          solution: `def add_item(item, bag=None):
+    if bag is None:
+        bag = []
+    bag.append(item)
+    return bag
+
+box = ["key"]
+add_item("pen", box)
+print(box)
+mine = []
+add_item("cup", mine)
+print(mine)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A shared default on purpose",
+        intro: "The rule \"made one time, shared by every call\" can also be used **on purpose**: a dict default that remembers answers between calls. Watch the dict on the function card fill up.",
+        code: `def lookup(word, cache={}):
+    if word in cache:
+        return cache[word] + " (cached)"
+    print("working on", word)
+    cache[word] = word.upper()
+    return cache[word]
+
+print(lookup("tea"))
+print(lookup("cake"))
+print(lookup("tea"))
+print(lookup.__defaults__[0])
+`,
+        expect: {
+          stdout: "working on tea\nTEA\nworking on cake\nCAKE\nTEA (cached)\n{'tea': 'TEA', 'cake': 'CAKE'}\n",
+          error: null,
+        },
+        goals: [
+          "Use the shared default as a memory between calls",
+          "See where Python keeps the default: `__defaults__`",
+          "Know the clearer tools for a cache",
+        ],
+        glossary: [
+          ["Cache", "a dict of answers that were worked out before"],
+          ["Function card", "the function object; it keeps `cache` in `__defaults__`"],
+          ["Cache hit", "the answer is already in the cache: no work"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Same rule as the lesson: a default is made once. This time, we want that.",
+              [1, "Line one defines lookup. Its default cache is an empty dict, made right now, once, and kept on the function card."],
+            ],
+            title: "A dict that lives on the function",
+            body: `\`lookup\` does some work for a word: here, it makes the word upper case. It keeps each answer in \`cache\`.
+
+\`cache={}\` is made **one time**, when \`def\` runs. Every call shares it.`,
+          },
+          {
+            after: 1,
+            tag: "flow",
+            label: "First word",
+            say: [
+              [8, "Line eight asks for tea."],
+              [1, "A frame opens, and cache points to the dict on the function card. It's empty."],
+              [2, "Is tea in the cache? Not yet."],
+              [4, "So the function does the work, and says so on line four."],
+              [5, "Line five stores the answer in the cache: tea becomes TEA."],
+              [6, "And line six hands it back."],
+            ],
+            title: "The work is done, and kept",
+            body: `The cache is empty, so the function does the work. Line 5 puts the answer in the **shared** dict.
+
+The frame closes, but the dict is on the function card, so the answer stays.`,
+          },
+          {
+            after: 6,
+            nth: 2,
+            tag: "flow",
+            label: "Second word",
+            say: [
+              [9, "Line nine asks for cake."],
+              [1, "A new frame, but the same cache. It holds tea already."],
+              [2, "Cake is not in it."],
+              [5, "So, the work again, and cake goes into the cache too."],
+              [6, "Two answers are now kept on the function card."],
+            ],
+            title: "The cache grows",
+            body: `\`cake\` is new, so the function does the work and stores the answer.
+
+The cache now holds two answers: \`'tea'\` and \`'cake'\`.`,
+          },
+          {
+            after: 10,
+            tag: "surprise",
+            label: "Tea again",
+            sayAsk: "Line ten asks for tea again. What happens? One: the function does the work again, and prints working on tea. Two: it finds tea in the cache, and skips the work. Or three: the cache is empty, because it's a new call?",
+            sayAnswer: "It finds tea in the cache. Every call shares the one dict, and the first call left TEA in it.",
+            say: [
+              [1, "The frame opens. Cache is the same dict, with tea and cake."],
+              [2, "Is tea in the cache? Yes."],
+              [3, "So line three hands back the kept answer, with a note: cached. Line four never runs this time."],
+              [11, "Line eleven looks at the function card itself."],
+            ],
+            title: "A cache hit",
+            ask: {
+              question: "Line 10 asks for \"tea\" again. What happens?",
+              options: ["It does the work again", "It finds \"tea\" in the cache and skips the work", "The cache is empty in a new call"],
+              answer: 1,
+              explain: "Every call shares the one default dict. The first call left `'tea'` in it.",
+            },
+            body: `The shared dict remembered the first call. Line 3 returns the kept answer, and **no work** is done.
+
+This is the trap of the lesson, used on purpose.`,
+            key: "A mutable default keeps its changes between calls. Here that is the goal.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "The last line prints the default dict, straight from the function card: tea and cake, with their answers.",
+              "So the shared default can be a memory. But it's hidden in the def line, and easy to misread.",
+              "In real code, say it out loud. Use a cache from functools, or pass the cache in by name.",
+            ],
+            title: "The memory is on the function",
+            body: `\`lookup.__defaults__[0]\` is the dict that every call shared: \`{'tea': 'TEA', 'cake': 'CAKE'}\`.
+
+It works, but a reader can miss it. Clearer ways: \`@functools.cache\` on the function, or a dict that the caller passes in.`,
+            python: "`func.__defaults__` is a tuple of the default values, made when `def` ran.",
+          },
+        ],
+        takeaways: [
+          "A mutable default keeps its changes from call to call",
+          "Python keeps the defaults on the function object, in `__defaults__`",
+          "For a real cache, `@functools.cache` says what you mean",
+        ],
       },
     ],
   },
@@ -506,6 +1013,259 @@ print(sum_to(4))
         explain: "Python needs the value of `fact(n - 1)` first. The frame waits for it.",
       },
     ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The answer that never comes back",
+        intro: "This `power` function has a base case and a smaller call, so it looks right. But line 4 works out the answer and **forgets to return it**. Watch what the frames hand back.",
+        code: `def power(base, exp):
+    if exp == 0:
+        return 1
+    base * power(base, exp - 1)
+
+print(power(2, 3))
+`,
+        expect: { stdout: "", error: "TypeError" },
+        goals: [
+          "See a recursive call whose result is thrown away",
+          "Watch `None` travel back up the stack",
+          "Know why every path of a recursive function needs `return`",
+        ],
+        glossary: [
+          ["Base case", "`exp == 0`: the call that stops and returns 1"],
+          ["Lost answer", "a value that is worked out but not returned"],
+          ["Nothing back", "`None`: what a function returns when it reaches its end"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Two to the power of three is two times two times two: eight. Here's a recursive way to work it out.",
+              [1, "Line one defines power. If the exponent is zero, the answer is one. Otherwise, base times power of base with a smaller exponent. Now look at line four. Something is missing."],
+            ],
+            title: "Two to the power of three",
+            body: `\`power(2, 3)\` is \`2 * power(2, 2)\`, and so on down to the base case \`power(2, 0)\`, which is 1.
+
+Line 4 multiplies. Look at the start of that line.`,
+          },
+          {
+            after: 1,
+            tag: "flow",
+            label: "Going down",
+            say: [
+              [6, "Line six calls power of two and three."],
+              [1, "A frame opens: base two, exp three."],
+              [2, "Exp is not zero."],
+              [4, "So line four needs power of two and two first. The frame waits."],
+              [1, "A second frame: exp two."],
+              [4, "Not zero, so another call."],
+              [1, "Third frame: exp one."],
+              [4, "And one more call."],
+              [1, "Fourth frame. Exp is zero this time."],
+              [2, "Line two checks it."],
+            ],
+            title: "The frames stack up",
+            body: `The calls go down just as in the lesson: \`exp\` is 3, then 2, then 1, then 0.
+
+Four \`power\` frames wait on the stack. So far, nothing is wrong.`,
+          },
+          {
+            after: 2,
+            nth: 4,
+            tag: "surprise",
+            label: "Lost answer",
+            sayAsk: "The base case returns one. Now the frame with exp one does line four: two times one. What does that frame hand back? One: two. Two: None. Or three: one?",
+            sayAnswer: "None. Line four works out two, and then the function reaches its end with no return. The two is thrown away, and the call gives back None.",
+            say: [
+              [3, "The base case returns one, and its frame closes. That part is fine."],
+              [4, "The frame with exp one wakes up on line four. Two times one is two. But nothing returns it. The function ends, and hands back None."],
+            ],
+            title: "The answer is worked out, then dropped",
+            ask: {
+              question: "`power(2, 1)` runs line 4: `2 * 1` is 2. What does the call hand back?",
+              options: ["`2`", "`None`", "`1`"],
+              answer: 1,
+              explain: "Line 4 has no `return`. The value 2 is thrown away, and the function returns `None` at its end.",
+            },
+            body: `Line 4 is an expression with no \`return\`. Python works out \`2 * 1\`, and then forgets it.
+
+The function reaches its end, so the call returns \`None\`.`,
+            key: "A recursive call is only useful if its result is returned.",
+          },
+          {
+            after: 4,
+            nth: 4,
+            tag: "concept",
+            label: "The crash",
+            say: [
+              [4, "The next frame down, with exp two, gets None. Line four now runs two times None. Python can't do that, and raises a type error."],
+              [6, "No frame catches it. The error drops through every frame, back to line six, and the program stops."],
+            ],
+            title: "`2 * None`",
+            body: `\`power(2, 2)\` gets \`None\` from the call above, and line 4 runs \`2 * None\`: a **TypeError**.
+
+The error goes down through every frame, and line 6 never prints.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Type error: unsupported operand types for times, int and None type. Nothing was printed.",
+              "When a recursive function gives None, or a None error, check every path. Each one must return a value.",
+              "The right line four: return base times power of base, exp minus one.",
+            ],
+            title: "TypeError: the answer was never returned",
+            body: `\`TypeError: unsupported operand type(s) for *: 'int' and 'NoneType'\`.
+
+Line 4 must hand its answer back: \`return base * power(base, exp - 1)\`. Every path of the function needs a \`return\`.`,
+          },
+        ],
+        takeaways: [
+          "The result of a recursive call must be returned, not just worked out",
+          "A function that reaches its end returns `None`, and `None` travels up to the caller",
+          "The error shows in a different frame than the missing `return`",
+        ],
+        fix: {
+          task: "Line 4 works out the answer but does not hand it back. Fix it, so that line 6 prints 8.",
+          goal: { stdout: "8\n", error: null },
+          goalText: "Prints `8`",
+          hint: "Put `return` at the start of line 4.",
+          solution: `def power(base, exp):
+    if exp == 0:
+        return 1
+    return base * power(base, exp - 1)
+
+print(power(2, 3))
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Folders inside folders",
+        intro: "A folder can hold files and other folders, as deep as you like. A loop alone can't walk that, but recursion can: **one call per folder**.",
+        code: `folder = {"docs": {"a.txt": 3, "b.txt": 5}, "pic.png": 10}
+
+def size(item):
+    if isinstance(item, int):
+        return item
+    total = 0
+    for child in item.values():
+        total += size(child)
+    return total
+
+print(size(folder))
+`,
+        expect: { stdout: "18\n", error: null },
+        goals: [
+          "Walk nested data with a recursive function",
+          "See a loop and recursion work together",
+          "Find the base case in data: a file, not a folder",
+        ],
+        glossary: [
+          ["Folder", "a dict: names to files or other folders"],
+          ["File size", "an int: the base case"],
+          ["Tree", "nested data, where a part looks like the whole"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A small disk. Each folder is a dict, and each file is just its size, a number.",
+              [1, "Line one makes the top folder. It holds a folder called docs, with two files, and a picture of size ten."],
+              [3, "Line three defines size. If the item is a number, that's a file. Otherwise, it's a folder: add up the size of every child."],
+              [11, "Line eleven asks for the size of the whole thing."],
+            ],
+            title: "Files and folders",
+            body: `A folder is a dict. A file is an int: its size. \`docs\` is a folder **inside** the top folder.
+
+\`size\` has a base case for a file, and a loop over the children of a folder.`,
+          },
+          {
+            after: 11,
+            tag: "flow",
+            label: "Top folder",
+            say: [
+              [3, "A frame for size opens. Item is the top folder."],
+              [4, "Is it a number? No, it's a dict."],
+              [6, "So total starts at zero."],
+              [7, "The loop takes the first child: the docs folder."],
+              [8, "And line eight calls size on it. The top frame waits."],
+            ],
+            title: "Start with the top folder",
+            body: `The top folder is a dict, not an int, so \`size\` loops over its children.
+
+The first child is \`docs\`, another folder. Line 8 calls \`size\` again.`,
+          },
+          {
+            after: 8,
+            tag: "concept",
+            label: "Going deeper",
+            sayAsk: "Size of docs is now running, while the top call waits. In this program, how deep will the stack of size frames get? One: two frames. Two: three frames. Or three: four frames?",
+            sayAnswer: "Three frames. The top folder, then docs, then one file inside docs. A file is the base case, so it never goes deeper than that.",
+            say: [
+              [3, "A second size frame. Item is docs."],
+              [4, "Still a dict, so it loops too."],
+              [8, "Its first child is a dot txt. Line eight calls size on that."],
+              [3, "Third frame. Item is three, just a number."],
+              [5, "That's the base case. Line five returns three, with no new call."],
+            ],
+            title: "One frame per level",
+            ask: {
+              question: "`size(docs)` runs while the top call waits. How deep does the stack of `size` frames get?",
+              options: ["2 frames", "3 frames", "4 frames"],
+              answer: 1,
+              explain: "Top folder, then `docs`, then one file in `docs`. A file is the base case: no new call.",
+            },
+            body: `\`size(docs)\` loops over its own children. For \`a.txt\`, it calls \`size(3)\`.
+
+\`3\` is an int: the **base case**. It returns 3 with no new call.`,
+            key: "The depth of the stack follows the depth of the data.",
+          },
+          {
+            after: 5,
+            tag: "flow",
+            label: "Adding up",
+            say: [
+              [5, "Three goes back to the docs frame."],
+              [7, "Docs adds it to its total, and takes the next file."],
+              [8, "Size of b dot txt: five."],
+              [9, "The docs loop is done. Its total, eight, goes back to the top frame."],
+              [7, "The top frame adds eight, and the loop moves on to the picture."],
+              [8, "The picture is a number, so size returns ten at once."],
+              [5, "Base case again."],
+              [9, "The top total is three plus five plus ten, and line nine returns it."],
+            ],
+            title: "Each folder adds up its children",
+            body: `\`docs\` returns 3 + 5 = 8 to the top frame. The picture is a file, so it returns 10 at once.
+
+Each frame has its **own** \`total\`, and each one adds its own children.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Eighteen: three plus five inside docs, and ten for the picture.",
+              "Size never needs to know how deep the folders go. It handles one level, and calls itself for the rest. Add a folder inside docs, and the same code still works.",
+            ],
+            title: "18",
+            body: `\`size\` handled one level at a time, and called itself for each folder inside.
+
+This is where recursion shines: data that holds smaller copies of itself.`,
+          },
+        ],
+        takeaways: [
+          "Recursion fits nested data: a folder holds folders, a list holds lists",
+          "A loop walks the children of one level; the recursive call goes one level down",
+          "Each frame keeps its own `total`, so the sums do not mix",
+        ],
+      },
+    ],
   },
   {
     id: "closures",
@@ -691,6 +1451,263 @@ print(a(), b())
         options: ["Yes", "No"],
         answer: 1,
         explain: "Each call of `make_counter` has its own frame, so each closure has its own `count`.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "Three lambdas, one n",
+        intro: "A loop makes three small functions, one for each `n`. You expect `0`, `10`, `20`. But a closure keeps the **name** `n`, not its value at the time. Watch what `n` is when the lambdas finally run.",
+        code: `actions = []
+for n in range(3):
+    actions.append(lambda: n * 10)
+
+for act in actions:
+    print(act())
+`,
+        expect: { stdout: "20\n20\n20\n", error: null },
+        goals: [
+          "See that a function looks up an outer name when it runs, not when it is made",
+          "Explain why all three lambdas give the same answer",
+          "Fix it with a default value, which is made at once",
+        ],
+        glossary: [
+          ["Lambda", "a small function without a name: `lambda: n * 10`"],
+          ["Late binding", "the value of `n` is looked up when the function runs"],
+          ["Snapshot", "`lambda n=n:`: a default value, made when the lambda is made"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "We want three small functions. The first gives zero, the next gives ten, the last gives twenty.",
+              [1, "Line one makes an empty list for them."],
+              [2, "Line two loops n over zero, one and two."],
+            ],
+            title: "Three functions in a loop",
+            body: `Each time round the loop, line 3 makes a **lambda**, a small function, and puts it in the list.
+
+The plan: each lambda gives \`n * 10\` for the \`n\` of its own turn.`,
+          },
+          {
+            after: 2,
+            tag: "flow",
+            label: "Making them",
+            say: [
+              [3, "N is zero. Line three makes a lambda and appends it. Note that the body, n times ten, does not run now."],
+              [2, "N becomes one."],
+              [3, "A second lambda goes into the list."],
+              [2, "N becomes two."],
+              [3, "And a third."],
+              [2, "The loop is done. Look at the global frame: n is still there, and it is two."],
+              [5, "Now line five loops over the three functions."],
+            ],
+            title: "Three lambdas, and `n` ends at 2",
+            body: `Line 3 runs three times and makes three lambdas. None of them runs yet: a lambda's body runs only when it is called.
+
+After the loop, the name \`n\` still exists, and it points to **2**.`,
+          },
+          {
+            after: 5,
+            tag: "surprise",
+            label: "First call",
+            sayAsk: "The first lambda was made when n was zero. Now it is called. What does it give back? One: zero. Two: twenty. Or three: an error, because that n is gone?",
+            sayAnswer: "Twenty. The lambda did not keep the value zero. It keeps the name n, and looks it up now. Now n is two, so it gives twenty.",
+            say: [
+              [6, "Line six calls the first lambda."],
+              [3, "Its frame opens, and it needs n. It looks the name up right now, and finds n is two. Two times ten."],
+              [5, "Twenty is printed. On to the next lambda."],
+            ],
+            title: "The lambda reads `n` now",
+            ask: {
+              question: "The first lambda was made when `n` was 0. What does it return now?",
+              options: ["`0`", "`20`", "An error: that `n` is gone"],
+              answer: 1,
+              explain: "A function keeps the name `n`, not its value. It looks the name up when it runs, and now `n` is 2.",
+            },
+            body: `A function does not copy the outer values it uses. It keeps the **name** \`n\`, and looks it up **when it runs**.
+
+The loop is over, so \`n\` is 2, and the first lambda gives 20.`,
+            key: "A closure looks up outer names when it runs, not when it is made.",
+          },
+          {
+            after: 6,
+            nth: 2,
+            tag: "concept",
+            label: "Same n",
+            say: [
+              [3, "The second lambda runs, and looks up the same n. Still two."],
+              [6, "Twenty again. And the third lambda?"],
+              [3, "Same name, same value."],
+              [5, "Twenty, for the third time."],
+            ],
+            title: "One `n` for all three",
+            body: `All three lambdas look up the **same** name \`n\`. There is only one \`n\`, and it is 2.
+
+So they all give the same answer.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Twenty, twenty, twenty. Not zero, ten, twenty.",
+              "The fix is to take a snapshot of n when each lambda is made. Write lambda n equals n, colon, n times ten.",
+              "A default value is made once, when the lambda is made. You saw that rule in the mutable default lesson. Here it helps.",
+            ],
+            title: "20, 20, 20",
+            body: `Every lambda read \`n\` after the loop ended.
+
+Take a snapshot with a default value, which is made when the lambda is made: \`lambda n=n: n * 10\`. Or build each function in a factory, like \`make_counter\`.`,
+          },
+        ],
+        takeaways: [
+          "A closure keeps outer **names**, and reads their values when it runs",
+          "Functions made in a loop all see the last value of the loop name",
+          "`lambda n=n: ...` takes a snapshot, because a default is made at once",
+        ],
+        fix: {
+          task: "Change line 3 so that each lambda keeps the `n` of its own turn. Then the program prints 0, 10 and 20.",
+          goal: { stdout: "0\n10\n20\n", error: null },
+          goalText: "Prints `0`, `10`, `20`",
+          hint: "Give the lambda a default value: `lambda n=n: n * 10`.",
+          solution: `actions = []
+for n in range(3):
+    actions.append(lambda n=n: n * 10)
+
+for act in actions:
+    print(act())
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A wrapper that counts calls",
+        intro: "A closure can wrap **another function**: it keeps that function and a counter in its backpack. This is how decorators work, without the `@` yet.",
+        code: `def counted(func):
+    calls = 0
+    def wrapper(x):
+        nonlocal calls
+        calls += 1
+        print("call", calls, "of", func.__name__)
+        return func(x)
+    return wrapper
+
+def double(x):
+    return x * 2
+
+double = counted(double)
+print(double(5))
+print(double(7))
+`,
+        expect: { stdout: "call 1 of double\n10\ncall 2 of double\n14\n", error: null },
+        goals: [
+          "Pass a function into a factory and get a new function back",
+          "See a closure keep two names: `func` and `calls`",
+          "Understand the idea behind a decorator",
+        ],
+        glossary: [
+          ["Wrapper", "a function that calls another function and adds a step"],
+          ["Backpack", "the closure: `func` and `calls`"],
+          ["Decorator", "`@counted` above `def`: the same as `double = counted(double)`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "We want to count how often a function is called, without changing the function itself.",
+              [1, "Line one defines counted. It takes a function, and builds a wrapper around it."],
+              [10, "Line ten defines double, a plain function."],
+              [13, "And line thirteen wraps it."],
+            ],
+            title: "Count the calls, keep the function",
+            body: `\`counted\` is a **factory**, like \`make_counter\`. It takes a function \`func\` and returns a new function \`wrapper\`.
+
+\`wrapper\` counts the call, then calls \`func\`.`,
+          },
+          {
+            after: 13,
+            tag: "concept",
+            label: "Wrapping",
+            sayAsk: "Line thirteen sets double to what counted gives back. After that, what does the name double point to? One: the old double, as before. Two: the wrapper, which carries the old double in its backpack. Or three: a copy of double?",
+            sayAnswer: "The wrapper. The name double now points to wrapper, and the old double lives on, in the wrapper's backpack, as func.",
+            say: [
+              [1, "A frame for counted opens. Func points to the double function."],
+              [2, "Calls starts at zero."],
+              [3, "Line three builds wrapper. It uses calls and func from this frame, so it packs both in its backpack."],
+              [8, "Line eight returns wrapper, and the frame of counted closes."],
+              [14, "Look at the global frame: the name double now points to wrapper. The old double is only reachable from the backpack."],
+            ],
+            title: "The name `double` now points to the wrapper",
+            ask: {
+              question: "After line 13, what does the name `double` point to?",
+              options: ["The old `double`, as before", "`wrapper`, which keeps the old `double` as `func`", "A copy of `double`"],
+              answer: 1,
+              explain: "`counted` returns `wrapper`, and line 13 points `double` to it. The old function lives on in the closure as `func`.",
+            },
+            body: `\`counted(double)\` returns \`wrapper\`, and line 13 gives it the name \`double\`.
+
+The old function is not lost: \`wrapper\` keeps it in its closure as \`func\`, next to \`calls\`.`,
+            key: "A closure can keep a function, not only a number.",
+          },
+          {
+            after: 14,
+            tag: "flow",
+            label: "First call",
+            say: [
+              [3, "Line fourteen calls double with five. But double is the wrapper now, so a wrapper frame opens."],
+              [5, "Nonlocal calls lets line five change the calls in the backpack. It becomes one."],
+              [6, "Line six prints: call one of double."],
+              [7, "Line seven calls func, the original double, with five."],
+              [10, "A frame for the original double, on top of the wrapper."],
+              [11, "Five times two: ten."],
+              [7, "Ten goes back to the wrapper, and the wrapper hands it on. Line fourteen prints ten."],
+            ],
+            title: "The wrapper counts, then calls `func`",
+            body: `Each call goes to \`wrapper\` first. It adds 1 to \`calls\` in the closure, prints a line, and then calls the original function.
+
+The answer of \`func(x)\` goes back through the wrapper to the caller.`,
+            python: "`func.__name__` is the name from the `def` line: `'double'`.",
+          },
+          {
+            after: 15,
+            tag: "flow",
+            label: "Second call",
+            say: [
+              [3, "Line fifteen calls double with seven. A new wrapper frame, but the same backpack."],
+              [6, "Calls was one, and now it's two. Call two of double."],
+              [10, "The original double runs again."],
+              [7, "Fourteen comes back through the wrapper."],
+            ],
+            title: "The count goes on",
+            body: `The second call sees \`calls = 1\` in the closure, and makes it 2.
+
+The wrapper frames come and go. The backpack with \`func\` and \`calls\` stays.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Call one, ten. Call two, fourteen. The function still doubles, and now it also counts.",
+              "This pattern has a name: a decorator. Python lets you write at counted on the line above def double. That does exactly what line thirteen did here.",
+            ],
+            title: "A function with a memory, around another function",
+            body: `\`wrapper\` kept two names in its closure: the original function and the counter.
+
+Python has a short form for line 13: write \`@counted\` on the line above \`def double(x):\`. That is a **decorator**.`,
+            key: "A decorator is a closure that wraps a function.",
+          },
+        ],
+        takeaways: [
+          "A factory can take a function and return a new function that wraps it",
+          "The closure keeps both the wrapped function and its own state",
+          "`@counted` above `def` is short for `double = counted(double)`",
+        ],
       },
     ],
   },
