@@ -7,6 +7,7 @@ import { LESSONS } from "../src/lessons/index.ts";
 import { missOutcome } from "../src/lessons/outcome.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { sceneStarts } from "../src/lessons/scenes.ts";
+import { lessonStories } from "../src/lessons/types.ts";
 import { codeMarks, cueLine, cueText, recordedTexts, sceneCues, voiceKey } from "../src/lessons/voice.ts";
 import { basicStory, MAX_MIDDLE } from "../src/trace/basicStory.ts";
 import { EXPLAINED } from "../src/trace/concepts.ts";
@@ -112,12 +113,41 @@ for (const lesson of LESSONS) {
     sceneInfo = `, scenes at steps ${starts.map((x) => (x === null ? "?" : x + 1)).join(" ")}`;
   }
 
+  // The other programs of the lesson: the pitfall and going deeper.
+  const kinds = (lesson.samples ?? []).map((x) => x.kind);
+  if (kinds.length && kinds.join(" ") !== ["pitfall", "deeper"].slice(0, kinds.length).join(" "))
+    fail(lesson, `samples must be "pitfall" then "deeper", not ${kinds.join(", ")}`);
+  for (const sample of lesson.samples ?? []) {
+    const who = { id: `${lesson.id}/${sample.kind}` };
+    if (!sample.title || !sample.intro) fail(who, "title and intro are required");
+    if (sample.code === lesson.code) fail(who, "the code is the same as the lesson code");
+    const st = trace(sample.code, sample.stdin);
+    const sm = missOutcome(sample.expect, st);
+    if (sm) fail(who, `code: ${sm} stdout=${JSON.stringify(st.stdout)} error=${st.error?.type ?? null}`);
+    checkUniform(who, sample);
+    const sc = sample.scenes;
+    if (sc.length < 3 || sc.length > 8) fail(who, `has ${sc.length} scenes (use 3 to 8)`);
+    if (sc[0] && sc[0].after !== 0) fail(who, "the first scene must start at the first step (after: 0)");
+    const starts = sceneStarts(sc, st);
+    starts.forEach((at, i) => {
+      const name = `scene ${i + 1} "${sc[i].label}"`;
+      if (at === null) fail(who, `${name} never starts (line ${sc[i].after} run ${sc[i].nth ?? 1} is not after the scene before)`);
+      if (sc[i].label.length > 14) fail(who, `${name}: the label is longer than 14 characters`);
+      if (!sc[i].title || !sc[i].body) fail(who, `${name}: title and body are required`);
+      if (sc[i].ask) checkChoice(who, `${name} ask`, sc[i].ask);
+    });
+    const known = starts.filter((x) => x !== null);
+    if (new Set(known).size !== known.length) fail(who, "two scenes start at the same step");
+    checkVoice(who, sc, starts, st);
+    sceneInfo += `; ${sample.kind}: ${st.steps.length} steps, scenes at ${starts.map((x) => (x === null ? "?" : x + 1)).join(" ")}`;
+  }
+
   const s = trace(lesson.tweak.solution, lesson.stdin);
   const sMiss = missOutcome(lesson.tweak.goal, s);
   if (sMiss) fail(lesson, `tweak solution: ${sMiss} stdout=${JSON.stringify(s.stdout)} error=${s.error?.type ?? null}`);
   if (!missOutcome(lesson.tweak.goal, t)) fail(lesson, "the starter code already meets the tweak goal");
 
-  console.log(`${problems.some((p) => p.startsWith(lesson.id + ":")) ? "FAIL" : "PASS"} L${lesson.level} ${lesson.id} (${t.steps.length} steps${sceneInfo})`);
+  console.log(`${problems.some((p) => p.startsWith(lesson.id + ":") || p.startsWith(lesson.id + "/")) ? "FAIL" : "PASS"} L${lesson.level} ${lesson.id} (${t.steps.length} steps${sceneInfo})`);
 }
 
 // The written stories of playground examples: the same scene rules, with up to 10 scenes.
@@ -168,6 +198,7 @@ for (const ex of EXAMPLES) {
   };
   const programs = [
     ...LESSONS.map((l) => [l.id, l.code, l.stdin]),
+    ...LESSONS.flatMap((l) => (l.samples ?? []).map((x) => [`${l.id}/${x.kind}`, x.code, x.stdin])),
     ...EXAMPLES.map((e) => [e.id, e.code, e.stdin]),
     ...Object.entries(extra).map(([id, [code]]) => [id, code, ""]),
   ];
@@ -239,7 +270,7 @@ for (const ex of EXAMPLES) {
 {
   const index = "public/voice/index.json";
   const have = new Set(existsSync(index) ? JSON.parse(readFileSync(index, "utf8")).clips : []);
-  const stories = [...LESSONS.filter((l) => l.scenes).map((l) => l.scenes), ...EXAMPLES.filter((e) => e.story).map((e) => e.story.scenes)];
+  const stories = [...LESSONS.flatMap(lessonStories), ...EXAMPLES.filter((e) => e.story).map((e) => e.story.scenes)];
   const missing = recordedTexts(stories).filter((text) => !have.has(voiceKey(text)));
   if (missing.length) problems.push(`voice: ${missing.length} spoken texts have no recording. Run: make voice`);
   else console.log(`voice: all ${have.size} spoken texts are recorded`);

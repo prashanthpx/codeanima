@@ -457,6 +457,17 @@ kbd { font: 12px var(--mono); border: 1px solid var(--border); border-bottom-wid
 .verdict { padding: 8px 10px; border-radius: 6px; display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .verdict.is-right { background: var(--ran); box-shadow: inset 3px 0 0 var(--t-number); }
 .verdict.is-wrong { background: var(--error-soft); box-shadow: inset 3px 0 0 var(--error); }
+/* The programs of a lesson: the right way, the pitfall, going deeper. */
+.programs { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; }
+.program-tab { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 14px; font-size: 12.5px; }
+.program-tab.on { font-weight: 600; border-color: var(--accent); background: var(--accent-soft); }
+.program-mark { font-weight: 700; }
+.program-tab.is-right .program-mark { color: var(--t-number); }
+.program-tab.is-pitfall .program-mark { color: var(--error); }
+.program-tab.is-deeper .program-mark { color: var(--accent); }
+.program-intro { padding: 6px 10px; border-radius: 6px; width: 100%; font-family: var(--sans); font-size: 14px; }
+.program-intro.is-pitfall { background: var(--error-soft); box-shadow: inset 3px 0 0 var(--error); }
+.program-intro.is-deeper { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .hint { width: 100%; }
 .hint summary { cursor: pointer; color: var(--accent); }
 .hint p { margin-top: 6px; }

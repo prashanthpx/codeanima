@@ -116,6 +116,36 @@ export interface Lesson {
   };
   /** Beat 5. */
   check: Choice[];
+  /**
+   * More programs for the same idea, shown as tabs in the Watch beat. The lesson code is
+   * the first tab: the right way, in a simple program. Then, in this order:
+   *   - "pitfall": a mistake that people make, and why it goes wrong;
+   *   - "deeper": the same idea in a bigger, realistic program.
+   * Each program has its own written story, with the same rules as the lesson story.
+   */
+  samples?: Sample[];
+}
+
+export type SampleKind = "pitfall" | "deeper";
+
+export interface Sample {
+  kind: SampleKind;
+  title: string;
+  /** One or two sentences above the story: what this program shows. Supports `code` and **bold**. */
+  intro: string;
+  code: string;
+  stdin?: string;
+  /** Proved by the lesson check script. */
+  expect: Outcome;
+  goals: string[];
+  glossary: Glossary;
+  scenes: Scene[];
+  takeaways: string[];
+}
+
+/** The written stories of a lesson: its own, then one for each sample program. */
+export function lessonStories(lesson: Lesson): Scene[][] {
+  return [...(lesson.scenes ? [lesson.scenes] : []), ...(lesson.samples ?? []).map((s) => s.scenes)];
 }
 
 export interface Level {

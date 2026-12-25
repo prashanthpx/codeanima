@@ -332,6 +332,421 @@ print(a)
     ],
   },
   {
+    id: "sort-and-sorted",
+    level: 2,
+    title: "sort() and sorted()",
+    summary: "`sorted()` makes a new sorted list. `.sort()` changes the list itself and gives back None.",
+    hook: `Python has two ways to sort a list, and they look almost the same:
+
+- \`sorted(scores)\` makes a **new** list and leaves \`scores\` as it was.
+- \`scores.sort()\` changes **the same** list, and gives back nothing.
+
+Mixing them up is one of the most common bugs in Python. Watch both, then see the bug, then a real ranking.`,
+    code: `scores = [70, 95, 82]
+ranked = sorted(scores)
+print(ranked)
+print(scores)
+scores.sort()
+print(scores)
+`,
+    expect: { stdout: "[70, 82, 95]\n[70, 95, 82]\n[70, 82, 95]\n", error: null },
+    predict: {
+      question: "What does line 4, `print(scores)`, print?",
+      options: ["`[70, 95, 82]`", "`[70, 82, 95]`", "`None`"],
+      answer: 0,
+      explain: "`sorted(scores)` made a new list for `ranked`. It did not touch `scores`, so line 4 prints the old order.",
+    },
+    minutes: 8,
+    goals: [
+      "Use `sorted()` to get a new sorted list and keep the original",
+      "Use `.sort()` to sort a list in place",
+      "Know which one gives back `None`",
+    ],
+    glossary: [
+      ["New list", "`sorted(scores)`: a copy in order"],
+      ["Sort in place", "`scores.sort()`: the same list changes"],
+      ["Nothing back", "`None`: what `.sort()` returns"],
+    ],
+    scenes: [
+      {
+        after: 0,
+        tag: "setup",
+        label: "The setup",
+        say: [
+          "Three test scores, in the order they came in. We want them from low to high.",
+          [1, "Line one makes the list: 70, 95 and 82. Python has two tools to sort it, and this program uses both."],
+        ],
+        title: "Three scores, two ways to sort",
+        body: `Line 1 makes a list of three scores. Line 2 sorts with \`sorted()\`, and line 5 sorts with \`.sort()\`.
+
+Watch the stage: count the lists after each one.`,
+      },
+      {
+        after: 1,
+        tag: "concept",
+        label: "sorted()",
+        sayAsk: "Line two calls sorted, with scores. What happens to the list scores? One: it stays the same, and sorted makes a new list. Two: scores gets sorted too. Or three: scores becomes None?",
+        sayAnswer: "It stays the same. Sorted reads the list, builds a brand new list in order, and gives that back. The old list is not touched.",
+        say: [
+          "On the stage there is one list, with the name scores.",
+          [2, "Line two passes it to sorted, and gives the answer the name ranked."],
+        ],
+        title: "`sorted()` builds a new list",
+        ask: {
+          question: "Line 2 runs `ranked = sorted(scores)`. What happens to `scores`?",
+          options: ["It stays the same; `sorted` makes a new list", "It gets sorted too", "It becomes `None`"],
+          answer: 0,
+          explain: "`sorted()` reads the list and builds a new one in order. The original list does not change.",
+        },
+        body: `\`sorted()\` takes any sequence, makes a **new list** with the same items in order, and gives it back.
+
+Here the new list gets the name \`ranked\`.`,
+        python: "`sorted(iterable)` is a built-in function. It returns a new `list` and never changes its argument.",
+      },
+      {
+        after: 2,
+        tag: "flow",
+        label: "Two lists",
+        say: [
+          "Now there are two lists on the stage. Ranked points to the new one, in order. Scores still points to the old one.",
+          [3, "Line three prints ranked: 70, 82, 95."],
+          [4, "And line four prints scores. It's still 70, 95, 82. The original order is safe."],
+        ],
+        title: "Two lists, two orders",
+        body: `\`ranked\` is \`[70, 82, 95]\`. \`scores\` is still \`[70, 95, 82]\`.
+
+Use \`sorted()\` when you need the sorted list **and** the original order.`,
+        key: "`sorted()` gives you a new list. The original stays as it was.",
+      },
+      {
+        after: 4,
+        tag: "surprise",
+        label: ".sort()",
+        sayAsk: "Line five calls scores dot sort. What does it do? One: it sorts the same list, in place. Two: it makes a third list. Or three: nothing, because the answer is not stored?",
+        sayAnswer: "It sorts the same list, in place. Sort is a method of the list. It moves the items around inside the list, and makes no new list.",
+        say: [
+          "Now the other tool. Sort is a method that belongs to the list itself.",
+          [5, "Line five calls it on scores, and does not store any answer."],
+        ],
+        title: "`.sort()` changes the list itself",
+        ask: {
+          question: "Line 5 runs `scores.sort()`. What does it do?",
+          options: ["It sorts the same list, in place", "It makes a third list", "Nothing, because the result is not stored"],
+          answer: 0,
+          explain: "`.sort()` is a method of the list. It moves the items inside the list. No new list is made.",
+        },
+        body: `\`.sort()\` is a **method** of the list. It changes the order of the items **inside** the list.
+
+There is no result to store: the list itself is the result.`,
+      },
+      {
+        after: 5,
+        tag: "concept",
+        label: "In place",
+        say: [
+          "Look at the stage. Still two lists, not three. The list of scores is now in order: 70, 82, 95.",
+          "Sort changed the list in place. It gave back None, and the program did not keep it. That's the right way to use it.",
+          [6, "Line six prints scores, now sorted."],
+        ],
+        title: "Same list, new order",
+        body: `\`scores\` points to the **same** list as before, but its items are now in order. No third list appeared.
+
+\`.sort()\` gives back \`None\`. That is fine here, because line 5 does not store the result.`,
+        python: "`list.sort()` sorts in place and returns `None`. Only lists have it: a tuple or a string has no `.sort()`.",
+        key: "`.sort()` changes the list and returns `None`.",
+      },
+      {
+        after: "end",
+        tag: "result",
+        label: "Result",
+        say: [
+          "Three lines of output. Ranked, a new sorted list. Scores, untouched. Then scores again, after it sorted itself.",
+          "So: sorted gives you a new list. Sort changes the list you have. Next, the pitfall tab shows what goes wrong when you mix them up.",
+        ],
+        title: "Two tools, two results",
+        body: `\`sorted(scores)\` gave a new list. \`scores.sort()\` changed the list in place.
+
+Open **The pitfall** above to see the most common mistake with \`.sort()\`.`,
+      },
+    ],
+    takeaways: [
+      "`sorted(x)` returns a new list and keeps `x` as it was",
+      "`x.sort()` sorts the list in place and returns `None`",
+      "Both take `reverse=True` for high to low",
+    ],
+    tweak: {
+      task: "Change line 2 so that `ranked` goes from **high to low**. Keep `scores` as it was on line 4.",
+      goal: { stdout: "[95, 82, 70]\n[70, 95, 82]\n[70, 82, 95]\n", error: null },
+      goalText: "Line 3 prints `[95, 82, 70]`",
+      hint: "`sorted()` takes a second argument: `reverse=True`.",
+      solution: `scores = [70, 95, 82]
+ranked = sorted(scores, reverse=True)
+print(ranked)
+print(scores)
+scores.sort()
+print(scores)
+`,
+    },
+    check: [
+      {
+        question: "What does `nums.sort()` return?",
+        options: ["The sorted list", "`None`", "A sorted copy"],
+        answer: 1,
+        explain: "`.sort()` changes the list in place and returns `None`.",
+      },
+      {
+        question: "You need a sorted list, and you must keep the original order too. What do you use?",
+        options: ["`sorted(nums)`", "`nums.sort()`", "`nums = nums.sort()`"],
+        answer: 0,
+        explain: "`sorted()` makes a new list. The original list does not change.",
+      },
+      {
+        question: "`sorted(words, key=len)`. What does `key=len` do?",
+        options: [
+          "Python calls `len` on each word and sorts by the results",
+          "It sorts the lengths instead of the words",
+          "It removes the short words",
+        ],
+        answer: 0,
+        explain: "The key function gives a value for each item. Python sorts the items by those values. The result still holds the words.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The list that disappears",
+        intro: "`scores = scores.sort()` looks right, but it throws the list away. Watch where the name `scores` points after line 2.",
+        code: `scores = [70, 95, 82]
+scores = scores.sort()
+print(scores)
+print(scores[0])
+`,
+        expect: { stdout: "None\n", error: "TypeError" },
+        goals: ["See why `x = x.sort()` loses the list", "Read the error that it causes later", "Know the two correct forms"],
+        glossary: [
+          ["Nothing back", "`None`: what `.sort()` returns"],
+          ["Lost object", "an object that no name points to"],
+          ["Not subscriptable", "`None[0]`: None has no slots"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "The same three scores. This time, the program wants to sort them and keep the result.",
+              [1, "Line one makes the list, and the name scores points to it."],
+            ],
+            title: "Sort, and keep the result",
+            body: `The programmer wants \`scores\` to be sorted. Line 2 looks like the way to do it.
+
+It is a bug. Find out where the list goes.`,
+          },
+          {
+            after: 1,
+            tag: "concept",
+            label: "The bug line",
+            sayAsk: "Line two sorts the list, then stores the result back in scores. After this line, what does scores point to? One: the sorted list. Two: None. Or three: the old list, not sorted?",
+            sayAnswer: "Scores points to None. Sort did sort the list, but sort gives back None, and line two pins the name scores on that None.",
+            say: [
+              "Line two looks natural. Many people write it exactly like this.",
+              [2, "Watch the arrow from scores when it runs."],
+            ],
+            title: "`scores = scores.sort()`",
+            ask: {
+              question: "After line 2, what does `scores` point to?",
+              options: ["The sorted list `[70, 82, 95]`", "`None`", "The old list, not sorted"],
+              answer: 1,
+              explain: "`.sort()` sorts the list and returns `None`. Line 2 then gives the name `scores` to that `None`.",
+            },
+            body: `Python runs the right side first: \`scores.sort()\` sorts the list **in place**, and returns \`None\`.
+
+Then the \`=\` gives the name \`scores\` to the result: to \`None\`.`,
+          },
+          {
+            after: 2,
+            tag: "surprise",
+            label: "List lost",
+            say: [
+              "There it is. The arrow from scores now goes to None.",
+              "And the list? It was sorted, 70, 82, 95. But no name points to it any more. The program can never reach it again, and Python will throw it away.",
+              [3, "Line three prints scores."],
+            ],
+            title: "The sorted list has no name",
+            body: `\`scores\` now points to \`None\`. The list **was** sorted, but no name points to it, so the program cannot reach it. Python removes it.
+
+There is no error yet. The bug waits.`,
+            key: "`x = x.sort()` sorts the list and then throws it away.",
+          },
+          {
+            after: 3,
+            tag: "flow",
+            label: "Error later",
+            say: [
+              "It prints None. Still no error, so the bug is easy to miss.",
+              [4, "Line four asks for the first score, scores at zero. But None has no slots."],
+            ],
+            title: "The error comes later",
+            body: `Line 3 prints \`None\`. Line 4 asks for \`scores[0]\`, but \`None\` has no slots.
+
+The error shows on line 4, but the bug is on line 2.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Type error: None type object is not subscriptable. In plain words: you asked for a slot of None.",
+              "When you see this error, look for a line that stored the result of sort, append, or another method that changes a list.",
+              "Two correct forms: call scores dot sort on its own line. Or write scores equals sorted, with scores.",
+            ],
+            title: "TypeError at line 4, bug at line 2",
+            body: `\`TypeError: 'NoneType' object is not subscriptable\`: the program asked for a slot of \`None\`.
+
+Write one of these instead:
+- \`scores.sort()\` on its own line, or
+- \`scores = sorted(scores)\`.
+
+The same bug comes from \`x = x.append(4)\`, \`x = x.reverse()\` and \`x = x.extend(...)\`: each one returns \`None\`.`,
+          },
+        ],
+        takeaways: [
+          "`x = x.sort()` makes `x` point to `None`, and the sorted list is lost",
+          "The error shows up later, on the line that uses `x`",
+          "`append`, `extend`, `reverse` and `sort` all return `None`",
+        ],
+      },
+      {
+        kind: "deeper",
+        title: "A ranking table",
+        intro: "A real ranking: sort players by score from high to low, and by name when two scores are equal. A **key function** tells `sorted()` what to compare.",
+        code: `players = [("cy", 82), ("ben", 95), ("ana", 82), ("dee", 70)]
+
+def rank(player):
+    name, score = player
+    return (-score, name)
+
+table = sorted(players, key=rank)
+for place, (name, score) in enumerate(table, start=1):
+    print(place, name, score)
+`,
+        expect: { stdout: "1 ben 95\n2 ana 82\n3 cy 82\n4 dee 70\n", error: null },
+        goals: [
+          "Sort with a key function: `sorted(items, key=rank)`",
+          "Sort high to low with a minus sign in the key",
+          "Break a tie with a second value in a tuple",
+        ],
+        glossary: [
+          ["Sort key", "`key=rank`: the value that Python compares"],
+          ["Tie-break", "a second item in the key tuple"],
+          ["Place number", "`enumerate(table, start=1)`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Four players, each a tuple of a name and a score. We want a ranking table.",
+              [1, "Line one makes the list of players. Cy and ana both have 82, so we need a rule for a tie."],
+              [3, "Line three defines rank. It will tell Python what to compare for each player."],
+              [7, "Line seven calls sorted, and passes rank as the key."],
+            ],
+            title: "Four players, one ranking",
+            body: `Each player is a tuple: \`(name, score)\`. The rules: the highest score first; for the same score, the names in A to Z order.
+
+\`rank\` turns these rules into a value that Python can compare.`,
+          },
+          {
+            after: 7,
+            tag: "concept",
+            label: "Key calls",
+            sayAsk: "How many times will Python call rank? One: one time. Two: four times, one for each player. Or three: each time it compares two players?",
+            sayAnswer: "Four times, one for each player. Sorted calls the key function once for each item, keeps the keys, and then compares only the keys.",
+            say: [
+              [4, "The first call gets cy, with 82. Line four unpacks the tuple into name and score."],
+              [5, "Line five gives back the key: minus 82, then cy. The minus turns a high score into a small number, so high scores come first."],
+              [4, "Next, ben, with 95."],
+              [5, "His key is minus 95, ben. The smallest number so far."],
+              [4, "Then ana, with 82."],
+              [5, "Minus 82, ana. The same number as cy, so the name will decide."],
+              [4, "And dee, with 70."],
+              [5, "Minus 70, dee."],
+            ],
+            title: "`sorted` calls `rank` for each player",
+            ask: {
+              question: "How many times will Python call `rank`?",
+              options: ["1 time", "4 times, one for each player", "Each time it compares two players"],
+              answer: 1,
+              explain: "`sorted()` calls the key function one time for each item. Then it compares only the keys.",
+            },
+            body: `Watch the stack: \`rank\` gets one player, and returns a tuple \`(-score, name)\`.
+
+Python sorts from small to large. \`-95\` is smaller than \`-82\`, so the highest score comes first.`,
+            python: "`key=rank` passes the function itself, with no `()`. `sorted()` calls it for each item.",
+          },
+          {
+            after: 5,
+            nth: 8,
+            tag: "surprise",
+            label: "The tie",
+            sayAsk: "Ana and cy both have 82. In the table, who comes first? One: cy, because cy was first in the list. Two: ana, because the name decides. Or three: it changes from run to run?",
+            sayAnswer: "Ana comes first. Python compares tuples one item at a time. Both start with minus 82, so it compares the next item, the names, and ana comes before cy.",
+            say: [
+              "Now sorted has four keys, and it compares them. Tuples compare item by item, from the left.",
+              [8, "Line eight walks through the table, with a place number from enumerate."],
+              [9, "First place: ben, with 95."],
+            ],
+            title: "Tuples compare item by item",
+            ask: {
+              question: "`ana` and `cy` both have 82. Who comes first?",
+              options: ["`cy`: it was first in the list", "`ana`: the name decides", "It changes from run to run"],
+              answer: 1,
+              explain: "The keys are `(-82, 'ana')` and `(-82, 'cy')`. The first items are equal, so Python compares the names.",
+            },
+            body: `The keys are \`(-95, 'ben')\`, \`(-82, 'ana')\`, \`(-82, 'cy')\` and \`(-70, 'dee')\`.
+
+Python compares the first items. When they are equal, it compares the second items: the names.`,
+            key: "A tuple key sorts by its first item, then by the next one for a tie.",
+          },
+          {
+            after: 9,
+            tag: "flow",
+            label: "The table",
+            say: [
+              [8, "Enumerate gives place two, and the next tuple, which unpacks into name and score."],
+              [9, "Place two: ana, 82."],
+              [8, "Place three comes next."],
+              [9, "Cy, also 82, after ana."],
+              [8, "And the last place."],
+              [9, "Dee, with 70."],
+            ],
+            title: "Place, name, score",
+            body: `\`enumerate(table, start=1)\` gives a place number with each tuple. \`(name, score)\` unpacks the tuple in the same line.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "The ranking table: ben, ana, cy, dee.",
+              "One key function did all the work. Minus score for high to low, and the name to break the tie. And players, the original list, never changed.",
+            ],
+            title: "One key, a full ranking",
+            body: `\`sorted(players, key=rank)\` gave a new list in ranking order. \`players\` did not change.
+
+The same key works with \`players.sort(key=rank)\` to sort in place.`,
+          },
+        ],
+        takeaways: [
+          "`key=f` makes Python call `f` one time for each item and sort by the results",
+          "A minus sign in the key sorts numbers from high to low",
+          "A tuple key breaks a tie with its next item",
+        ],
+      },
+    ],
+  },
+  {
     id: "shallow-and-deep-copy",
     level: 2,
     title: "Shallow and deep copy",

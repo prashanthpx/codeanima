@@ -337,7 +337,7 @@ await page.waitForTimeout(3500);
 check(demoAt !== (await page.textContent(".hero-demo figcaption")), `the landing demo plays by itself: ${demoAt.trim().slice(0, 14)}…`);
 await page.screenshot({ path: `${OUT}/landing.png` });
 check((await count(".land-stats dd")) === 4, "the landing page shows 4 numbers about the course");
-check((await count(".level-card")) === 5 && (await count(".level-card ol a")) === 23, "the landing page shows 5 level cards with 23 lessons");
+check((await count(".level-card")) === 5 && (await count(".level-card ol a")) === 24, "the landing page shows 5 level cards with 24 lessons");
 await page.fill(".land-search input", "recursion");
 check((await page.textContent(".land-search .search-hit.on"))?.includes("Recursion and the call stack"), "the landing search finds the recursion lesson");
 await page.keyboard.press("Enter");
@@ -351,8 +351,8 @@ check((await page.evaluate(() => location.hash)) === "#/python/learn/recursion",
 await page.click('a.lang-card, a.nav:has-text("Learn")');
 await page.waitForSelector(".lesson-card");
 check((await page.evaluate(() => location.hash)) === "#/python", "Learn opens the Python course at #/python");
-check((await count(".hub-tree .tree-lesson")) === 23, `the course page shows the open tree with 23 lessons: ${await count(".hub-tree .tree-lesson")}`);
-check((await count(".lesson-card")) === 23, `home lists 23 lessons: ${await count(".lesson-card")}`);
+check((await count(".hub-tree .tree-lesson")) === 24, `the course page shows the open tree with 24 lessons: ${await count(".hub-tree .tree-lesson")}`);
+check((await count(".lesson-card")) === 24, `home lists 24 lessons: ${await count(".lesson-card")}`);
 await page.screenshot({ path: `${OUT}/home.png`, fullPage: true });
 
 await page.click('a.button:has-text("Start lesson 1")');
@@ -401,7 +401,7 @@ check((await page.textContent(".lesson-head h1")) === "Strings never change", "n
 await page.click('a.nav:has-text("Learn")');
 await page.waitForSelector(".lesson-card");
 check((await count(".lesson-card.done")) === 1, "home marks lesson 1 as done");
-check((await page.textContent(".progress-line")).includes("1 of 23"), "home shows 1 of 23 done");
+check((await page.textContent(".progress-line")).includes("1 of 24"), "home shows 1 of 24 done");
 check((await count(".hub-tree .tree-lesson.done")) === 1, "the tree marks lesson 1 as done");
 
 // The course tree on a lesson: a rail by default; "[" opens it; a click on a lesson goes there.
@@ -431,6 +431,33 @@ await page.keyboard.type("dict");
 await page.keyboard.press("Enter");
 await page.waitForSelector('.lesson-head h1:has-text("Dictionaries")');
 check(!(await count(".tree-pop")), "/ opens the tree search, and Enter opens the first result");
+
+// A lesson with three programs: the right way, the pitfall, going deeper.
+await page.goto(`${BASE}/#/python/learn/sort-and-sorted`);
+await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
+await page.click('button:has-text("Next: predict")');
+await page.click('.option:has-text("[70, 95, 82]")');
+await page.click('button:has-text("Watch it run")');
+await page.waitForSelector(".programs .program-tab");
+check((await count(".programs .program-tab")) === 3, "Watch shows 3 program tabs");
+check((await page.textContent(".program-tab.on"))?.includes("The right way"), "the first tab is the right way");
+await page.click('.scene-bar button:has-text("Result")');
+await page.click('button:has-text("Next: the pitfall")');
+await page.waitForFunction(() => document.querySelector(".code-pane .cm-content")?.textContent?.includes("scores = scores.sort()"));
+await page.waitForSelector('.scene-bar button:has-text("List lost")');
+check((await page.textContent(".program-tab.on"))?.includes("The pitfall") && (await count(".program-intro.is-pitfall")) === 1, "the pitfall tab shows its code, its intro and its own story");
+await page.click('.scene-bar button:has-text("Result")');
+await page.waitForSelector('.scene-title:has-text("TypeError at line 4")');
+check(true, "the pitfall story ends at the TypeError");
+await page.screenshot({ path: `${OUT}/lesson-pitfall.png` });
+await page.click('.program-tab:has-text("Going deeper")');
+await page.waitForFunction(() => document.querySelector(".code-pane .cm-content")?.textContent?.includes("def rank(player)"));
+await page.waitForSelector('.scene-bar button:has-text("Key calls")');
+check(true, "the going-deeper tab shows the ranking program and its story");
+await page.click('.scene-bar button:has-text("Result")');
+await page.click('button:has-text("Next: change the code")');
+await page.waitForFunction(() => document.querySelector(".code-pane .cm-content")?.textContent?.includes("ranked = sorted(scores)"));
+check(!(await count(".programs")), "Tweak goes back to the lesson code, with no tabs");
 
 // Recursion lesson, dark mode, deep step.
 await page.emulateMedia({ colorScheme: "dark" });
