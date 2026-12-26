@@ -6,7 +6,7 @@ import { Stage } from "../components/Stage";
 import { conceptBeats } from "../trace/concept";
 import { EXAMPLES } from "../examples";
 import { LANGUAGES } from "../languages";
-import { LESSONS, LEVELS } from "../lessons";
+import { LESSONS, LEVELS, levelStart } from "../lessons";
 import { lessonMinutes } from "../lessons/scenes";
 import { useProgress } from "../progress";
 import { href } from "../router";
@@ -117,15 +117,24 @@ export function Landing() {
             {LEVELS.map((level) => {
               const lessons = LESSONS.filter((l) => l.level === level.level);
               const doneHere = lessons.filter((l) => store[l.id]?.done).length;
+              const start = levelStart(level.level, (id) => !!store[id]?.done);
               return (
                 <article key={level.level} className="level-card">
-                  <header>
-                    <span className="level-card-n">Level {String(level.level).padStart(2, "0")}</span>
-                    <span className={`level-card-count${doneHere === lessons.length ? " all" : ""}`}>
-                      {doneHere}/{lessons.length}
-                    </span>
-                  </header>
-                  <h3>{level.title}</h3>
+                  <a
+                    className="level-card-open"
+                    href={start ? href.lesson(start.id) : href.lang()}
+                    title={start ? `Open ${start.title}` : undefined}
+                  >
+                    <header>
+                      <span className="level-card-n">Level {String(level.level).padStart(2, "0")}</span>
+                      <span className={`level-card-count${doneHere === lessons.length ? " all" : ""}`}>
+                        {doneHere}/{lessons.length}
+                      </span>
+                    </header>
+                    <h3>
+                      {level.title} <span className="level-card-go" aria-hidden="true">→</span>
+                    </h3>
+                  </a>
                   <p>{level.blurb}</p>
                   <ol>
                     {lessons.map((l) => (

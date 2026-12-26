@@ -8,7 +8,7 @@ import { Splitter, useColumns } from "../components/Splitter";
 import { Stage, type Lens } from "../components/Stage";
 import { SceneBar, ScenePanel, StoryControls } from "../components/Story";
 import { Timeline } from "../components/Timeline";
-import { LEVELS, findLesson } from "../lessons";
+import { LESSONS, LEVELS, findLesson, levelStart } from "../lessons";
 import { missOutcome } from "../lessons/outcome";
 import { lessonMinutes, sceneStarts } from "../lessons/scenes";
 import type { Choice, Fix, Glossary, Lesson as LessonData, SampleKind, Scene } from "../lessons/types";
@@ -19,6 +19,7 @@ import { MAX_STEPS, useRunner } from "../trace/RunnerContext";
 import type { Ref, Trace } from "../trace/types";
 import { OutputBox, Prose, Rich, TopBar, codeMarks } from "../viz/parts";
 import { StepChanges } from "../viz/StepInfo";
+import { encodeCode } from "../viz/share";
 import { usePlayer } from "../viz/usePlayer";
 import { useStory } from "../viz/useStory";
 
@@ -70,7 +71,6 @@ function LessonView({
   lesson,
   next,
   prev: prevLesson,
-  number,
 }: {
   lesson: LessonData;
   prev?: LessonData;
@@ -78,7 +78,20 @@ function LessonView({
   number: number;
 }) {
   const { status, failure, run: runCode } = useRunner();
-  const { update } = useProgress();
+  const { store, update } = useProgress();
+
+  // Alt+Left and Alt+Right go to the previous and the next lesson.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const to = e.key === "ArrowLeft" ? prevLesson : e.key === "ArrowRight" ? next : undefined;
+      if (!to) return;
+      e.preventDefault();
+      window.location.hash = href.lesson(to.id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [prevLesson, next]);
   const [beat, setBeat] = useState(HOOK);
   const [reached, setReached] = useState(HOOK);
   const [code, setCode] = useState(lesson.code);
@@ -186,6 +199,28 @@ function LessonView({
   const fixDone = !!fixRun && fixRun.code !== cur.code && !fixMiss;
   const starts = useMemo(() => (story && trace ? sceneStarts(scenes, trace) : []), [story, trace, scenes]);
   const tale = useStory({ scenes, starts, player, active: storyOn, trace });
+
+  // Play works in every beat. Before Watch, it opens Watch and starts the story there:
+  // the guess in Predict is optional.
+  const [autoPlay, setAutoPlay] = useState(false);
+  useEffect(() => {
+    if (!autoPlay || beat !== WATCH || trace?.code !== cur.code) return;
+    setAutoPlay(false);
+    if (storyOn) {
+      if (!tale.playing) tale.togglePlay();
+    } else if (!player.playing) player.togglePlay();
+  }, [autoPlay, beat, trace, cur.code, storyOn, tale, player]);
+  const playNow = () => {
+    if (beat < WATCH) {
+      go(WATCH);
+      setAutoPlay(true);
+    } else if (storyOn) tale.togglePlay();
+    else player.togglePlay();
+  };
+  const seekNow = (i: number) => {
+    if (beat < WATCH) go(WATCH);
+    player.seek(i);
+  };
   const sceneIdx = tale.sceneIdx;
   // Code with classes: the live OOP cards, and the view that a scene asks for.
   const beats = useMemo(() => (trace && hasUserClasses(trace) ? conceptBeats(trace) : []), [trace]);
@@ -239,6 +274,9 @@ function LessonView({
   };
 
   const level = LEVELS.find((l) => l.level === lesson.level);
+  const inLevel = LESSONS.filter((l) => l.level === lesson.level);
+  const posInLevel = inLevel.findIndex((l) => l.id === lesson.id);
+  const start = levelStart(lesson.level, (id) => !!store[id]?.done) ?? lesson;
   const tweakMiss = tweakRun ? missOutcome(lesson.tweak.goal, tweakRun) : null;
   const tweakSame = tweakRun?.code === lesson.code;
 
@@ -252,22 +290,51 @@ function LessonView({
         <header className="lesson-head">
           <div>
             <div className="crumbs">
-              <a href={href.lang()}>Python</a> · <a href={href.lang()}>Level {lesson.level}</a> · {level?.title} · lesson{" "}
-              {number}
+              <a href={href.lang()}>Python</a> · <a href={href.lesson(start.id)}>Level {lesson.level}</a> · {level?.title} ·{" "}
+              {lessonMinutes(lesson)} min
             </div>
             <h1>{lesson.title}</h1>
           </div>
-          <div className="lesson-badges">
-            <span className="badge level-badge">Level {lesson.level}</span>
-            <span className="badge">{lessonMinutes(lesson)} min</span>
-            {lesson.scenes && <span className="badge">{lesson.scenes.length} scenes</span>}
-          </div>
+          <nav className="lesson-steps" aria-label="Lessons of this level">
+            {prevLesson ? (
+              <a className="step-arrow" href={href.lesson(prevLesson.id)} title={`Previous: ${prevLesson.title}  (Alt+←)`}>
+                ← Previous
+              </a>
+            ) : (
+              <span className="step-arrow off">← Previous</span>
+            )}
+            <span className="step-where">
+              Lesson {posInLevel + 1} of {inLevel.length}
+              <span className="step-dots">
+                {inLevel.map((l, i) => (
+                  <a
+                    key={l.id}
+                    href={href.lesson(l.id)}
+                    className={`step-dot${l.id === lesson.id ? " current" : ""}${store[l.id]?.done ? " done" : ""}`}
+                    title={`${i + 1}. ${l.title}`}
+                    aria-label={`Lesson ${i + 1}: ${l.title}`}
+                    aria-current={l.id === lesson.id ? "page" : undefined}
+                  >
+                    {store[l.id]?.done ? "✓" : i + 1}
+                  </a>
+                ))}
+              </span>
+            </span>
+            {next ? (
+              <a className="step-arrow next" href={href.lesson(next.id)} title={`Next: ${next.title}  (Alt+→)`}>
+                Next: {next.title} →
+              </a>
+            ) : (
+              <span className="step-arrow off">Next →</span>
+            )}
+          </nav>
         </header>
         <section className={`lesson-panel${storyOn && trace ? " has-scenes" : ""}`} aria-label="Lesson" data-col="panel">
           <ol className="beats" aria-label="Lesson steps">
             {BEATS.map((name, i) => {
-              // The end of the lesson program opens Tweak: the other programs are optional.
-              const locked = (i > reached && !(i === TWEAK && sawEnd)) || (i >= WATCH && picked === null);
+              // Hook, Predict and Watch are always open: the guess is optional. The end of the lesson
+              // program opens Tweak: the other programs are optional.
+              const locked = i > WATCH && i > reached && !(i === TWEAK && sawEnd);
               return (
                 <li key={name}>
                   <button
@@ -297,6 +364,11 @@ function LessonView({
               <>
                 <p className="lead">Read the code. Before you watch it run, make a prediction.</p>
                 <ChoiceBox choice={lesson.predict} picked={picked} onPick={choose} reveal={false} />
+                {picked === null && (
+                  <button className="link-button skip-guess" onClick={() => go(WATCH)}>
+                    Skip the guess and watch →
+                  </button>
+                )}
                 {picked !== null && (
                   <>
                     <p className="muted">Your prediction is saved. Now watch the program to check it.</p>
@@ -308,8 +380,18 @@ function LessonView({
               </>
             )}
 
+            {beat === WATCH && picked === null && prog === 0 && (
+              <p className="guess-first">
+                Guess first?{" "}
+                <button className="link-button" onClick={() => go(PREDICT)}>
+                  Predict the output
+                </button>{" "}
+                before you watch.
+              </p>
+            )}
+
             {beat === WATCH && programs.length > 1 && (
-              <div className="programs" role="tablist" aria-label="Programs for this idea">
+              <div className="programs" role="tablist" aria-label="Examples for this idea">
                 {programs.map((p, i) => (
                   <button
                     key={p.kind}
@@ -320,6 +402,7 @@ function LessonView({
                     disabled={status !== "ready"}
                     title={p.title}
                   >
+                    <span className="program-n">{i + 1}</span>
                     <span className="program-mark" aria-hidden="true">
                       {PROGRAM_TAB[p.kind][0]}
                     </span>{" "}
@@ -536,11 +619,23 @@ function LessonView({
         <section className="left lesson-code" data-col="code">
           <div className="pane-head">
             <h2>
-              {prog > 0 ? PROGRAM_TAB[cur.kind][1] : "Code"}
+              {beat === WATCH && programs.length > 1
+                ? `Example ${prog + 1} of ${programs.length}`
+                : "Code"}
               {beat < TWEAK && !fixing ? " (read only)" : ""}
             </h2>
+            <div className="head-actions">
+              <a
+                className="button try-play"
+                href={href.play(`code=${encodeCode(code)}`)}
+                target="_blank"
+                rel="noopener"
+                title="Open this code in the Playground in a new tab. Change it and run it there."
+              >
+                Playground ↗
+              </a>
             {(beat === TWEAK || fixing) && (
-              <div className="head-actions">
+              <>
                 <button
                   onClick={fixing ? resetFix : resetCode}
                   disabled={fixing ? code === cur.code && trace?.code === cur.code : code === lesson.code && trace?.code === lesson.code}
@@ -550,8 +645,9 @@ function LessonView({
                 <button className="run" onClick={fixing ? runFix : runTweak} disabled={status !== "ready"} title="Run (Ctrl+Enter)">
                   ▶ Run
                 </button>
-              </div>
+              </>
             )}
+            </div>
           </div>
           <CodePane
             code={code}
@@ -592,7 +688,7 @@ function LessonView({
                 ? "Loading Python in your browser…"
                 : watching
                   ? "Press Run to watch the program."
-                  : "Make your prediction first. Then you can watch the program run."}
+                  : "Press Play to watch the program run. Or make a prediction first."}
             </div>
           )}
         </section>
@@ -607,11 +703,11 @@ function LessonView({
         )}
         <Timeline
           index={index}
-          count={watching ? player.count : 0}
+          count={trace ? player.count : 0}
           playing={storyOn ? tale.playing : player.playing}
           speed={player.speed}
-          onSeek={player.seek}
-          onTogglePlay={storyOn ? tale.togglePlay : player.togglePlay}
+          onSeek={seekNow}
+          onTogglePlay={playNow}
           onSpeed={player.setSpeed}
         />
       </footer>

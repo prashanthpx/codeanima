@@ -338,6 +338,7 @@ check(demoAt !== (await page.textContent(".hero-demo figcaption")), `the landing
 await page.screenshot({ path: `${OUT}/landing.png` });
 check((await count(".land-stats dd")) === 4, "the landing page shows 4 numbers about the course");
 check((await count(".level-card")) === 5 && (await count(".level-card ol a")) === 26, "the landing page shows 5 level cards with 26 lessons");
+check((await page.getAttribute(".level-card .level-card-open", "href"))?.endsWith("/learn/names-and-objects"), "the Level 01 card opens its first lesson");
 await page.fill(".land-search input", "recursion");
 check((await page.textContent(".land-search .search-hit.on"))?.includes("Recursion and the call stack"), "the landing search finds the recursion lesson");
 await page.keyboard.press("Enter");
@@ -359,8 +360,9 @@ await page.click('a.button:has-text("Start lesson 1")');
 await page.waitForSelector(".lesson-head h1");
 check((await page.textContent(".lesson-head h1")) === "Names and objects", "lesson 1 opens");
 await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
-check((await page.textContent(".placeholder"))?.includes("prediction first"), "memory is hidden before the prediction");
-check(await page.locator('.beat:has-text("Watch")').isDisabled(), "Watch is locked before the prediction");
+check((await page.textContent(".placeholder"))?.includes("Press Play"), "before Watch, the stage says: press Play");
+check(!(await page.locator('.beat:has-text("Watch")').isDisabled()), "Watch is open before the prediction: the guess is optional");
+check(!(await page.locator(".timeline .play").isDisabled()), "Play works in the Hook beat");
 
 await page.click('button:has-text("Next: predict")');
 await page.click('.option:has-text("6 5")');
@@ -409,7 +411,12 @@ check((await count(".hub-tree .tree-lesson.done")) === 1, "the tree marks lesson
 await page.click('.hub-tree a.tree-lesson:has-text("Strings never change")');
 await page.waitForSelector(".rail");
 check(!(await count(".tree-pop")) && !(await count(".tree-col")), "the lesson page starts with the rail, not the open tree");
-check((await count(".rail-dot")) === 6 && (await count(".rail-dot.done")) === 1, "the rail shows the 6 lessons of level 1, one done");
+check(!(await count(".rail-dot")), "the rail has no lesson dots");
+check((await count(".lesson-steps .step-dot")) === 6 && (await count(".lesson-steps .step-dot.done")) === 1, "the lesson bar shows the 6 lessons of level 1, one done");
+check((await page.textContent(".lesson-steps .step-where"))?.includes("Lesson 2 of 6"), "the lesson bar shows Lesson 2 of 6");
+check((await page.textContent(".lesson-steps .step-arrow.next"))?.includes("and / or"), `the lesson bar names the next lesson: ${await page.textContent(".lesson-steps .step-arrow.next")}`);
+check((await page.getAttribute(".lesson-head .crumbs a:nth-of-type(2)", "href"))?.endsWith("/learn/strings-never-change"), "the Level link opens the first lesson that is not done");
+check((await page.getAttribute(".try-play", "href"))?.includes("/play?code="), "Try in Playground links to the playground with the code");
 await page.keyboard.press("[");
 await page.waitForSelector(".tree-pop");
 check((await page.textContent(".tree-pop .tree-lesson.current"))?.includes("Strings never change"), "the tree marks the current lesson");
@@ -436,6 +443,13 @@ check(!(await count(".tree-pop")), "/ opens the tree search, and Enter opens the
 // A lesson with three programs: the right way, the pitfall, going deeper.
 await page.goto(`${BASE}/#/python/learn/sort-and-sorted`);
 await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
+await page.click(".timeline .play");
+await page.waitForSelector(".beat.on:has-text('Watch')");
+await page.waitForSelector(".guess-first");
+check(true, "Play in Hook opens Watch and offers the guess first");
+await page.click(".guess-first button");
+await page.waitForSelector(".beat.on:has-text('Predict')");
+await page.click('.beat:has-text("Hook")');
 await page.click('button:has-text("Next: predict")');
 await page.click('.option:has-text("[70, 95, 82]")');
 await page.click('button:has-text("Watch it run")');

@@ -22,3 +22,9 @@ export function findLesson(id: string): { lesson: Lesson; prev?: Lesson; next?: 
   if (i < 0) return null;
   return { lesson: LESSONS[i], prev: LESSONS[i - 1], next: LESSONS[i + 1], number: i + 1 };
 }
+
+/** The lesson that a level link opens: the first lesson of the level that is not done, else the first lesson. */
+export function levelStart(level: number, done: (id: string) => boolean): Lesson | undefined {
+  const here = LESSONS.filter((l) => l.level === level);
+  return here.find((l) => !done(l.id)) ?? here[0];
+}
