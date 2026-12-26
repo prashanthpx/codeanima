@@ -184,7 +184,6 @@ export function CourseRail({ lang, here }: { lang: LangId; here: Here }) {
   const [focusSearch, setFocusSearch] = useState(false);
   const narrow = useNarrow();
   const box = useRef<HTMLDivElement>(null);
-  const { store } = useProgress();
   const asColumn = pinned && !narrow;
 
   const setPinned = (p: boolean) => {
@@ -241,8 +240,6 @@ export function CourseRail({ lang, here }: { lang: LangId; here: Here }) {
     );
   }
 
-  const level = here.kind === "lesson" ? LESSONS.find((l) => l.id === here.id)?.level : undefined;
-  const dots = level ? LESSONS.filter((l) => l.level === level) : [];
   return (
     <div className="rail-box" ref={box}>
       <aside className="rail" aria-label="Course">
@@ -255,23 +252,6 @@ export function CourseRail({ lang, here }: { lang: LangId; here: Here }) {
         >
           ☰
         </button>
-        {level !== undefined && <span className="rail-level" title={LEVELS.find((l) => l.level === level)?.title}>L{level}</span>}
-        {dots.map((l) => {
-          const here_ = here.kind === "lesson" && here.id === l.id;
-          const done = store[l.id]?.done;
-          return (
-            <a
-              key={l.id}
-              className={`rail-dot${here_ ? " current" : ""}${done ? " done" : ""}`}
-              href={href.lesson(l.id, lang)}
-              title={l.title}
-              aria-label={l.title}
-              aria-current={here_ ? "page" : undefined}
-            >
-              {done ? "✓" : here_ ? "●" : "○"}
-            </a>
-          );
-        })}
         {here.kind === "play" && <span className="rail-level" title="Playground">▶</span>}
       </aside>
       {open && (
