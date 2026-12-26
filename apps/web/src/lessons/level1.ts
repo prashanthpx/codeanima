@@ -1565,6 +1565,456 @@ This shape is common: guard checks with \`continue\` or \`break\` at the top of 
     ],
   },
   {
+    id: "loop-patterns",
+    level: 1,
+    title: "Loop patterns: count, total, largest",
+    summary: "One loop can keep a count, a running total and the largest item so far.",
+    hook: `You have a list of numbers. How many are there? What do they add up to? Which one is the biggest?
+
+One loop can answer all three. Before the loop, set up a variable for each answer. Inside the loop, update each one a little. After the loop, the answers are ready.
+
+These three are the classic **loop patterns**: count, total, and largest so far.`,
+    code: `nums = [4, 9, 2, 7]
+count = 0
+total = 0
+largest = None
+for n in nums:
+    count = count + 1
+    total = total + n
+    if largest is None or n > largest:
+        largest = n
+print(count, total, largest)
+print(total / count)
+`,
+    expect: { stdout: "4 22 9\n5.5\n", error: null },
+    predict: {
+      question: "What does line 10, `print(count, total, largest)`, print?",
+      options: ["`4 22 9`", "`4 22 7`", "`3 22 9`"],
+      answer: 0,
+      explain: "There are 4 numbers, they add up to 22, and the biggest is 9. The last number, 7, is not the largest.",
+    },
+    minutes: 8,
+    goals: [
+      "Count items and add them up in one loop",
+      "Keep the largest item so far, starting from `None`",
+      "Use the count and the total to get the average",
+    ],
+    glossary: [
+      ["Counter", "`count = count + 1`"],
+      ["Running total", "`total = total + n`"],
+      ["Largest so far", "`largest`, which starts as `None`"],
+      ["No value yet", "`None`"],
+    ],
+    scenes: [
+      {
+        after: 0,
+        tag: "setup",
+        label: "The setup",
+        say: [
+          "Four numbers in a list. We want to know how many there are, their total, and the biggest one.",
+          [1, "Line one makes the list: 4, 9, 2 and 7."],
+          [2, "Line two starts the count at zero. No numbers seen yet."],
+          [4, "Line three starts the total at zero, and line four sets largest to None. None means: no value yet."],
+        ],
+        title: "Three answers, ready to grow",
+        body: `Before the loop, each answer gets a start value:
+- \`count\` starts at \`0\`: we have seen no numbers yet.
+- \`total\` starts at \`0\`: the sum of nothing is zero.
+- \`largest\` starts at \`None\`: we have no biggest number yet.`,
+        key: "Set up each answer before the loop starts.",
+      },
+      {
+        after: 4,
+        tag: "concept",
+        label: "First pass",
+        say: [
+          "Now the loop. Each pass takes one number and updates all three answers.",
+          [5, "Line five takes the first number, 4, and calls it n."],
+          [6, "Line six adds one to count. One number seen."],
+          [7, "Line seven adds 4 to the total."],
+        ],
+        title: "Count up, add on",
+        body: `Each pass of the loop does a little work:
+- \`count = count + 1\` adds one, whatever the number is.
+- \`total = total + n\` adds the number itself.
+
+The names stay the same. Only their values grow.`,
+        python: "`count += 1` and `total += n` are short ways to write the same thing.",
+      },
+      {
+        after: 7,
+        tag: "surprise",
+        label: "The None test",
+        sayAsk: "On the first pass, largest is None. What does line eight do with the number 4? One: largest becomes 4. Two: largest stays None. Or three: Python stops with an error?",
+        sayAnswer: "Largest becomes 4. The test first asks: is largest None? It is, so the whole test is true, and line nine stores 4. The first number is always the largest so far.",
+        say: [
+          "Line eight decides if n is the new largest. But on the first pass, there is no largest yet.",
+          [8, "So the test has two parts: largest is None, or n is bigger than largest."],
+          [9, "Line nine runs. Largest is now 4."],
+        ],
+        title: "The first number wins",
+        ask: {
+          question: "On the first pass, `largest` is `None`. What does line 8 do with `n = 4`?",
+          options: ["`largest` becomes 4", "`largest` stays `None`", "Python stops with an error"],
+          answer: 0,
+          explain: "`largest is None` is true, so the whole `or` is true. Python does not even check `n > largest`.",
+        },
+        body: `\`largest is None or n > largest\` has two parts.
+
+On the first pass, \`largest is None\` is true. Then \`or\` is already true, and Python **skips** the second part. That is good: \`4 > None\` would be an error.`,
+        key: "Start largest at `None`, and the first item always becomes the largest so far.",
+      },
+      {
+        after: 5,
+        nth: 2,
+        tag: "flow",
+        label: "More passes",
+        say: [
+          [6, "Second pass: n is 9. Count goes to two."],
+          [7, "The total is now 13."],
+          [8, "Is 9 bigger than 4? Yes."],
+          [9, "So largest becomes 9."],
+          [5, "Third pass: n is 2."],
+          [8, "Count is three, and the total is 15. Is 2 bigger than 9? No. Largest stays 9."],
+          [5, "Last pass: n is 7."],
+          [7, "Count four, total 22."],
+          [8, "7 is not bigger than 9, so largest stays 9."],
+        ],
+        title: "Each pass updates all three",
+        body: `After each pass:
+- \`n = 4\`: count 1, total 4, largest 4
+- \`n = 9\`: count 2, total 13, largest 9
+- \`n = 2\`: count 3, total 15, largest 9
+- \`n = 7\`: count 4, total 22, largest 9
+
+\`largest\` changes only when a number beats it.`,
+      },
+      {
+        after: 5,
+        nth: 5,
+        tag: "flow",
+        label: "Average",
+        say: [
+          "The list is empty now, so the loop ends. The three answers are ready.",
+          [10, "Line ten prints them: 4, 22 and 9."],
+          [11, "Line eleven divides the total by the count: the average."],
+        ],
+        title: "Answers after the loop",
+        body: `After the loop, \`count\`, \`total\` and \`largest\` hold the answers.
+
+The **average** needs no loop of its own: it is \`total / count\`.`,
+        key: "Average = total / count. Two loop patterns make a third answer.",
+      },
+      {
+        after: "end",
+        tag: "result",
+        label: "Result",
+        say: [
+          "Four numbers, a total of 22, the largest is 9, and the average is five point five.",
+          "One loop, three answers. Next, the pitfall tab shows what goes wrong when largest starts at zero.",
+        ],
+        title: "One loop, three answers",
+        body: `\`4 22 9\` and then \`5.5\`.
+
+Open **The pitfall** above to see why \`largest\` starts at \`None\` and not at \`0\`.`,
+      },
+    ],
+    takeaways: [
+      "A counter starts at 0 and adds 1 on each pass",
+      "A running total starts at 0 and adds each item",
+      "Largest so far starts at `None`; the test is `largest is None or n > largest`",
+    ],
+    tweak: {
+      task: "Add a **smallest so far**, the same way as `largest`, and print it at the end of line 10.",
+      goal: { stdout: "4 22 9 2\n5.5\n", error: null },
+      goalText: "Prints `4 22 9 2`, then `5.5`",
+      hint: "Start `smallest = None` before the loop. In the loop, test `smallest is None or n < smallest`.",
+      solution: `nums = [4, 9, 2, 7]
+count = 0
+total = 0
+largest = None
+smallest = None
+for n in nums:
+    count = count + 1
+    total = total + n
+    if largest is None or n > largest:
+        largest = n
+    if smallest is None or n < smallest:
+        smallest = n
+print(count, total, largest, smallest)
+print(total / count)
+`,
+    },
+    check: [
+      {
+        question: "What should `total` be set to before the loop?",
+        options: ["`0`", "`None`", "The first number"],
+        answer: 0,
+        explain: "The sum of no numbers is 0. Each pass then adds one number.",
+      },
+      {
+        question: "Why does `largest` start at `None` and not at `0`?",
+        options: [
+          "If all the numbers are below 0, a start of 0 would win",
+          "`None` is faster than `0`",
+          "Python does not allow `0` here",
+        ],
+        answer: 0,
+        explain: "With `0`, a list like `[-5, -2]` would report `0`, a number that is not in the list.",
+      },
+      {
+        question: "After the loop, how do you get the average?",
+        options: ["`total / count`", "`count / total`", "`largest / count`"],
+        answer: 0,
+        explain: "The average is the sum of the items divided by how many there are.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The largest that is not there",
+        intro: "`largest = 0` looks like a safe start. With numbers below zero, it gives a wrong answer and no error.",
+        code: `temps = [-5, -2, -8]
+largest = 0
+for t in temps:
+    if t > largest:
+        largest = t
+print(largest)
+`,
+        expect: { stdout: "0\n", error: null },
+        goals: ["See why a start of 0 can beat every item", "Spot a wrong answer that gives no error", "Start the largest at `None` instead"],
+        glossary: [
+          ["Start value", "`largest = 0`"],
+          ["No value yet", "`None`"],
+          ["Wrong answer", "a result that is not in the list"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Three winter temperatures, all below zero. We want the warmest one.",
+              [1, "Line one makes the list: minus 5, minus 2 and minus 8."],
+              [2, "Line two starts largest at zero. That looks harmless."],
+            ],
+            title: "A cold week",
+            body: `The warmest temperature is \`-2\`. Let's see if the program finds it.
+
+Watch the value of \`largest\`.`,
+          },
+          {
+            after: 2,
+            tag: "concept",
+            label: "First pass",
+            sayAsk: "The first temperature is minus 5, and largest is zero. Is minus 5 bigger than zero? One: yes. Two: no. Or three: Python cannot compare them?",
+            sayAnswer: "No. Minus 5 is smaller than zero, so line five does not run, and largest stays zero.",
+            say: [
+              [3, "The loop takes the first temperature, minus 5."],
+              [4, "Line four asks: is it bigger than largest?"],
+            ],
+            title: "Is -5 bigger than 0?",
+            ask: {
+              question: "`t` is `-5` and `largest` is `0`. Is `t > largest` true?",
+              options: ["Yes", "No", "Python cannot compare them"],
+              answer: 1,
+              explain: "`-5` is smaller than `0`, so the test is false and `largest` stays `0`.",
+            },
+            body: `\`-5 > 0\` is \`False\`. Line 5 does not run.
+
+\`largest\` is still \`0\`, a number that is not in the list.`,
+          },
+          {
+            after: 4,
+            tag: "surprise",
+            label: "Never true",
+            say: [
+              [3, "Next, minus 2."],
+              [4, "Minus 2 is the warmest day, but it is still below zero. The test is false again."],
+              [3, "Last, minus 8."],
+              [4, "False again. Line five never runs at all."],
+              [6, "Line six prints largest."],
+            ],
+            title: "Zero beats them all",
+            body: `Every temperature is below \`0\`, so \`t > largest\` is never true.
+
+\`largest\` never changes. The start value wins.`,
+            key: "A start value of 0 beats every number below zero.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "It prints zero. No error, just a wrong answer. Zero is not even in the list.",
+              "The fix: start largest at None, and let the first temperature win the first pass.",
+            ],
+            title: "0, a number that is not in the list",
+            body: `The program prints \`0\`. The right answer is \`-2\`.
+
+Start with \`largest = None\`, and test \`largest is None or t > largest\`. Then the first item always becomes the largest so far.`,
+          },
+        ],
+        takeaways: [
+          "A start value of `0` is wrong when all the items can be below zero",
+          "The bug gives a wrong answer, not an error",
+          "Start at `None`, and let the first item win",
+        ],
+        fix: {
+          task: "Change lines 2 and 4 so that the program prints the warmest temperature, `-2`.",
+          goal: { stdout: "-2\n", error: null },
+          goalText: "Prints `-2`",
+          hint: "Start with `largest = None`. In the test, check `largest is None` first, with `or`.",
+          solution: `temps = [-5, -2, -8]
+largest = None
+for t in temps:
+    if largest is None or t > largest:
+        largest = t
+print(largest)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A week of steps",
+        intro: "A step tracker for one week: count the days over the goal, add up all the steps, and find the best day with its name. `zip()` walks two lists side by side.",
+        code: `days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+steps = [6200, 9800, 4300, 11200, 8100]
+goal = 8000
+over = 0
+total = 0
+best = None
+best_day = None
+for day, s in zip(days, steps):
+    total = total + s
+    if s > goal:
+        over = over + 1
+    if best is None or s > best:
+        best = s
+        best_day = day
+print("Days over goal:", over)
+print("Total steps:", total)
+print("Best day:", best_day, best)
+`,
+        expect: { stdout: "Days over goal: 3\nTotal steps: 39600\nBest day: Thu 11200\n", error: null },
+        goals: [
+          "Count only the items that pass a test",
+          "Keep a second value next to the largest so far",
+          "Walk two lists together with `zip()`",
+        ],
+        glossary: [
+          ["Count if", "`if s > goal: over = over + 1`"],
+          ["Pairs", "`zip(days, steps)`"],
+          ["Best and its name", "`best` and `best_day`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Five days of steps. Each day has a name in one list, and a step count in the other.",
+              [1, "Line one makes the day names."],
+              [2, "Line two makes the step counts, in the same order."],
+              [3, "Line three sets the goal: 8000 steps a day."],
+              [6, "Then the answers start: over at zero, total at zero, and best at None."],
+              [7, "Line seven adds best day, also None. It will hold the name of the best day."],
+            ],
+            title: "Two lists, one week",
+            body: `\`days\` and \`steps\` line up: \`Mon\` goes with \`6200\`, \`Tue\` with \`9800\`, and so on.
+
+Four answers start before the loop: \`over\`, \`total\`, \`best\` and \`best_day\`.`,
+          },
+          {
+            after: 7,
+            tag: "concept",
+            label: "Monday",
+            say: [
+              [8, "Line eight uses zip. It pairs the two lists: first Mon with 6200."],
+              [9, "Line nine adds 6200 to the total."],
+              [10, "Is 6200 over the goal? No. So over stays zero."],
+              [12, "Best is None, so Monday is the best day so far."],
+              [14, "Best is 6200, and best day is Mon."],
+            ],
+            title: "`zip` gives a pair each pass",
+            body: `\`zip(days, steps)\` gives one pair on each pass: \`("Mon", 6200)\`, then \`("Tue", 9800)\`, and so on. The \`for\` unpacks the pair into \`day\` and \`s\`.
+
+When \`best\` changes, \`best_day\` changes with it.`,
+            python: "`zip()` stops at the end of the shorter list. Here both lists have 5 items.",
+          },
+          {
+            after: 8,
+            nth: 2,
+            tag: "surprise",
+            label: "Tuesday",
+            sayAsk: "Tuesday has 9800 steps. Which answers change on this pass? One: total, over, and best. Two: only total. Or three: total and over, but not best?",
+            sayAnswer: "All three change. 9800 is over the goal, so over goes up. And 9800 beats 6200, so Tuesday becomes the best day.",
+            say: [
+              [9, "Tuesday: 9800 steps. The total grows."],
+              [10, "Is 9800 over 8000?"],
+              [11, "Yes, so over goes to one."],
+              [12, "Is 9800 bigger than the best, 6200?"],
+              [13, "Yes. Best is now 9800."],
+              [14, "And best day is Tue."],
+            ],
+            title: "A good day",
+            ask: {
+              question: "Tuesday has 9800 steps. Which answers change?",
+              options: ["`total`, `over` and `best`", "Only `total`", "`total` and `over`, not `best`"],
+              answer: 0,
+              explain: "9800 is over 8000, and it beats the best so far, 6200. So all three change.",
+            },
+            body: `\`total\` grows on **every** pass. \`over\` grows only when the test \`s > goal\` is true. \`best\` changes only when a day beats it.
+
+That is a **count if**: a counter inside an \`if\`.`,
+            key: "Put a counter inside an `if` to count only the items that pass.",
+          },
+          {
+            after: 8,
+            nth: 3,
+            tag: "flow",
+            label: "The rest",
+            say: [
+              [10, "Wednesday: only 4300 steps. Not over the goal."],
+              [12, "And not the best. Nothing changes but the total."],
+              [8, "Thursday: 11200 steps."],
+              [11, "Over the goal: two days now."],
+              [14, "And a new best. Best day is Thu."],
+              [8, "Friday: 8100 steps."],
+              [11, "Just over the goal: three days."],
+              [12, "But 8100 does not beat 11200, so Thursday stays the best."],
+              [15, "The loop ends, and the program prints the answers."],
+              [17, "Last, the best day and its steps."],
+            ],
+            title: "Wednesday to Friday",
+            body: `After each pass:
+- \`Wed\`, 4300: over 1, total 20300, best \`Tue\` 9800
+- \`Thu\`, 11200: over 2, total 31500, best \`Thu\` 11200
+- \`Fri\`, 8100: over 3, total 39600, best \`Thu\` 11200`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Three days over the goal, 39600 steps in total, and the best day was Thursday, with 11200.",
+              "One loop did it all: a count if, a running total, and a largest so far that keeps its name.",
+            ],
+            title: "One loop, a full report",
+            body: `\`Days over goal: 3\`, \`Total steps: 39600\`, \`Best day: Thu 11200\`.
+
+The same patterns work for any data: prices, scores, temperatures.`,
+          },
+        ],
+        takeaways: [
+          "A counter inside an `if` counts only the items that pass the test",
+          "Keep a name next to the largest, and update both together",
+          "`zip()` walks two lists side by side",
+        ],
+      },
+    ],
+  },
+  {
     id: "reading-errors",
     level: 1,
     title: "Read an error",

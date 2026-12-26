@@ -337,7 +337,7 @@ await page.waitForTimeout(3500);
 check(demoAt !== (await page.textContent(".hero-demo figcaption")), `the landing demo plays by itself: ${demoAt.trim().slice(0, 14)}…`);
 await page.screenshot({ path: `${OUT}/landing.png` });
 check((await count(".land-stats dd")) === 4, "the landing page shows 4 numbers about the course");
-check((await count(".level-card")) === 5 && (await count(".level-card ol a")) === 24, "the landing page shows 5 level cards with 24 lessons");
+check((await count(".level-card")) === 5 && (await count(".level-card ol a")) === 26, "the landing page shows 5 level cards with 26 lessons");
 await page.fill(".land-search input", "recursion");
 check((await page.textContent(".land-search .search-hit.on"))?.includes("Recursion and the call stack"), "the landing search finds the recursion lesson");
 await page.keyboard.press("Enter");
@@ -351,8 +351,8 @@ check((await page.evaluate(() => location.hash)) === "#/python/learn/recursion",
 await page.click('a.lang-card, a.nav:has-text("Learn")');
 await page.waitForSelector(".lesson-card");
 check((await page.evaluate(() => location.hash)) === "#/python", "Learn opens the Python course at #/python");
-check((await count(".hub-tree .tree-lesson")) === 24, `the course page shows the open tree with 24 lessons: ${await count(".hub-tree .tree-lesson")}`);
-check((await count(".lesson-card")) === 24, `home lists 24 lessons: ${await count(".lesson-card")}`);
+check((await count(".hub-tree .tree-lesson")) === 26, `the course page shows the open tree with 26 lessons: ${await count(".hub-tree .tree-lesson")}`);
+check((await count(".lesson-card")) === 26, `home lists 26 lessons: ${await count(".lesson-card")}`);
 await page.screenshot({ path: `${OUT}/home.png`, fullPage: true });
 
 await page.click('a.button:has-text("Start lesson 1")');
@@ -402,14 +402,14 @@ check((await page.textContent(".lesson-head h1")) === "Strings never change", "n
 await page.click('a.nav:has-text("Learn")');
 await page.waitForSelector(".lesson-card");
 check((await count(".lesson-card.done")) === 1, "home marks lesson 1 as done");
-check((await page.textContent(".progress-line")).includes("1 of 24"), "home shows 1 of 24 done");
+check((await page.textContent(".progress-line")).includes("1 of 26"), "home shows 1 of 26 done");
 check((await count(".hub-tree .tree-lesson.done")) === 1, "the tree marks lesson 1 as done");
 
 // The course tree on a lesson: a rail by default; "[" opens it; a click on a lesson goes there.
 await page.click('.hub-tree a.tree-lesson:has-text("Strings never change")');
 await page.waitForSelector(".rail");
 check(!(await count(".tree-pop")) && !(await count(".tree-col")), "the lesson page starts with the rail, not the open tree");
-check((await count(".rail-dot")) === 5 && (await count(".rail-dot.done")) === 1, "the rail shows the 5 lessons of level 1, one done");
+check((await count(".rail-dot")) === 6 && (await count(".rail-dot.done")) === 1, "the rail shows the 6 lessons of level 1, one done");
 await page.keyboard.press("[");
 await page.waitForSelector(".tree-pop");
 check((await page.textContent(".tree-pop .tree-lesson.current"))?.includes("Strings never change"), "the tree marks the current lesson");

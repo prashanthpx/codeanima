@@ -2739,6 +2739,439 @@ for letter, items in groups.items():
     ],
   },
   {
+    id: "counting-with-a-dict",
+    level: 2,
+    title: "Counting with a dict",
+    summary: "`counts[w] = counts.get(w, 0) + 1` counts how many times each thing appears.",
+    hook: `How many times does each word appear in a sentence? A \`dict\` answers it in one line:
+
+- the **key** is the word,
+- the **value** is how many times you have seen it so far.
+
+The trick is \`counts.get(w, 0)\`: it gives the count so far, or \`0\` for a word you have not seen yet. Watch the counts grow, then find the winner.`,
+    code: `text = "red blue red green blue red"
+counts = {}
+for w in text.split():
+    counts[w] = counts.get(w, 0) + 1
+print(counts)
+best = None
+for w in counts:
+    if best is None or counts[w] > counts[best]:
+        best = w
+print(best, counts[best])
+`,
+    expect: { stdout: "{'red': 3, 'blue': 2, 'green': 1}\nred 3\n", error: null },
+    predict: {
+      question: "What does line 5, `print(counts)`, print?",
+      options: [
+        "`{'red': 3, 'blue': 2, 'green': 1}`",
+        "`{'red': 1, 'blue': 1, 'green': 1}`",
+        "`['red', 'blue', 'green']`",
+      ],
+      answer: 0,
+      explain: "Each word adds 1 to its own count. `red` appears three times, `blue` two times and `green` one time.",
+    },
+    minutes: 8,
+    goals: [
+      "Count things with `counts[w] = counts.get(w, 0) + 1`",
+      "Know why `get` with a default of `0` works for a new key",
+      "Loop over a dict to find the key with the biggest value",
+    ],
+    glossary: [
+      ["Counter dict", "`counts`: word → how many times"],
+      ["Safe look-up", "`counts.get(w, 0)`: the value, or 0"],
+      ["Best so far", "`best`: the key with the top count yet"],
+    ],
+    scenes: [
+      {
+        after: 0,
+        tag: "setup",
+        label: "The setup",
+        say: [
+          "A short sentence with six words. Some words come more than one time. We want to know how many times each one appears.",
+          [1, "Line one stores the sentence in text."],
+          [2, "Line two makes an empty dict, counts. It will hold one row for each word."],
+          [3, "Line three splits the sentence into words, and walks through them one by one."],
+        ],
+        title: "Six words, one empty dict",
+        body: `\`text.split()\` cuts the sentence at the spaces and gives a list of six words.
+\`counts\` starts empty: no word has been seen yet.`,
+      },
+      {
+        after: 3,
+        tag: "concept",
+        label: "get with 0",
+        sayAsk: "The first word is red, and counts is still empty. Line four calls get, with red and zero. What does it give back? One: zero. Two: a key error. Or three: None?",
+        sayAnswer: "It gives zero. Get looks for the key red, does not find it, and gives back the default, zero. Then plus one makes one.",
+        say: [
+          [4, "Line four is the counter line. It reads the old count, adds one, and stores the new count under the same word."],
+          [3, "Now the next word: blue."],
+          [4, "Blue is new too, so get gives zero, and blue gets a count of one."],
+          [3, "The third word is red again."],
+          [4, "This time get finds red, with one. One plus one is two."],
+        ],
+        title: "`get` gives 0 for a new word",
+        ask: {
+          question: "`counts` is empty. What does `counts.get('red', 0)` give?",
+          options: ["`0`", "A `KeyError`", "`None`"],
+          answer: 0,
+          explain: "`get` does not fail for a missing key. It gives back the default, the second argument: `0`.",
+        },
+        body: `\`counts.get(w, 0)\` gives the value of \`w\` if the key is there, and \`0\` if it is not.
+
+So one line works for a new word **and** for a word you have seen before.`,
+        python: "`dict.get(key, default)` returns `default` when `key` is missing. It never raises `KeyError`.",
+      },
+      {
+        after: 4,
+        nth: 3,
+        tag: "flow",
+        label: "Counts grow",
+        say: [
+          [3, "The loop goes on with the fourth word."],
+          [4, "Green. A new key, with a count of one."],
+          [3, "Then blue again."],
+          [4, "Blue goes from one to two."],
+          [3, "And the last word, red."],
+          [4, "Red goes up to three."],
+          [5, "The loop is done. Line five prints the whole dict."],
+        ],
+        title: "One row for each word",
+        body: `Watch the dict on the stage. A new word adds a row with \`1\`. A word seen before adds \`1\` to its own row.
+
+The keys keep the order in which each word was first seen.`,
+        key: "`counts[w] = counts.get(w, 0) + 1` counts anything: new keys start at 0.",
+      },
+      {
+        after: 5,
+        tag: "concept",
+        label: "Find the max",
+        say: [
+          "Red three, blue two, green one. Now, which word wins? The program walks the dict and keeps the best word so far.",
+          [6, "Line six sets best to None. No word has been checked yet."],
+          [7, "Line seven loops over the dict. A loop over a dict gives its keys."],
+          [8, "The first key is red. Best is None, so the test is true."],
+          [9, "Line nine makes red the best word so far."],
+        ],
+        title: "Keep the best key so far",
+        body: `A loop over a dict gives its **keys**: \`red\`, \`blue\`, \`green\`.
+
+\`best\` starts as \`None\`. The first key always wins the test, because \`best is None\`.`,
+      },
+      {
+        after: 9,
+        tag: "surprise",
+        label: "Bigger only",
+        sayAsk: "The next key is blue, with a count of two. Best is red, with three. Does best change? One: no, two is not bigger than three. Two: yes, the last key always wins. Or three: yes, because blue is a new key?",
+        sayAnswer: "No. Line eight compares the count of blue with the count of red. Two is not bigger than three, so best stays red.",
+        say: [
+          [7, "The loop goes to the next key."],
+          [8, "Blue has two. Is two bigger than three?"],
+          [7, "No, so best stays red. Now the last key, green."],
+          [8, "Green has one. Not bigger either."],
+          [10, "The loop is done. Line ten prints the best word and its count."],
+        ],
+        title: "Only a bigger count wins",
+        ask: {
+          question: "`blue` has 2 and `best` is `red` with 3. Does `best` change?",
+          options: ["No: 2 is not bigger than 3", "Yes: the last key always wins", "Yes: `blue` is a new key"],
+          answer: 0,
+          explain: "Line 8 changes `best` only when the count is bigger than the count of `best`.",
+        },
+        body: `Line 8 compares \`counts[w]\` with \`counts[best]\`. Only a **bigger** count changes \`best\`.
+
+For a tie, the first word stays, because \`>\` is not true for equal counts.`,
+        python: "`max(counts, key=counts.get)` does the same search in one line.",
+      },
+      {
+        after: "end",
+        tag: "result",
+        label: "Result",
+        say: [
+          "Two lines of output. The dict with every count, and then the winner: red, with three.",
+          "So: get with a default of zero lets one line count new words and old words. Next, the pitfall tab shows what goes wrong without get.",
+        ],
+        title: "Every count, and the winner",
+        body: `The dict holds every count. The second loop found the key with the biggest value.
+
+Open **The pitfall** above to see what happens when you skip \`get\`.`,
+      },
+    ],
+    takeaways: [
+      "`counts[w] = counts.get(w, 0) + 1` counts each item, new or old",
+      "`get(key, 0)` gives 0 for a missing key, with no error",
+      "A loop over a dict gives its keys; keep the best one so far",
+    ],
+    tweak: {
+      task: "Change the sentence on line 1 to `\"up down up down down\"`.",
+      goal: { stdout: "{'up': 2, 'down': 3}\ndown 3\n", error: null },
+      goalText: "Prints `{'up': 2, 'down': 3}`, then `down 3`",
+      hint: "Only line 1 changes. The counter line works for any words.",
+      solution: `text = "up down up down down"
+counts = {}
+for w in text.split():
+    counts[w] = counts.get(w, 0) + 1
+print(counts)
+best = None
+for w in counts:
+    if best is None or counts[w] > counts[best]:
+        best = w
+print(best, counts[best])
+`,
+    },
+    check: [
+      {
+        question: "`d = {}`. What does `d.get('x', 0)` give?",
+        options: ["`0`", "A `KeyError`", "`'x'`"],
+        answer: 0,
+        explain: "The key is missing, so `get` gives back the default, `0`.",
+      },
+      {
+        question: "`counts = {'a': 2}`. After `counts['a'] = counts.get('a', 0) + 1`, what is `counts`?",
+        options: ["`{'a': 3}`", "`{'a': 1}`", "`{'a': 2, 'a': 1}`"],
+        answer: 0,
+        explain: "`get` finds `2`, adds 1, and stores `3` under the same key. A key appears only one time in a dict.",
+      },
+      {
+        question: "`for k in counts:` loops over what?",
+        options: ["The keys", "The values", "The `(key, value)` pairs"],
+        answer: 0,
+        explain: "A loop over a dict gives its keys. Use `counts.items()` for the pairs.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The count that was never there",
+        intro: "`counts[w] += 1` looks shorter, but it reads `counts[w]` first. For a word that is not in the dict yet, there is nothing to read.",
+        code: `text = "red blue red"
+counts = {}
+for w in text.split():
+    counts[w] += 1
+print(counts)
+`,
+        expect: { stdout: "", error: "KeyError" },
+        goals: [
+          "See why `counts[w] += 1` fails on a new key",
+          "Read a `KeyError` and find the missing key",
+          "Fix it with `get(w, 0)`",
+        ],
+        glossary: [
+          ["Add to", "`counts[w] += 1`: read, add 1, store"],
+          ["Missing key", "`KeyError: 'red'`"],
+          ["Safe look-up", "`counts.get(w, 0)`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Three words this time. The program wants to count them, with a shorter line.",
+              [1, "Line one stores the sentence."],
+              [2, "Line two makes an empty dict for the counts."],
+              [3, "Line three gets the first word: red."],
+            ],
+            title: "A shorter counter line",
+            body: `Line 4 uses \`+=\` to add 1 to the count of the word.
+
+It looks fine. But \`counts\` is empty.`,
+          },
+          {
+            after: 3,
+            tag: "concept",
+            label: "The bug line",
+            sayAsk: "Line four adds one to the count of red. But counts is empty. What happens? One: red gets a count of one. Two: a key error. Or three: red gets a count of zero?",
+            sayAnswer: "A key error. Plus equals must first read the old count of red, and there is no key red in the dict.",
+            say: [
+              [4, "Line four looks like it adds one to red. But first, it must read the count that is there now."],
+            ],
+            title: "`+=` reads before it writes",
+            ask: {
+              question: "`counts` is empty. What does `counts['red'] += 1` do?",
+              options: ["`red` gets the count 1", "It raises a `KeyError`", "`red` gets the count 0"],
+              answer: 1,
+              explain: "`counts['red'] += 1` means `counts['red'] = counts['red'] + 1`. The right side reads `counts['red']`, and the key is not there.",
+            },
+            body: `\`counts[w] += 1\` is short for \`counts[w] = counts[w] + 1\`.
+
+Python runs the right side first, so it must **read** \`counts['red']\` before it can store anything.`,
+          },
+          {
+            after: 4,
+            tag: "surprise",
+            label: "KeyError",
+            say: [
+              [4, "There it is. The look-up for red fails, on the very first word."],
+            ],
+            title: "The first word stops the program",
+            body: `The dict has no key \`'red'\`, so the read fails. The loop never gets to the second word, and line 5 never runs.`,
+            key: "`d[k] += 1` needs the key to be there already.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Key error, red. In plain words: you asked the dict for red, and it has no row for red.",
+              "The fix: read the old count with get, and a default of zero. Then a new word starts at zero, and plus one makes one.",
+            ],
+            title: "KeyError: 'red'",
+            body: `\`KeyError: 'red'\`: the program asked for a key that is not in the dict.
+
+Write \`counts[w] = counts.get(w, 0) + 1\` instead. You can also check first with \`if w not in counts:\`, or use \`collections.Counter\`.`,
+          },
+        ],
+        takeaways: [
+          "`d[k] += 1` reads `d[k]` first, so a new key raises `KeyError`",
+          "`d.get(k, 0) + 1` works for a new key and for an old one",
+          "The error names the missing key: `KeyError: 'red'`",
+        ],
+        fix: {
+          task: "Change line 4 so that each word is counted, new or not.",
+          goal: { stdout: "{'red': 2, 'blue': 1}\n", error: null },
+          goalText: "Prints `{'red': 2, 'blue': 1}`",
+          hint: "Read the old count with `counts.get(w, 0)`, then add 1.",
+          solution: `text = "red blue red"
+counts = {}
+for w in text.split():
+    counts[w] = counts.get(w, 0) + 1
+print(counts)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Log levels",
+        intro: "A real job: count the levels in a small server log, then print them from the most common to the least. The counter line is the same; `sorted()` with a **key** puts the rows in order.",
+        code: `log = [
+    "INFO server started",
+    "WARN disk almost full",
+    "INFO user ana logged in",
+    "ERROR disk full",
+    "INFO user ben logged in",
+    "WARN slow reply",
+]
+counts = {}
+for entry in log:
+    level = entry.split()[0]
+    counts[level] = counts.get(level, 0) + 1
+
+def by_count(pair):
+    return pair[1]
+
+for level, n in sorted(counts.items(), key=by_count, reverse=True):
+    print(level, n)
+`,
+        expect: { stdout: "INFO 3\nWARN 2\nERROR 1\n", error: null },
+        goals: [
+          "Count a field of each line with the counter pattern",
+          "Sort the rows of a dict by value with `sorted(counts.items(), key=...)`",
+          "Print from the most common to the least with `reverse=True`",
+        ],
+        glossary: [
+          ["First word", "`entry.split()[0]`: the level"],
+          ["Rows", "`counts.items()`: (key, value) pairs"],
+          ["Sort key", "`key=by_count`: sort by the count"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Six lines from a server log. Each line starts with its level: info, warn or error.",
+              [1, "Lines one to eight make the list of log lines."],
+              [9, "Line nine makes an empty dict for the counts."],
+              [10, "Line ten walks through the log, one entry at a time."],
+            ],
+            title: "Six log lines",
+            body: `Each entry starts with a level: \`INFO\`, \`WARN\` or \`ERROR\`. We want to know how many of each, with the most common first.`,
+          },
+          {
+            after: 10,
+            tag: "flow",
+            label: "Count levels",
+            say: [
+              [11, "Line eleven splits the entry into words and takes the first one: info."],
+              [12, "Line twelve is the counter line. Info is new, so it starts at one."],
+              [10, "The next entry."],
+              [12, "Warn, a new key, with one."],
+              [11, "The third entry is info again."],
+              [12, "Info goes up to two."],
+              [11, "Then error."],
+              [12, "Error starts at one. The last two entries add one more info and one more warn."],
+              [14, "The loop is done. Line fourteen defines by count, a small function for the sort."],
+            ],
+            title: "The same counter line",
+            body: `\`entry.split()[0]\` is the first word of the line: the level.
+
+Then \`counts[level] = counts.get(level, 0) + 1\`, the same line as in the lesson. Only the thing we count is different.`,
+          },
+          {
+            after: 14,
+            tag: "concept",
+            label: "Sort by count",
+            sayAsk: "Sorted gets the rows of the dict, with by count as the key, and reverse true. Which level comes first? One: info, the biggest count. Two: error, because E comes first in A to Z order. Or three: info, because it was first in the dict?",
+            sayAnswer: "Info, because it has the biggest count. The key makes sorted compare the counts, not the names, and reverse puts the biggest first.",
+            say: [
+              [17, "Line seventeen sorts the rows of the dict. Each row is a pair: a level and its count."],
+              [15, "Sorted calls by count for the first pair, info and three. It gives back three."],
+              [14, "Then it calls by count for warn."],
+              [15, "That gives two."],
+              [14, "And for error."],
+              [15, "That gives one. Now sorted compares only these counts."],
+            ],
+            title: "Sort the rows by their count",
+            ask: {
+              question: "With `key=by_count, reverse=True`, which level comes first?",
+              options: ["`INFO`: the biggest count", "`ERROR`: E comes first from A to Z", "`INFO`: it was first in the dict"],
+              answer: 0,
+              explain: "`by_count` gives the count of each pair, so `sorted()` compares counts. `reverse=True` puts the biggest first.",
+            },
+            body: `\`counts.items()\` gives the rows as pairs: \`('INFO', 3)\`, \`('WARN', 2)\`, \`('ERROR', 1)\`.
+
+\`by_count\` returns \`pair[1]\`, the count. Without a key, \`sorted()\` would compare the names.`,
+            python: "`sorted(d.items(), key=lambda kv: kv[1], reverse=True)` is the common one-line form.",
+          },
+          {
+            after: 15,
+            nth: 6,
+            tag: "flow",
+            label: "Print rows",
+            say: [
+              [18, "The loop unpacks each pair into level and n. First: info, three."],
+              [17, "The next pair."],
+              [18, "Warn, two."],
+              [17, "And the last pair."],
+              [18, "Error, one."],
+            ],
+            title: "Most common first",
+            body: `The loop unpacks each pair into \`level\` and \`n\`, and prints one row for each level.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Info three, warn two, error one. The most common level comes first.",
+              "Count with get, then sort the rows by their count. Python also has a shortcut for this job: Counter, in the collections module.",
+            ],
+            title: "A count report",
+            body: `Count with the counter line, then sort \`counts.items()\` by the count.
+
+The shortcut: \`collections.Counter(levels).most_common()\` counts and sorts in one call. Now you know what it does inside.`,
+          },
+        ],
+        takeaways: [
+          "The counter line works for any field you pull out of a line",
+          "`sorted(d.items(), key=..., reverse=True)` lists the rows from the biggest value",
+          "`collections.Counter` is the shortcut for the same job",
+        ],
+      },
+    ],
+  },
+  {
     id: "list-comprehensions",
     level: 2,
     title: "List comprehensions",
