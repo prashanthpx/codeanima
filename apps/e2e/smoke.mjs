@@ -360,8 +360,9 @@ await page.click('a.button:has-text("Start lesson 1")');
 await page.waitForSelector(".lesson-head h1");
 check((await page.textContent(".lesson-head h1")) === "Names and objects", "lesson 1 opens");
 await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
-check((await page.textContent(".placeholder"))?.includes("prediction first"), "memory is hidden before the prediction");
-check(await page.locator('.beat:has-text("Watch")').isDisabled(), "Watch is locked before the prediction");
+check((await page.textContent(".placeholder"))?.includes("Press Play"), "before Watch, the stage says: press Play");
+check(!(await page.locator('.beat:has-text("Watch")').isDisabled()), "Watch is open before the prediction: the guess is optional");
+check(!(await page.locator(".timeline .play").isDisabled()), "Play works in the Hook beat");
 
 await page.click('button:has-text("Next: predict")');
 await page.click('.option:has-text("6 5")');
@@ -442,6 +443,13 @@ check(!(await count(".tree-pop")), "/ opens the tree search, and Enter opens the
 // A lesson with three programs: the right way, the pitfall, going deeper.
 await page.goto(`${BASE}/#/python/learn/sort-and-sorted`);
 await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
+await page.click(".timeline .play");
+await page.waitForSelector(".beat.on:has-text('Watch')");
+await page.waitForSelector(".guess-first");
+check(true, "Play in Hook opens Watch and offers the guess first");
+await page.click(".guess-first button");
+await page.waitForSelector(".beat.on:has-text('Predict')");
+await page.click('.beat:has-text("Hook")');
 await page.click('button:has-text("Next: predict")');
 await page.click('.option:has-text("[70, 95, 82]")');
 await page.click('button:has-text("Watch it run")');

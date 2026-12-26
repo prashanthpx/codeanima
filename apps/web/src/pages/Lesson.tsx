@@ -199,6 +199,28 @@ function LessonView({
   const fixDone = !!fixRun && fixRun.code !== cur.code && !fixMiss;
   const starts = useMemo(() => (story && trace ? sceneStarts(scenes, trace) : []), [story, trace, scenes]);
   const tale = useStory({ scenes, starts, player, active: storyOn, trace });
+
+  // Play works in every beat. Before Watch, it opens Watch and starts the story there:
+  // the guess in Predict is optional.
+  const [autoPlay, setAutoPlay] = useState(false);
+  useEffect(() => {
+    if (!autoPlay || beat !== WATCH || trace?.code !== cur.code) return;
+    setAutoPlay(false);
+    if (storyOn) {
+      if (!tale.playing) tale.togglePlay();
+    } else if (!player.playing) player.togglePlay();
+  }, [autoPlay, beat, trace, cur.code, storyOn, tale, player]);
+  const playNow = () => {
+    if (beat < WATCH) {
+      go(WATCH);
+      setAutoPlay(true);
+    } else if (storyOn) tale.togglePlay();
+    else player.togglePlay();
+  };
+  const seekNow = (i: number) => {
+    if (beat < WATCH) go(WATCH);
+    player.seek(i);
+  };
   const sceneIdx = tale.sceneIdx;
   // Code with classes: the live OOP cards, and the view that a scene asks for.
   const beats = useMemo(() => (trace && hasUserClasses(trace) ? conceptBeats(trace) : []), [trace]);
@@ -310,8 +332,9 @@ function LessonView({
         <section className={`lesson-panel${storyOn && trace ? " has-scenes" : ""}`} aria-label="Lesson" data-col="panel">
           <ol className="beats" aria-label="Lesson steps">
             {BEATS.map((name, i) => {
-              // The end of the lesson program opens Tweak: the other programs are optional.
-              const locked = (i > reached && !(i === TWEAK && sawEnd)) || (i >= WATCH && picked === null);
+              // Hook, Predict and Watch are always open: the guess is optional. The end of the lesson
+              // program opens Tweak: the other programs are optional.
+              const locked = i > WATCH && i > reached && !(i === TWEAK && sawEnd);
               return (
                 <li key={name}>
                   <button
@@ -341,6 +364,11 @@ function LessonView({
               <>
                 <p className="lead">Read the code. Before you watch it run, make a prediction.</p>
                 <ChoiceBox choice={lesson.predict} picked={picked} onPick={choose} reveal={false} />
+                {picked === null && (
+                  <button className="link-button skip-guess" onClick={() => go(WATCH)}>
+                    Skip the guess and watch →
+                  </button>
+                )}
                 {picked !== null && (
                   <>
                     <p className="muted">Your prediction is saved. Now watch the program to check it.</p>
@@ -350,6 +378,16 @@ function LessonView({
                   </>
                 )}
               </>
+            )}
+
+            {beat === WATCH && picked === null && prog === 0 && (
+              <p className="guess-first">
+                Guess first?{" "}
+                <button className="link-button" onClick={() => go(PREDICT)}>
+                  Predict the output
+                </button>{" "}
+                before you watch.
+              </p>
             )}
 
             {beat === WATCH && programs.length > 1 && (
@@ -650,7 +688,7 @@ function LessonView({
                 ? "Loading Python in your browser…"
                 : watching
                   ? "Press Run to watch the program."
-                  : "Make your prediction first. Then you can watch the program run."}
+                  : "Press Play to watch the program run. Or make a prediction first."}
             </div>
           )}
         </section>
@@ -665,11 +703,11 @@ function LessonView({
         )}
         <Timeline
           index={index}
-          count={watching ? player.count : 0}
+          count={trace ? player.count : 0}
           playing={storyOn ? tale.playing : player.playing}
           speed={player.speed}
-          onSeek={player.seek}
-          onTogglePlay={storyOn ? tale.togglePlay : player.togglePlay}
+          onSeek={seekNow}
+          onTogglePlay={playNow}
           onSpeed={player.setSpeed}
         />
       </footer>

@@ -1636,3 +1636,8 @@ body.is-resizing-y { cursor: row-resize; user-select: none; }
 /* The examples of one idea: a number on each tab. */
 .program-n { font: 700 10px var(--mono); opacity: 0.7; margin-right: 3px; }
 .try-play { text-decoration: none; font-size: 12px; }
+
+/* Play works before Watch: the guess is optional. */
+.link-button { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+.skip-guess { display: block; margin-top: 10px; font-size: 13px; }
+.guess-first { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
