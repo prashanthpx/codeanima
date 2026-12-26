@@ -182,6 +182,249 @@ print(letters[1:3])
         explain: "From index 1 to the end. A slice is a NEW list.",
       },
     ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The slice stops early",
+        intro: "The program wants the first three letters and writes `letters[0:2]`. It runs with no error, and it gets only two. Watch where the slice stops.",
+        code: `letters = ["a", "b", "c", "d", "e"]
+first = letters[0:2]
+print(first)
+first.append("!")
+print(letters)
+`,
+        expect: { stdout: "['a', 'b']\n['a', 'b', 'c', 'd', 'e']\n", error: null },
+        goals: [
+          "See that a slice stops before its end index",
+          "See that a slice makes a new list",
+          "Take the first n items with `letters[:n]`",
+        ],
+        glossary: [
+          ["Slice", "`letters[start:stop]`: a new list of some slots"],
+          ["Start", "the first index that is in the slice"],
+          ["Stop", "the first index that is NOT in the slice"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Five letters. The program wants the first three: a, b and c.",
+              [1, "Line one makes the list, a to e. Slot zero is a, slot two is c."],
+            ],
+            title: "Take the first three letters",
+            body: `The first three letters are in slots 0, 1 and 2. So the programmer writes the slice \`letters[0:2]\`: from 0 to 2.
+
+It looks right. Count what comes out.`,
+          },
+          {
+            after: 1,
+            tag: "concept",
+            label: "The slice",
+            sayAsk: "Line two takes letters from zero to two. Which letters does it get? One: a, b and c. Two: a and b. Or three: b and c?",
+            sayAnswer: "Just a and b. A slice starts at the start index, and stops before the end index. Slot two is the stop, so it is left out.",
+            say: [
+              "On the stage, the list has five slots, numbered zero to four.",
+              [2, "Line two takes a slice, from zero to two, and calls it first."],
+            ],
+            title: "`letters[0:2]`",
+            ask: {
+              question: "Line 2 runs `letters[0:2]`. Which letters does it get?",
+              options: ["a, b and c", "a and b", "b and c"],
+              answer: 1,
+              explain: "A slice goes from the start index up to, but not including, the stop index: slots 0 and 1.",
+            },
+            body: `A slice \`[start:stop]\` goes **from** the start index **up to, but not including,** the stop index.
+
+So \`[0:2]\` is slots 0 and 1. Slot 2 is where it stops.`,
+            python: "`letters[0:2]` has `2 - 0` items. The number of items is always stop minus start.",
+          },
+          {
+            after: 2,
+            tag: "surprise",
+            label: "Only two",
+            say: [
+              "Look at the stage. A new, short list appears, with the name first. It holds a and b. No c.",
+              "And there's no error. Python did exactly what the slice said, so this bug is easy to miss.",
+              [3, "Line three prints first."],
+            ],
+            title: "Two letters, no error",
+            body: `\`first\` is \`['a', 'b']\`. The slice stopped **before** slot 2.
+
+There is no error and no warning: the program just has one letter too few.`,
+            key: "The stop index is not included. `[0:2]` has 2 items, not 3.",
+          },
+          {
+            after: 3,
+            tag: "flow",
+            label: "A new list",
+            say: [
+              "The slice is not a window into letters. It's a brand new list, with its own slots.",
+              [4, "Line four appends an exclamation mark to first."],
+              [5, "Line five prints letters. Did the mark get in there too?"],
+            ],
+            title: "A slice is a new list",
+            body: `\`first\` is a **new** list. \`first.append("!")\` changes only that list.
+
+\`letters\` still has its five letters.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "First was a and b, and letters is still a to e. The slice was a new list, and it was one letter short.",
+              "For the first three letters, write letters from the start to three. Or zero to three. The stop is the count you want.",
+            ],
+            title: "One letter short",
+            body: `The slice stopped one letter early. For the first three letters, write:
+- \`letters[:3]\`, or
+- \`letters[0:3]\`.
+
+To read a slice, think: start at \`start\`, take \`stop - start\` items.`,
+          },
+        ],
+        takeaways: [
+          "`[start:stop]` goes up to, but not including, `stop`",
+          "`letters[:n]` is the first n items",
+          "A slice is a new list: changing it does not change the original",
+        ],
+        fix: {
+          task: "Change line 2 so that `first` holds the first three letters.",
+          goal: { stdout: "['a', 'b', 'c']\n['a', 'b', 'c', 'd', 'e']\n", error: null },
+          goalText: "Prints `['a', 'b', 'c']` first",
+          hint: "The stop index is not included. For three letters, stop at 3: `letters[:3]`.",
+          solution: `letters = ["a", "b", "c", "d", "e"]
+first = letters[:3]
+print(first)
+first.append("!")
+print(letters)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Recent pages",
+        intro: "A browser keeps your last three pages, so the **Back** button works. `append` adds at the end, `pop(0)` drops the oldest, and negative indexes read from the newest end.",
+        code: `history = []
+for page in ["home", "news", "sport", "mail", "news"]:
+    history.append(page)
+    if len(history) > 3:
+        history.pop(0)
+print("now:", history[-1])
+print("back:", history[-2])
+print(history)
+`,
+        expect: { stdout: "now: news\nback: mail\n['sport', 'mail', 'news']\n", error: null },
+        goals: [
+          "Grow a list at the end with `append`",
+          "Drop the first slot with `pop(0)`",
+          "Read from the newest end with `-1` and `-2`",
+        ],
+        glossary: [
+          ["History", "a list, oldest page first"],
+          ["Drop the oldest", "`history.pop(0)`: removes slot 0"],
+          ["Newest page", "`history[-1]`"],
+          ["Page before", "`history[-2]`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "You visit five pages, one after the other. The browser keeps only the last three.",
+              [1, "Line one starts with an empty history."],
+              [2, "Line two loops over the pages you visit. The first one is home."],
+              [3, "Line three appends it at the end of the history."],
+            ],
+            title: "Keep the last three pages",
+            body: `The loop visits five pages. Each new page goes at the **end** of \`history\`.
+
+When there are more than three pages, the oldest one, in slot 0, goes away.`,
+          },
+          {
+            after: 4,
+            tag: "flow",
+            label: "Growing",
+            say: [
+              "Home is in slot zero. One page is not more than three, so nothing is removed.",
+              [2, "Next page: news."],
+              [3, "Append puts it in slot one, after home."],
+              [2, "Then sport."],
+              [4, "Sport goes in slot two. Three pages now, but not more than three, so line five still doesn't run."],
+            ],
+            title: "Each page goes at the end",
+            body: `\`append\` adds a slot at the end, so the oldest page is always in slot 0 and the newest page is always last.
+
+\`history\` is now \`["home", "news", "sport"]\`.`,
+          },
+          {
+            after: 4,
+            nth: 3,
+            tag: "concept",
+            label: "pop(0)",
+            sayAsk: "The fourth page, mail, goes in. Now there are four pages, and line five calls pop, with zero. Which page leaves? One: home. Two: mail. Or three: sport?",
+            sayAnswer: "Home leaves. Pop with zero removes slot zero, the oldest page. The other slots all move up by one.",
+            say: [
+              [2, "The fourth page comes: mail."],
+              [3, "It goes at the end, in slot three."],
+              [4, "Now there are four pages. That's more than three."],
+              [5, "So line five calls pop, with zero."],
+            ],
+            title: "Too many pages",
+            ask: {
+              question: "Line 5 runs `history.pop(0)` on `[\"home\", \"news\", \"sport\", \"mail\"]`. Which page leaves?",
+              options: ['"home"', '"mail"', '"sport"'],
+              answer: 0,
+              explain: "`pop(0)` removes slot 0: the oldest page. The other slots move up by one, so \"news\" is now in slot 0.",
+            },
+            body: `\`pop(0)\` removes slot 0 and gives back what was in it. The other slots move up: slot 1 becomes slot 0.
+
+\`pop()\` with no number removes the **last** slot instead.`,
+            python: "`list.pop(i)` removes and returns the item at index `i`. With no `i`, it removes the last item.",
+          },
+          {
+            after: 5,
+            tag: "flow",
+            label: "From the end",
+            say: [
+              "Home is gone. The history is news, sport, mail.",
+              [2, "The last page is news again."],
+              [3, "It goes at the end. Four pages once more."],
+              [5, "So pop zero removes the oldest, which is the first news."],
+              [6, "The loop is done. Line six reads history at minus one, the newest page."],
+              [7, "Line seven reads minus two, the page the back button would open."],
+              [8, "And line eight prints the whole history."],
+            ],
+            title: "Read from the newest end",
+            body: `\`history[-1]\` is the newest page and \`history[-2]\` is the one before it, for a history of any length.
+
+You never need to know how long the list is.`,
+            key: "Negative indexes read from the end: `-1` is the newest, `-2` the one before.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Now news, back mail, and the history: sport, mail, news.",
+              "New pages go in at the end, the oldest leaves from slot zero, and minus one is always the newest page.",
+            ],
+            title: "Three pages, newest last",
+            body: `The history holds the last three pages. \`append\` added at the end, \`pop(0)\` dropped the front, and \`-1\` and \`-2\` read the newest pages.
+
+For long lists, \`collections.deque\` drops from the front faster.`,
+          },
+        ],
+        takeaways: [
+          "`append` adds at the end; `pop(0)` removes slot 0 and moves the others up",
+          "`-1` and `-2` read from the end, however long the list is",
+          "A list in order of time keeps the oldest item first",
+        ],
+      },
+    ],
   },
   {
     id: "two-names-one-list",
@@ -328,6 +571,662 @@ print(a)
         options: ["Yes", "No, the function gets a copy"],
         answer: 0,
         explain: "Python passes the object, not a copy. The parameter is one more tag on your list.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The function that changes your list",
+        intro: "`add_bonus` only wants to compute a total. But it appends to its parameter, and the parameter is **your** list. Watch `mine` while the function runs.",
+        code: `def add_bonus(marks):
+    marks.append(10)
+    return sum(marks)
+
+mine = [70, 80]
+total = add_bonus(mine)
+print(total, mine)
+`,
+        expect: { stdout: "160 [70, 80, 10]\n", error: null },
+        goals: [
+          "See that a parameter is one more name for the caller's object",
+          "Find the line that changes the caller's list",
+          "Know how to work on a new list instead",
+        ],
+        glossary: [
+          ["Parameter", "`marks`: the name the function uses"],
+          ["Argument", "`mine`: the object the caller passes in"],
+          ["Side effect", "a change that the caller can see after the call"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A small helper adds a bonus of ten marks, and gives back the total. The caller only wants the total.",
+              [1, "Line one defines add bonus. Its body does not run yet."],
+              [5, "Line five makes the list mine, with seventy and eighty."],
+            ],
+            title: "A helper that adds a bonus",
+            body: `\`add_bonus\` should give back the total with a bonus of 10. The caller wants the total, and wants \`mine\` to stay \`[70, 80]\`.
+
+Watch the list \`mine\` during the call.`,
+          },
+          {
+            after: 5,
+            tag: "concept",
+            label: "Passing in",
+            sayAsk: "Line six passes mine to add bonus. Inside the function, what is marks? One: a copy of mine. Two: the very same list as mine. Or three: a new empty list?",
+            sayAnswer: "The very same list. Python passes the object itself, not a copy. Marks is just one more name pinned on it.",
+            say: [
+              "On the stage, the name mine points to a list, with seventy and eighty.",
+              [6, "Line six calls add bonus, and passes mine in."],
+              [2, "Now we're inside the function. Look at the new frame. Its name marks has an arrow to the same list as mine."],
+            ],
+            title: "`marks` is `mine`",
+            ask: {
+              question: "Line 6 passes `mine` to `add_bonus`. Inside, what is `marks`?",
+              options: ["A copy of `mine`", "The same list as `mine`", "A new empty list"],
+              answer: 1,
+              explain: "Python passes the object, not a copy. `marks` is one more name for the list that `mine` points to.",
+            },
+            body: `A call works like \`marks = mine\`: the parameter gets an arrow to the **same** object.
+
+Two names, in two frames, on one list.`,
+            python: "Arguments are passed by reference to the object. `marks is mine` is True inside the call.",
+          },
+          {
+            after: 2,
+            tag: "surprise",
+            label: "The leak",
+            say: [
+              "Marks dot append ten. Python follows the arrow from marks, and adds ten to the end of that list.",
+              "But that list is mine. The caller's list just grew, and the caller never asked for it.",
+              [3, "Line three returns the sum: one hundred and sixty."],
+            ],
+            title: "`append` changes the caller's list",
+            body: `\`marks.append(10)\` changes the list in place. That list is \`mine\`, so \`mine\` is now \`[70, 80, 10]\`.
+
+The total is right. The side effect is the bug.`,
+            key: "A function that changes its parameter in place changes the caller's object.",
+          },
+          {
+            after: 3,
+            nth: 2,
+            tag: "flow",
+            label: "Back home",
+            say: [
+              "The function is done, and its frame is gone. But the change it made stays, because it was made to the list itself.",
+              [7, "Line seven prints total and mine."],
+            ],
+            title: "The frame goes, the change stays",
+            body: `The frame of \`add_bonus\` and the name \`marks\` are gone. The extra slot in the list is not.
+
+\`total\` is 160, and \`mine\` still holds the 10.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "One hundred and sixty, and then seventy, eighty, ten. The bonus leaked into mine.",
+              "The fix: don't change the list you were given. Build a new one, with marks plus a list holding ten. Or just add ten to the sum.",
+            ],
+            title: "160 [70, 80, 10]",
+            body: `The total is right, but \`mine\` changed. Inside a function, work on a **new** list:
+- \`marks = marks + [10]\` makes a new list, or
+- \`return sum(marks) + 10\` changes nothing.
+
+\`+\` makes a new list. \`append\` and \`+=\` change the old one.`,
+          },
+        ],
+        takeaways: [
+          "A parameter is one more name for the caller's object, not a copy",
+          "`append` inside a function changes the caller's list",
+          "`marks = marks + [10]` makes a new list and leaves the caller's list alone",
+        ],
+        fix: {
+          task: "Change line 2 so that the function does not change `mine`. The total must still be 160.",
+          goal: { stdout: "160 [70, 80]\n", error: null },
+          goalText: "Prints `160 [70, 80]`",
+          hint: "`marks + [10]` builds a new list. Give that new list the name `marks`.",
+          solution: `def add_bonus(marks):
+    marks = marks + [10]
+    return sum(marks)
+
+mine = [70, 80]
+total = add_bonus(mine)
+print(total, mine)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A shared shopping list",
+        intro: "Sometimes you **want** two names on one list. Ana and bo share one shopping list: each record points to it, so each change shows for both. A copy makes a private list.",
+        code: `shared = ["milk"]
+ana = {"name": "ana", "list": shared}
+bo = {"name": "bo", "list": shared}
+ana["list"].append("eggs")
+bo["list"].append("bread")
+mine = shared.copy()
+mine.append("cake")
+print(shared)
+print(mine)
+`,
+        expect: { stdout: "['milk', 'eggs', 'bread']\n['milk', 'eggs', 'bread', 'cake']\n", error: null },
+        goals: [
+          "Share one list between two records on purpose",
+          "See a change through one record show in the other",
+          "Make a private copy with `copy()`",
+        ],
+        glossary: [
+          ["Record", "a dict for one person"],
+          ["Shared list", "one list that two records point to"],
+          ["Private copy", "`shared.copy()`: a new list with the same items"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Ana and bo shop for the same home, so they share one shopping list.",
+              [1, "Line one makes the list, with milk."],
+              [2, "Line two makes a record for ana. Its list key points to the shared list."],
+            ],
+            title: "One list for two people",
+            body: `Each person is a dict. The value of \`"list"\` is not a new list: it is an arrow to \`shared\`.`,
+          },
+          {
+            after: 2,
+            tag: "concept",
+            label: "Two records",
+            say: [
+              "Look at the stage. Ana's record has an arrow from its list row to the list with milk.",
+              [3, "Line three makes bo's record, and its list row points to the very same list."],
+              [4, "Line four adds eggs through ana's record."],
+            ],
+            title: "Two records, one list",
+            body: `\`ana["list"]\` and \`bo["list"]\` point to the **same** list as \`shared\`. Three arrows, one list.
+
+\`ana["list"].append("eggs")\` follows ana's arrow and changes that list.`,
+            python: '`ana["list"] is bo["list"]` is True: the dict values are references to one list.',
+          },
+          {
+            after: 4,
+            tag: "surprise",
+            label: "Shared change",
+            sayAsk: "Line five adds bread through bo's record. After that, what does ana's list hold? One: milk, eggs and bread. Two: milk and eggs. Or three: milk and bread?",
+            sayAnswer: "Milk, eggs and bread. There's only one list, so ana sees bo's bread, and bo sees ana's eggs.",
+            say: [
+              "Eggs are on the list now. You can reach them through ana, through bo, or through shared.",
+              [5, "Line five adds bread, this time through bo."],
+            ],
+            title: "Every change is for both",
+            ask: {
+              question: "Line 5 adds bread through `bo`. What does `ana[\"list\"]` hold after it?",
+              options: ['["milk", "eggs", "bread"]', '["milk", "eggs"]', '["milk", "bread"]'],
+              answer: 0,
+              explain: "Both records point to one list. A change through `bo` is a change to the list that `ana` sees too.",
+            },
+            body: `A shared list is what you want here: what one person adds, the other one sees.
+
+The aliasing bug of the lesson is the **same** mechanism, used on purpose.`,
+            key: "Two names on one list share every change. Sometimes that is a bug, sometimes the goal.",
+          },
+          {
+            after: 5,
+            tag: "flow",
+            label: "A copy",
+            say: [
+              "Now someone wants a private list, to plan a party without the others seeing it.",
+              [6, "Line six makes a copy of the shared list, called mine. A second list appears on the stage."],
+              [7, "Line seven adds cake to mine only."],
+              [8, "Line eight prints shared."],
+              [9, "And line nine prints mine."],
+            ],
+            title: "`copy()` makes a private list",
+            body: `\`shared.copy()\` makes a **new** list with the same three items. \`mine.append("cake")\` changes only that new list.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "The shared list has milk, eggs and bread. Mine has those, plus cake. The cake stayed private.",
+              "Share a list when everybody should see every change. Copy it when one name needs its own.",
+            ],
+            title: "Shared on purpose, copied when private",
+            body: `Both records saw every change to \`shared\`. The copy \`mine\` got the cake, and \`shared\` did not.
+
+Ask yourself for each list: should the other names see this change?`,
+          },
+        ],
+        takeaways: [
+          "Several names, or several dict values, can point to one list",
+          "Sharing is useful when every change must show for everyone",
+          "`copy()` gives one name a list of its own",
+        ],
+      },
+    ],
+  },
+  {
+    id: "sort-and-sorted",
+    level: 2,
+    title: "sort() and sorted()",
+    summary: "`sorted()` makes a new sorted list. `.sort()` changes the list itself and gives back None.",
+    hook: `Python has two ways to sort a list, and they look almost the same:
+
+- \`sorted(scores)\` makes a **new** list and leaves \`scores\` as it was.
+- \`scores.sort()\` changes **the same** list, and gives back nothing.
+
+Mixing them up is one of the most common bugs in Python. Watch both, then see the bug, then a real ranking.`,
+    code: `scores = [70, 95, 82]
+ranked = sorted(scores)
+print(ranked)
+print(scores)
+scores.sort()
+print(scores)
+`,
+    expect: { stdout: "[70, 82, 95]\n[70, 95, 82]\n[70, 82, 95]\n", error: null },
+    predict: {
+      question: "What does line 4, `print(scores)`, print?",
+      options: ["`[70, 95, 82]`", "`[70, 82, 95]`", "`None`"],
+      answer: 0,
+      explain: "`sorted(scores)` made a new list for `ranked`. It did not touch `scores`, so line 4 prints the old order.",
+    },
+    minutes: 8,
+    goals: [
+      "Use `sorted()` to get a new sorted list and keep the original",
+      "Use `.sort()` to sort a list in place",
+      "Know which one gives back `None`",
+    ],
+    glossary: [
+      ["New list", "`sorted(scores)`: a copy in order"],
+      ["Sort in place", "`scores.sort()`: the same list changes"],
+      ["Nothing back", "`None`: what `.sort()` returns"],
+    ],
+    scenes: [
+      {
+        after: 0,
+        tag: "setup",
+        label: "The setup",
+        say: [
+          "Three test scores, in the order they came in. We want them from low to high.",
+          [1, "Line one makes the list: 70, 95 and 82. Python has two tools to sort it, and this program uses both."],
+        ],
+        title: "Three scores, two ways to sort",
+        body: `Line 1 makes a list of three scores. Line 2 sorts with \`sorted()\`, and line 5 sorts with \`.sort()\`.
+
+Watch the stage: count the lists after each one.`,
+      },
+      {
+        after: 1,
+        tag: "concept",
+        label: "sorted()",
+        sayAsk: "Line two calls sorted, with scores. What happens to the list scores? One: it stays the same, and sorted makes a new list. Two: scores gets sorted too. Or three: scores becomes None?",
+        sayAnswer: "It stays the same. Sorted reads the list, builds a brand new list in order, and gives that back. The old list is not touched.",
+        say: [
+          "On the stage there is one list, with the name scores.",
+          [2, "Line two passes it to sorted, and gives the answer the name ranked."],
+        ],
+        title: "`sorted()` builds a new list",
+        ask: {
+          question: "Line 2 runs `ranked = sorted(scores)`. What happens to `scores`?",
+          options: ["It stays the same; `sorted` makes a new list", "It gets sorted too", "It becomes `None`"],
+          answer: 0,
+          explain: "`sorted()` reads the list and builds a new one in order. The original list does not change.",
+        },
+        body: `\`sorted()\` takes any sequence, makes a **new list** with the same items in order, and gives it back.
+
+Here the new list gets the name \`ranked\`.`,
+        python: "`sorted(iterable)` is a built-in function. It returns a new `list` and never changes its argument.",
+      },
+      {
+        after: 2,
+        tag: "flow",
+        label: "Two lists",
+        say: [
+          "Now there are two lists on the stage. Ranked points to the new one, in order. Scores still points to the old one.",
+          [3, "Line three prints ranked: 70, 82, 95."],
+          [4, "And line four prints scores. It's still 70, 95, 82. The original order is safe."],
+        ],
+        title: "Two lists, two orders",
+        body: `\`ranked\` is \`[70, 82, 95]\`. \`scores\` is still \`[70, 95, 82]\`.
+
+Use \`sorted()\` when you need the sorted list **and** the original order.`,
+        key: "`sorted()` gives you a new list. The original stays as it was.",
+      },
+      {
+        after: 4,
+        tag: "surprise",
+        label: ".sort()",
+        sayAsk: "Line five calls scores dot sort. What does it do? One: it sorts the same list, in place. Two: it makes a third list. Or three: nothing, because the answer is not stored?",
+        sayAnswer: "It sorts the same list, in place. Sort is a method of the list. It moves the items around inside the list, and makes no new list.",
+        say: [
+          "Now the other tool. Sort is a method that belongs to the list itself.",
+          [5, "Line five calls it on scores, and does not store any answer."],
+        ],
+        title: "`.sort()` changes the list itself",
+        ask: {
+          question: "Line 5 runs `scores.sort()`. What does it do?",
+          options: ["It sorts the same list, in place", "It makes a third list", "Nothing, because the result is not stored"],
+          answer: 0,
+          explain: "`.sort()` is a method of the list. It moves the items inside the list. No new list is made.",
+        },
+        body: `\`.sort()\` is a **method** of the list. It changes the order of the items **inside** the list.
+
+There is no result to store: the list itself is the result.`,
+      },
+      {
+        after: 5,
+        tag: "concept",
+        label: "In place",
+        say: [
+          "Look at the stage. Still two lists, not three. The list of scores is now in order: 70, 82, 95.",
+          "Sort changed the list in place. It gave back None, and the program did not keep it. That's the right way to use it.",
+          [6, "Line six prints scores, now sorted."],
+        ],
+        title: "Same list, new order",
+        body: `\`scores\` points to the **same** list as before, but its items are now in order. No third list appeared.
+
+\`.sort()\` gives back \`None\`. That is fine here, because line 5 does not store the result.`,
+        python: "`list.sort()` sorts in place and returns `None`. Only lists have it: a tuple or a string has no `.sort()`.",
+        key: "`.sort()` changes the list and returns `None`.",
+      },
+      {
+        after: "end",
+        tag: "result",
+        label: "Result",
+        say: [
+          "Three lines of output. Ranked, a new sorted list. Scores, untouched. Then scores again, after it sorted itself.",
+          "So: sorted gives you a new list. Sort changes the list you have. Next, the pitfall tab shows what goes wrong when you mix them up.",
+        ],
+        title: "Two tools, two results",
+        body: `\`sorted(scores)\` gave a new list. \`scores.sort()\` changed the list in place.
+
+Open **The pitfall** above to see the most common mistake with \`.sort()\`.`,
+      },
+    ],
+    takeaways: [
+      "`sorted(x)` returns a new list and keeps `x` as it was",
+      "`x.sort()` sorts the list in place and returns `None`",
+      "Both take `reverse=True` for high to low",
+    ],
+    tweak: {
+      task: "Change line 2 so that `ranked` goes from **high to low**. Keep `scores` as it was on line 4.",
+      goal: { stdout: "[95, 82, 70]\n[70, 95, 82]\n[70, 82, 95]\n", error: null },
+      goalText: "Line 3 prints `[95, 82, 70]`",
+      hint: "`sorted()` takes a second argument: `reverse=True`.",
+      solution: `scores = [70, 95, 82]
+ranked = sorted(scores, reverse=True)
+print(ranked)
+print(scores)
+scores.sort()
+print(scores)
+`,
+    },
+    check: [
+      {
+        question: "What does `nums.sort()` return?",
+        options: ["The sorted list", "`None`", "A sorted copy"],
+        answer: 1,
+        explain: "`.sort()` changes the list in place and returns `None`.",
+      },
+      {
+        question: "You need a sorted list, and you must keep the original order too. What do you use?",
+        options: ["`sorted(nums)`", "`nums.sort()`", "`nums = nums.sort()`"],
+        answer: 0,
+        explain: "`sorted()` makes a new list. The original list does not change.",
+      },
+      {
+        question: "`sorted(words, key=len)`. What does `key=len` do?",
+        options: [
+          "Python calls `len` on each word and sorts by the results",
+          "It sorts the lengths instead of the words",
+          "It removes the short words",
+        ],
+        answer: 0,
+        explain: "The key function gives a value for each item. Python sorts the items by those values. The result still holds the words.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The list that disappears",
+        intro: "`scores = scores.sort()` looks right, but it throws the list away. Watch where the name `scores` points after line 2.",
+        code: `scores = [70, 95, 82]
+scores = scores.sort()
+print(scores)
+print(scores[0])
+`,
+        expect: { stdout: "None\n", error: "TypeError" },
+        goals: ["See why `x = x.sort()` loses the list", "Read the error that it causes later", "Know the two correct forms"],
+        glossary: [
+          ["Nothing back", "`None`: what `.sort()` returns"],
+          ["Lost object", "an object that no name points to"],
+          ["Not subscriptable", "`None[0]`: None has no slots"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "The same three scores. This time, the program wants to sort them and keep the result.",
+              [1, "Line one makes the list, and the name scores points to it."],
+            ],
+            title: "Sort, and keep the result",
+            body: `The programmer wants \`scores\` to be sorted. Line 2 looks like the way to do it.
+
+It is a bug. Find out where the list goes.`,
+          },
+          {
+            after: 1,
+            tag: "concept",
+            label: "The bug line",
+            sayAsk: "Line two sorts the list, then stores the result back in scores. After this line, what does scores point to? One: the sorted list. Two: None. Or three: the old list, not sorted?",
+            sayAnswer: "Scores points to None. Sort did sort the list, but sort gives back None, and line two pins the name scores on that None.",
+            say: [
+              "Line two looks natural. Many people write it exactly like this.",
+              [2, "Watch the arrow from scores when it runs."],
+            ],
+            title: "`scores = scores.sort()`",
+            ask: {
+              question: "After line 2, what does `scores` point to?",
+              options: ["The sorted list `[70, 82, 95]`", "`None`", "The old list, not sorted"],
+              answer: 1,
+              explain: "`.sort()` sorts the list and returns `None`. Line 2 then gives the name `scores` to that `None`.",
+            },
+            body: `Python runs the right side first: \`scores.sort()\` sorts the list **in place**, and returns \`None\`.
+
+Then the \`=\` gives the name \`scores\` to the result: to \`None\`.`,
+          },
+          {
+            after: 2,
+            tag: "surprise",
+            label: "List lost",
+            say: [
+              "There it is. The arrow from scores now goes to None.",
+              "And the list? It was sorted, 70, 82, 95. But no name points to it any more. The program can never reach it again, and Python will throw it away.",
+              [3, "Line three prints scores."],
+            ],
+            title: "The sorted list has no name",
+            body: `\`scores\` now points to \`None\`. The list **was** sorted, but no name points to it, so the program cannot reach it. Python removes it.
+
+There is no error yet. The bug waits.`,
+            key: "`x = x.sort()` sorts the list and then throws it away.",
+          },
+          {
+            after: 3,
+            tag: "flow",
+            label: "Error later",
+            say: [
+              "It prints None. Still no error, so the bug is easy to miss.",
+              [4, "Line four asks for the first score, scores at zero. But None has no slots."],
+            ],
+            title: "The error comes later",
+            body: `Line 3 prints \`None\`. Line 4 asks for \`scores[0]\`, but \`None\` has no slots.
+
+The error shows on line 4, but the bug is on line 2.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Type error: None type object is not subscriptable. In plain words: you asked for a slot of None.",
+              "When you see this error, look for a line that stored the result of sort, append, or another method that changes a list.",
+              "Two correct forms: call scores dot sort on its own line. Or write scores equals sorted, with scores.",
+            ],
+            title: "TypeError at line 4, bug at line 2",
+            body: `\`TypeError: 'NoneType' object is not subscriptable\`: the program asked for a slot of \`None\`.
+
+Write one of these instead:
+- \`scores.sort()\` on its own line, or
+- \`scores = sorted(scores)\`.
+
+The same bug comes from \`x = x.append(4)\`, \`x = x.reverse()\` and \`x = x.extend(...)\`: each one returns \`None\`.`,
+          },
+        ],
+        takeaways: [
+          "`x = x.sort()` makes `x` point to `None`, and the sorted list is lost",
+          "The error shows up later, on the line that uses `x`",
+          "`append`, `extend`, `reverse` and `sort` all return `None`",
+        ],
+        fix: {
+          task: "Change line 2 so that `scores` is the sorted list. Then line 3 prints the list, and line 4 prints the lowest score.",
+          goal: { stdout: "[70, 82, 95]\n70\n", error: null },
+          goalText: "Prints `[70, 82, 95]`, then `70`",
+          hint: "`.sort()` returns `None`. Call it on its own line, or use `sorted()` and store its result.",
+          solution: `scores = [70, 95, 82]
+scores.sort()
+print(scores)
+print(scores[0])
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A ranking table",
+        intro: "A real ranking: sort players by score from high to low, and by name when two scores are equal. A **key function** tells `sorted()` what to compare.",
+        code: `players = [("cy", 82), ("ben", 95), ("ana", 82), ("dee", 70)]
+
+def rank(player):
+    name, score = player
+    return (-score, name)
+
+table = sorted(players, key=rank)
+for place, (name, score) in enumerate(table, start=1):
+    print(place, name, score)
+`,
+        expect: { stdout: "1 ben 95\n2 ana 82\n3 cy 82\n4 dee 70\n", error: null },
+        goals: [
+          "Sort with a key function: `sorted(items, key=rank)`",
+          "Sort high to low with a minus sign in the key",
+          "Break a tie with a second value in a tuple",
+        ],
+        glossary: [
+          ["Sort key", "`key=rank`: the value that Python compares"],
+          ["Tie-break", "a second item in the key tuple"],
+          ["Place number", "`enumerate(table, start=1)`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Four players, each a tuple of a name and a score. We want a ranking table.",
+              [1, "Line one makes the list of players. Cy and ana both have 82, so we need a rule for a tie."],
+              [3, "Line three defines rank. It will tell Python what to compare for each player."],
+              [7, "Line seven calls sorted, and passes rank as the key."],
+            ],
+            title: "Four players, one ranking",
+            body: `Each player is a tuple: \`(name, score)\`. The rules: the highest score first; for the same score, the names in A to Z order.
+
+\`rank\` turns these rules into a value that Python can compare.`,
+          },
+          {
+            after: 7,
+            tag: "concept",
+            label: "Key calls",
+            say: [
+              "Sorted calls rank one time for each player: four calls. It keeps the four keys, and then it compares only the keys.",
+              [4, "The first call gets cy, with 82. Line four unpacks the tuple into name and score."],
+              [5, "Line five gives back the key: minus 82, then cy. The minus turns a high score into a small number, so high scores come first."],
+              [4, "Next, ben, with 95."],
+              [5, "His key is minus 95, ben. The smallest number so far."],
+              [4, "Then ana, with 82."],
+              [5, "Minus 82, ana. The same number as cy, so the name will decide."],
+              [4, "And dee, with 70."],
+              [5, "Minus 70, dee."],
+            ],
+            title: "`sorted` calls `rank` for each player",
+            body: `\`sorted()\` calls \`rank\` **one time for each player**, then compares only the keys. Watch the stack: \`rank\` gets one player, and returns a tuple \`(-score, name)\`.
+
+Python sorts from small to large. \`-95\` is smaller than \`-82\`, so the highest score comes first.`,
+            python: "`key=rank` passes the function itself, with no `()`. `sorted()` calls it for each item.",
+          },
+          {
+            after: 5,
+            nth: 8,
+            tag: "surprise",
+            label: "The tie",
+            sayAsk: "Ana and cy both have 82. In the table, who comes first? One: cy, because cy was first in the list. Two: ana, because the name decides. Or three: it changes from run to run?",
+            sayAnswer: "Ana comes first. Python compares tuples one item at a time. Both start with minus 82, so it compares the next item, the names, and ana comes before cy.",
+            say: [
+              "Now sorted has four keys, and it compares them. Tuples compare item by item, from the left.",
+              [8, "Line eight walks through the table, with a place number from enumerate."],
+              [9, "First place: ben, with 95."],
+            ],
+            title: "Tuples compare item by item",
+            ask: {
+              question: "`ana` and `cy` both have 82. Who comes first?",
+              options: ["`cy`: it was first in the list", "`ana`: the name decides", "It changes from run to run"],
+              answer: 1,
+              explain: "The keys are `(-82, 'ana')` and `(-82, 'cy')`. The first items are equal, so Python compares the names.",
+            },
+            body: `The keys are \`(-95, 'ben')\`, \`(-82, 'ana')\`, \`(-82, 'cy')\` and \`(-70, 'dee')\`.
+
+Python compares the first items. When they are equal, it compares the second items: the names.`,
+            key: "A tuple key sorts by its first item, then by the next one for a tie.",
+          },
+          {
+            after: 9,
+            tag: "flow",
+            label: "The table",
+            say: [
+              [8, "Enumerate gives place two, and the next tuple, which unpacks into name and score."],
+              [9, "Place two: ana, 82."],
+              [8, "Place three comes next."],
+              [9, "Cy, also 82, after ana."],
+              [8, "And the last place."],
+              [9, "Dee, with 70."],
+            ],
+            title: "Place, name, score",
+            body: `\`enumerate(table, start=1)\` gives a place number with each tuple. \`(name, score)\` unpacks the tuple in the same line.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "The ranking table: ben, ana, cy, dee.",
+              "One key function did all the work. Minus score for high to low, and the name to break the tie. And players, the original list, never changed.",
+            ],
+            title: "One key, a full ranking",
+            body: `\`sorted(players, key=rank)\` gave a new list in ranking order. \`players\` did not change.
+
+The same key works with \`players.sort(key=rank)\` to sort in place.`,
+          },
+        ],
+        takeaways: [
+          "`key=f` makes Python call `f` one time for each item and sort by the results",
+          "A minus sign in the key sorts numbers from high to low",
+          "A tuple key breaks a tie with its next item",
+        ],
       },
     ],
   },
@@ -480,6 +1379,243 @@ print(grid)
         explain: "`copy()` and `[:]` are shallow. `deepcopy` copies every level.",
       },
     ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "One row, three times",
+        intro: "`[[\".\"] * 3] * 3` looks like a 3 by 3 board. But `* 3` on the outer list copies the **arrow** to one row three times. Put one X on it and see.",
+        code: `board = [["."] * 3] * 3
+board[0][0] = "X"
+print(board[0])
+print(board[1])
+print(board[2])
+`,
+        expect: { stdout: "['X', '.', '.']\n['X', '.', '.']\n['X', '.', '.']\n", error: null },
+        goals: [
+          "See what `* 3` repeats in a list of lists",
+          "Find the shared row on the stage",
+          "Build a board with a new list for each row",
+        ],
+        glossary: [
+          ["Board", "a list of three rows"],
+          ["Row", "an inner list, like `board[0]`"],
+          ["Repeat", "`* 3`: three copies of each arrow, not of the objects"],
+          ["Shared row", "one row that several slots point to"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A tic tac toe board: three rows of three dots. One short line seems to build it.",
+              [1, "Line one makes a row of three dots, then repeats it three times."],
+            ],
+            title: "A board in one line",
+            body: `Line 1 builds a row with \`["."] * 3\`, then the outer list with \`* 3\`.
+
+The goal: three separate rows. Count the rows on the stage.`,
+          },
+          {
+            after: 1,
+            tag: "concept",
+            label: "Count rows",
+            sayAsk: "Line two puts an X in row zero, slot zero. Which rows get the X? One: only row zero. Two: all three rows. Or three: an error?",
+            sayAnswer: "All three rows. Look at the stage: there is only one row list. The outer list has three arrows to it.",
+            say: [
+              "Look at the stage carefully. The outer list has three slots. Follow their arrows.",
+              "All three arrows land on the same row. There is one row, not three.",
+              [2, "Line two writes an X into row zero, slot zero."],
+            ],
+            title: "Three arrows, one row",
+            ask: {
+              question: "Line 2 runs `board[0][0] = \"X\"`. Which rows get the X?",
+              options: ["Only row 0", "All three rows", "An error"],
+              answer: 1,
+              explain: "There is only one row object. All three slots of `board` point to it, so every row shows the X.",
+            },
+            body: `\`* 3\` on the outer list repeats the **arrow** in its slot. It does not build new rows.
+
+So \`board[0]\`, \`board[1]\` and \`board[2]\` are one list.`,
+            python: "`[row] * 3` makes `[row, row, row]`: three references to the same object. `board[0] is board[1]` is True.",
+          },
+          {
+            after: 2,
+            tag: "surprise",
+            label: "X everywhere",
+            say: [
+              "The X went into the one row. And since every slot points to that row, every row now starts with an X.",
+              [3, "Line three prints row zero."],
+            ],
+            title: "One X, three rows",
+            body: `Python followed \`board[0]\` to the row and changed slot 0. That row is also \`board[1]\` and \`board[2]\`.
+
+It is the shallow copy problem again, made by \`*\`.`,
+            key: "`[[...]] * n` repeats one inner list n times. A change to it shows in every row.",
+          },
+          {
+            after: 3,
+            tag: "flow",
+            label: "Print rows",
+            say: [
+              "X, dot, dot. That's what we wanted for row zero.",
+              [4, "Line four prints row one. Also X, dot, dot."],
+              [5, "And line five prints row two. The same again."],
+            ],
+            title: "Every row has the X",
+            body: `Each \`print\` follows a different slot, but every slot leads to the same row.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Three rows, each with an X in the corner. One move, and the whole board changed.",
+              "The inner times three was fine, because dots are strings, and nobody changes a string in place. The outer times three was the bug.",
+              "The fix: make a new row for each slot, with a loop or a list comprehension, like a row of dots for each row in range three.",
+            ],
+            title: "The X is in every row",
+            body: `Build a new row for each slot:
+- \`[["."] * 3 for row in range(3)]\`, or
+- a loop that appends \`["."] * 3\` three times.
+
+\`["."] * 3\` itself is fine: it repeats a string, and strings never change in place.`,
+          },
+        ],
+        takeaways: [
+          "`* n` on a list repeats its arrows, not the objects",
+          "`[[0] * 3] * 3` is one row, shared three times",
+          "Build each row on its own: `[[0] * 3 for row in range(3)]`",
+        ],
+        fix: {
+          task: "Change line 1 so that the board has three separate rows. Then only row 0 gets the X.",
+          goal: { stdout: "['X', '.', '.']\n['.', '.', '.']\n['.', '.', '.']\n", error: null },
+          goalText: "Only the first row shows the X",
+          hint: "Make a new row each time: `[[\".\"] * 3 for row in range(3)]`.",
+          solution: `board = [["."] * 3 for row in range(3)]
+board[0][0] = "X"
+print(board[0])
+print(board[1])
+print(board[2])
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Settings with defaults",
+        intro: "An app has default settings, and each user starts from a copy. A shallow `copy()` shares the inner list and dict, so a user's change leaks into the defaults. `copy.deepcopy` does not.",
+        code: `import copy
+
+default = {"theme": "dark", "langs": ["en"], "sound": {"on": True}}
+quick = default.copy()
+quick["langs"].append("fr")
+safe = copy.deepcopy(default)
+safe["langs"].append("de")
+safe["sound"]["on"] = False
+print(default)
+print(safe)
+`,
+        expect: {
+          stdout: "{'theme': 'dark', 'langs': ['en', 'fr'], 'sound': {'on': True}}\n{'theme': 'dark', 'langs': ['en', 'fr', 'de'], 'sound': {'on': False}}\n",
+          error: null,
+        },
+        goals: [
+          "See a shallow copy of a dict share its inner list",
+          "Use `copy.deepcopy` for nested settings",
+          "Know which changes are safe after each kind of copy",
+        ],
+        glossary: [
+          ["Defaults", "the settings that every user starts from"],
+          ["Shallow copy", "`default.copy()`: a new dict, the same inner objects"],
+          ["Deep copy", "`copy.deepcopy(default)`: new inner objects too"],
+          ["Nested", "a list or dict inside a dict"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "An app keeps default settings. Each new user should get a copy, and change it without touching the defaults.",
+              [1, "Line one imports the copy module."],
+              [3, "Line three makes the defaults: a theme, a list of languages, and a dict for the sound."],
+              [4, "Line four gives user quick a copy, with default dot copy."],
+            ],
+            title: "Defaults, and a copy per user",
+            body: `\`default\` holds a string, a **list** and a **dict**. The list and the dict are objects of their own, with arrows from the settings.
+
+Two users start from a copy: one shallow, one deep.`,
+          },
+          {
+            after: 4,
+            tag: "concept",
+            label: "Shallow",
+            sayAsk: "Line five adds French to the languages of quick. Do the default languages change too? One: yes. Two: no, quick has its own copy. Or three: an error?",
+            sayAnswer: "Yes. Copy made a new outer dict, but its langs row points to the same list as the defaults. So French lands in the default list too.",
+            say: [
+              "Look at the stage. Quick is a new dict. But follow its langs arrow: it goes to the same list as the langs of default.",
+              [5, "Line five appends French through quick."],
+            ],
+            title: "`copy()` shares the inner list",
+            ask: {
+              question: 'Line 5 runs `quick["langs"].append("fr")`. Does `default["langs"]` change?',
+              options: ["Yes", "No: `quick` has its own list", "An error"],
+              answer: 0,
+              explain: "`default.copy()` is shallow. Both dicts point to one list, so the append shows in both.",
+            },
+            body: `\`default.copy()\` makes a **new dict**, but its values are the same arrows. \`quick["langs"]\` and \`default["langs"]\` are one list.`,
+            python: "`dict.copy()` is shallow, like `list.copy()`. `quick[\"langs\"] is default[\"langs\"]` is True.",
+          },
+          {
+            after: 5,
+            tag: "surprise",
+            label: "deepcopy",
+            say: [
+              "There it is. The default languages are now English and French. Every new user would start with French.",
+              [6, "Line six uses deepcopy instead. Watch the stage: a new dict, a new list, and a new sound dict."],
+              [7, "Line seven adds German to safe."],
+              [8, "Line eight turns the sound off for safe."],
+            ],
+            title: "`deepcopy` copies every level",
+            body: `\`copy.deepcopy(default)\` copies the dict, **and** the list and the dict inside it. \`safe\` shares nothing that can change.
+
+So the German and the sound switch stay in \`safe\`.`,
+            key: "For nested settings, `copy.deepcopy` gives each user objects of their own.",
+          },
+          {
+            after: 8,
+            tag: "flow",
+            label: "Compare",
+            say: [
+              "Two settings dicts are left to compare.",
+              [9, "Line nine prints the defaults."],
+              [10, "Line ten prints the settings of safe."],
+            ],
+            title: "Print both",
+            body: `\`default\` got the French from \`quick\`, but none of the changes of \`safe\`.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "The defaults now have English and French, and the sound is still on. The French leaked in through the shallow copy.",
+              "Safe has German and the sound off, and none of it touched the defaults.",
+              "When the settings hold lists or dicts, copy them with deepcopy.",
+            ],
+            title: "The shallow copy leaked",
+            body: `The shallow copy let \`"fr"\` leak into the defaults. The deep copy kept every change of \`safe\` to itself.
+
+Note that \`safe\` was copied after the leak, so it has \`"fr"\` too.`,
+          },
+        ],
+        takeaways: [
+          "`dict.copy()` is shallow: inner lists and dicts stay shared",
+          "A change inside a shared inner object shows in the original",
+          "`copy.deepcopy` copies every level, so nothing is shared",
+        ],
+      },
+    ],
   },
   {
     id: "tuple-that-changes",
@@ -606,6 +1742,235 @@ print(t)
         options: ["It is faster to append to", "It shows that the slots must not change", "It can hold more items"],
         answer: 1,
         explain: "A tuple is a fixed record, for example a point `(x, y)`. It also can be a dict key or a set item.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "An error, and a change",
+        intro: "`team[1] += [\"cy\"]` looks like a short way to add a player. It raises a TypeError, **and** it adds the player. Watch the list when the error comes.",
+        code: `team = ("red", ["ana", "bo"])
+print(team[1])
+team[1] += ["cy"]
+print(team)
+`,
+        expect: { stdout: "['ana', 'bo']\n", error: "TypeError" },
+        goals: [
+          "See the two steps inside `t[1] += [x]`",
+          "Find out which step fails, and which one already happened",
+          "Change a list in a tuple the safe way",
+        ],
+        glossary: [
+          ["Locked slots", "a `tuple`: its slots cannot change"],
+          ["Grow in place", "`list += other`: the same list gets longer"],
+          ["Write back", "the hidden `team[1] = …` at the end of `+=`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A team is a tuple: its colour, and a list of players. We want to add a player called cy.",
+              [1, "Line one makes the tuple. Slot zero is red, and slot one points to a list with ana and bo."],
+            ],
+            title: "A team with a list of players",
+            body: `The tuple has two slots: a name and a list. The list can grow; the slots cannot change.
+
+Line 3 tries to add a player with \`+=\`.`,
+          },
+          {
+            after: 1,
+            tag: "flow",
+            label: "The players",
+            say: [
+              "On the stage, the tuple has two locked slots. Slot one has an arrow to the list of players.",
+              [2, "Line two prints team at one: the list, ana and bo."],
+            ],
+            title: "Two players so far",
+            body: `\`team[1]\` reads slot 1 and gives the list itself. Reading a slot of a tuple is always fine.`,
+          },
+          {
+            after: 2,
+            tag: "surprise",
+            label: "Plus equals",
+            sayAsk: "Line three runs team at one, plus equals a list with cy. What happens? One: the list grows, with no error. Two: a type error, and the list stays the same. Or three: a type error, but the list grows anyway?",
+            sayAnswer: "A type error, but the list grows anyway. Plus equals first grows the list in place, and that works. Then it tries to write the list back into slot one of the tuple, and that fails.",
+            say: [
+              "Plus equals on a slot does two things, one after the other. First it grows the list. Then it writes the result back into the slot.",
+              [3, "Watch the list of players when line three runs."],
+            ],
+            title: "`+=` is two steps",
+            ask: {
+              question: 'Line 3 runs `team[1] += ["cy"]`. What happens?',
+              options: ["The list grows, no error", "TypeError, and the list stays the same", "TypeError, but the list grows anyway"],
+              answer: 2,
+              explain: "Step 1, `list += [\"cy\"]`, grows the list in place. Step 2, `team[1] = the list`, writes a slot of the tuple: TypeError.",
+            },
+            body: `\`team[1] += ["cy"]\` is like two lines:
+1. \`players = team[1]\`, then \`players += ["cy"]\`: the list grows **in place**.
+2. \`team[1] = players\`: write slot 1 of the tuple.`,
+          },
+          {
+            after: 3,
+            tag: "concept",
+            label: "Half done",
+            say: [
+              "Look at the list on the stage. It holds ana, bo, and cy. The first step worked.",
+              "Then Python tried to write slot one of the tuple. Tuple slots are locked, so that step failed, and Python stopped with an error.",
+            ],
+            title: "The list grew, then the error came",
+            body: `The list now holds \`"cy"\`: step 1 already happened. Step 2 wrote a tuple slot and raised \`TypeError\`.
+
+The error does not undo step 1.`,
+            key: "`t[i] += x` changes a list in place, then fails to write the slot back.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Type error: tuple object does not support item assignment. And yet cy is on the team.",
+              "An error that leaves a change behind is a nasty surprise.",
+              "To grow a list inside a tuple, call a method on it: team at one dot append cy, or dot extend. No slot gets written, so there's no error.",
+            ],
+            title: "TypeError, and cy joined anyway",
+            body: `\`TypeError: 'tuple' object does not support item assignment\`, but the list holds \`"cy"\`.
+
+To grow a list inside a tuple, call a method. It writes no slot:
+- \`team[1].append("cy")\`, or
+- \`team[1].extend(["cy"])\`.`,
+          },
+        ],
+        takeaways: [
+          "`t[i] += x` grows the list in place, then writes the slot back",
+          "The write back to a tuple slot raises TypeError, after the list has already changed",
+          "`t[i].append(x)` and `t[i].extend(xs)` change the list and write no slot",
+        ],
+        fix: {
+          task: "Change line 3 so that cy joins the team with no error. Then line 4 prints the whole team.",
+          goal: { stdout: "['ana', 'bo']\n('red', ['ana', 'bo', 'cy'])\n", error: null },
+          goalText: "Prints `('red', ['ana', 'bo', 'cy'])`, no error",
+          hint: "Call a method of the list: `team[1].append(\"cy\")` or `team[1].extend([\"cy\"])`.",
+          solution: `team = ("red", ["ana", "bo"])
+print(team[1])
+team[1].extend(["cy"])
+print(team)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A course record",
+        intro: "A course is a fixed record, `(title, roster)`. The title never changes, but students join the roster. A function unpacks the tuple and grows its list.",
+        code: `def enroll(course, student):
+    title, roster = course
+    roster.append(student)
+    print(student, "joins", title)
+
+python = ("Python 101", [])
+enroll(python, "ana")
+enroll(python, "bo")
+title, roster = python
+print(title, roster)
+`,
+        expect: { stdout: "ana joins Python 101\nbo joins Python 101\nPython 101 ['ana', 'bo']\n", error: null },
+        goals: [
+          "Use a tuple as a fixed record with a list inside",
+          "Unpack a tuple into names",
+          "Grow the list of a tuple from inside a function",
+        ],
+        glossary: [
+          ["Record", "a tuple with a fixed shape: `(title, roster)`"],
+          ["Roster", "the list of students, which can grow"],
+          ["Unpacking", "`title, roster = course`: one name for each slot"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A course has a title and a list of students. The title is fixed. The list grows when students join.",
+              [1, "Line one defines enroll. It doesn't run yet."],
+              [6, "Line six makes the course: a tuple with the title, and an empty list."],
+            ],
+            title: "A record that can still grow",
+            body: `\`python\` is a tuple: the title in slot 0, the roster list in slot 1.
+
+The slots stay the same. The roster gets new students.`,
+          },
+          {
+            after: 6,
+            tag: "concept",
+            label: "Unpacking",
+            say: [
+              [7, "Line seven calls enroll, with the course and ana."],
+              [2, "Inside, line two unpacks the tuple: title gets slot zero, roster gets slot one. Follow the arrow from roster. It's the list inside the tuple, not a copy."],
+              [3, "Line three appends ana to that list."],
+              [4, "Line four prints who joined."],
+            ],
+            title: "Unpack, then change the list",
+            body: `\`title, roster = course\` gives one name to each slot. \`roster\` points to the **same** list as slot 1 of the tuple.
+
+So \`roster.append(student)\` grows the list inside the tuple.`,
+            python: "`title, roster = course` unpacks a tuple. The names get the objects in the slots, not copies.",
+          },
+          {
+            after: 4,
+            nth: 2,
+            tag: "surprise",
+            label: "Locked, yet",
+            sayAsk: "Line eight enrolls bo. A tuple is immutable. Can bo still join? One: yes, the list inside grows. Two: no, a type error. Or three: no, enroll only changes a copy?",
+            sayAnswer: "Yes. Enroll never writes a slot of the tuple. It only appends to the list that slot one points to, and a list can change.",
+            say: [
+              "The call is done. Look at the tuple on the stage: its slot one still points to the same list, and now ana is in it.",
+              [8, "Line eight enrolls bo."],
+              [3, "Again, roster is the list inside the tuple, and append adds bo."],
+              [4, "Bo joins."],
+            ],
+            title: "The tuple holds a growing list",
+            ask: {
+              question: "Line 8 enrolls bo. The tuple is immutable. Can bo join?",
+              options: ["Yes: the list inside grows", "No: TypeError", "No: `enroll` changes only a copy"],
+              answer: 0,
+              explain: "`enroll` never writes a slot of the tuple. It appends to the list that slot 1 points to.",
+            },
+            body: `The tuple's slots never change: slot 1 points to the same list the whole time.
+
+The list in that slot gets one more student with each call.`,
+            key: "A tuple fixes which objects it holds, not what is inside them.",
+          },
+          {
+            after: 9,
+            tag: "flow",
+            label: "Read back",
+            say: [
+              "Line nine unpacked the course again, outside the function.",
+              [10, "Line ten prints the title and the roster."],
+            ],
+            title: "Unpack the record again",
+            body: `\`title, roster = python\` reads both slots. \`roster\` is still the one list, now with two students.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Python 101, with ana and bo. Two students joined a course that is a tuple.",
+              "The tuple keeps its shape: a title and a roster. The roster is a list, so it can grow.",
+            ],
+            title: "Python 101 ['ana', 'bo']",
+            body: `The record kept its two slots. The roster list grew from \`[]\` to \`['ana', 'bo']\`.
+
+To rename the course, you would make a **new** tuple: \`python = ("Python 102", roster)\`.`,
+          },
+        ],
+        takeaways: [
+          "A tuple is a good fixed record; a list inside it can still grow",
+          "Unpacking gives names to the objects in the slots, not to copies",
+          "To change a slot of a tuple, build a new tuple",
+        ],
       },
     ],
   },
@@ -741,6 +2106,240 @@ print(x, y, z)
         options: ["a=1, b=2", "a=1, b=[2, 3]", "ValueError: too many values to unpack"],
         answer: 2,
         explain: "The counts must match, unless you use a starred name.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The swap that copies",
+        intro: "A swap in two lines, `left = right` then `right = left`, looks fine. But the first line moves a tag, and the old value has no name any more.",
+        code: `left = "cat"
+right = "dog"
+left = right
+right = left
+print(left, right)
+`,
+        expect: { stdout: "dog dog\n", error: null },
+        goals: [
+          "See why a swap in two lines loses a value",
+          "Watch the old value lose its last name",
+          "Swap the Python way, in one line",
+        ],
+        glossary: [
+          ["Name tag", "a variable name"],
+          ["Lost value", "an object that no name points to"],
+          ["Swap", "`left, right = right, left`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Two names, two animals. We want to swap them, so that left is dog and right is cat.",
+              [1, "Line one pins left on cat."],
+              [2, "Line two pins right on dog."],
+            ],
+            title: "Swap in two lines?",
+            body: `The plan: give \`left\` the value of \`right\`, then give \`right\` the value of \`left\`.
+
+Watch the arrow to \`"cat"\`.`,
+          },
+          {
+            after: 2,
+            tag: "concept",
+            label: "Line by line",
+            say: [
+              "On the stage, left points to cat, and right points to dog.",
+              "Each line runs on its own, one after the other. Nothing waits for the line below.",
+              [3, "Line three makes left point to whatever right points to: dog."],
+            ],
+            title: "One line at a time",
+            body: `Line 3 runs **fully** before line 4 starts. It moves the tag \`left\` to \`"dog"\`.`,
+          },
+          {
+            after: 3,
+            tag: "surprise",
+            label: "Cat is gone",
+            sayAsk: "Line four says right gets left. Where does right point after it? One: to cat. Two: to dog. Or three: an error?",
+            sayAnswer: "To dog. Left already points to dog, so right gets dog too. Cat lost its last name on line three, and nothing can reach it any more.",
+            say: [
+              "Look at the stage. Both names point to dog now. And cat? No arrow goes to it. Its last name moved away on line three.",
+              [4, "Line four runs anyway."],
+            ],
+            title: "Nobody points to \"cat\"",
+            ask: {
+              question: "Line 4 runs `right = left`. Where does `right` point after it?",
+              options: ['"cat"', '"dog"', "An error"],
+              answer: 1,
+              explain: "`left` already points to \"dog\" after line 3, so `right` gets \"dog\" too. Nothing points to \"cat\" any more.",
+            },
+            body: `After line 3, \`left\` and \`right\` both point to \`"dog"\`. No name points to \`"cat"\`, so the program cannot get it back.
+
+Line 4 copies \`"dog"\` onto \`"dog"\`.`,
+            key: "A name is a tag. Move the last tag off a value, and the value is lost.",
+          },
+          {
+            after: 4,
+            tag: "flow",
+            label: "No swap",
+            say: [
+              "Right points to dog, as it already did. Line four changed nothing at all.",
+              [5, "Line five prints both names."],
+            ],
+            title: "Line 4 changes nothing",
+            body: `\`right = left\` made \`right\` point to \`"dog"\`, where it already pointed.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Dog, dog. The swap became a copy, and cat is lost.",
+              "In many languages, you keep the old value under a third name first, called a temp.",
+              "In Python, swap in one line: left, right gets right, left. The right side is built first, so nothing gets lost.",
+            ],
+            title: "dog dog",
+            body: `The two lines copied \`"dog"\` instead of swapping. Write one of these instead:
+- \`left, right = right, left\`, the Python way, or
+- \`temp = left\`, \`left = right\`, \`right = temp\`.`,
+          },
+        ],
+        takeaways: [
+          "Each line runs fully before the next one starts",
+          "`a = b` then `b = a` makes both names point to the old value of `b`",
+          "`a, b = b, a` builds the pair first, so no value is lost",
+        ],
+        fix: {
+          task: "Change lines 3 and 4 so that the names really swap.",
+          goal: { stdout: "dog cat\n", error: null },
+          goalText: "Prints `dog cat`",
+          hint: "Swap in one line, with a pair on each side: `left, right = right, left`.",
+          solution: `left = "cat"
+right = "dog"
+left, right = right, left
+print(left, right)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Fibonacci in a loop",
+        intro: "Each Fibonacci number is the sum of the two before it. `a, b = b, a + b` moves both names forward in one step, and it works only because the right side is built first.",
+        code: `a, b = 0, 1
+fib = []
+for step in range(6):
+    fib.append(a)
+    a, b = b, a + b
+first, *rest = fib
+print(fib)
+print(first, rest)
+`,
+        expect: { stdout: "[0, 1, 1, 2, 3, 5]\n0 [1, 1, 2, 3, 5]\n", error: null },
+        goals: [
+          "Move two names forward with `a, b = b, a + b`",
+          "See why the two lines `a = b` and `b = a + b` would be wrong",
+          "Unpack a list with a starred name",
+        ],
+        glossary: [
+          ["Pair", "the tuple that the right side builds: `(b, a + b)`"],
+          ["Step forward", "`a, b = b, a + b`"],
+          ["The rest", "`first, *rest = fib`: the starred name takes the others"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Fibonacci numbers: start with zero and one, and each new number is the sum of the two before it.",
+              [1, "Line one starts a at zero, and b at one, in one unpacking."],
+              [2, "Line two makes an empty list for the numbers."],
+            ],
+            title: "Two names walk along the numbers",
+            body: `\`a\` is the current number and \`b\` is the next one. Each round, both move one place forward.`,
+          },
+          {
+            after: 2,
+            tag: "flow",
+            label: "First rounds",
+            say: [
+              [3, "Line three starts the loop, six rounds."],
+              [4, "Line four stores a, which is zero."],
+              [5, "Line five builds the pair b, a plus b: one and one. Then a gets one, and b gets one."],
+              [3, "Round two."],
+              [4, "Store a: one."],
+              [5, "The pair is one, and one plus one: two. So a is one, and b is two."],
+            ],
+            title: "Both names move forward",
+            body: `Line 5 builds the pair \`(b, a + b)\` from the **old** values. Then it unpacks it: \`a\` gets the old \`b\`, \`b\` gets the sum.`,
+            python: "`a, b = b, a + b` evaluates the tuple `(b, a + b)` first, then assigns `a` and `b`.",
+          },
+          {
+            after: 5,
+            nth: 2,
+            tag: "concept",
+            label: "Right first",
+            sayAsk: "Now a is one and b is two. Line five runs a, b gets b, a plus b. What is b after it? One: three. Two: four. Or three: two?",
+            sayAnswer: "Three. The right side uses the old values: b is two, and a plus b is one plus two, three. Only then do the names move.",
+            say: [
+              "On the stage, a points to one, and b points to two.",
+              [3, "Round three."],
+              [4, "Line four stores a, one."],
+              [5, "Line five builds the pair from the old values, and unpacks it."],
+            ],
+            title: "Old values, new names",
+            ask: {
+              question: "`a` is 1 and `b` is 2. After `a, b = b, a + b`, what is `b`?",
+              options: ["3", "4", "2"],
+              answer: 0,
+              explain: "The right side uses the old values: `a + b` is 1 + 2 = 3. In two lines, `a = b` first would give 2 + 2 = 4.",
+            },
+            body: `The pair is \`(2, 1 + 2)\`: \`(2, 3)\`. The sum uses the **old** \`a\`.
+
+Two lines, \`a = b\` then \`b = a + b\`, would use the new \`a\` and give 4: the bug of the pitfall.`,
+            key: "The right side is built from the old values before any name moves.",
+          },
+          {
+            after: 5,
+            nth: 3,
+            tag: "flow",
+            label: "The rest",
+            say: [
+              "Now a is two and b is three.",
+              [3, "Round four."],
+              [5, "Two goes in, and the pair moves on to three and five."],
+              [3, "Round five."],
+              [5, "Three goes in. Five and eight."],
+              [3, "The last round."],
+              [5, "Five goes in."],
+              [3, "Six rounds are done, so the loop ends."],
+              [6, "Line six unpacks the list: first gets the first number, and the starred name rest takes all the others, as a list."],
+              [7, "Line seven prints the list."],
+              [8, "Line eight prints first, and the rest."],
+            ],
+            title: "Six numbers, then unpack",
+            body: `The loop stores six numbers. Then \`first, *rest = fib\` unpacks the list: \`first\` gets item 0, and \`*rest\` gets a list of the others.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Zero, one, one, two, three, five. Then zero, and the rest.",
+              "One line moved two names forward each round, because the right side was built before any name moved.",
+            ],
+            title: "[0, 1, 1, 2, 3, 5]",
+            body: `\`a, b = b, a + b\` did the work of a temporary name in every round.
+
+\`first, *rest = fib\` is unpacking too: the starred name takes what is left.`,
+          },
+        ],
+        takeaways: [
+          "`a, b = b, a + b` moves two names forward with the old values",
+          "Two separate lines would use a new value too early",
+          "`first, *rest = items` takes the first item and a list of the rest",
+        ],
       },
     ],
   },
@@ -891,6 +2490,684 @@ print(counts)
         options: ["If \"ana\" is a key", "If \"ana\" is a value", "Both"],
         answer: 0,
         explain: "`in` on a dict checks the keys. Use `in ages.values()` for the values.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "Delete while you loop",
+        intro: "Remove the fruits that are sold out: loop over the dict and `del` the empty rows. It looks simple, but Python stops the loop with an error.",
+        code: `stock = {"apple": 3, "pear": 0, "plum": 0, "fig": 5}
+for fruit in stock:
+    if stock[fruit] == 0:
+        del stock[fruit]
+print(stock)
+`,
+        expect: { stdout: "", error: "RuntimeError" },
+        goals: [
+          "See why a dict must not change size while you loop over it",
+          "Read the RuntimeError",
+          "Loop over a copy of the keys instead",
+        ],
+        glossary: [
+          ["Table", "a `dict`"],
+          ["Remove a row", "`del stock[fruit]`"],
+          ["Copy of the keys", "`list(stock)`: a new list of the keys"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A shop keeps its stock in a dictionary. Pear and plum are sold out, and we want to remove their rows.",
+              [1, "Line one makes the table: apple three, pear zero, plum zero, fig five."],
+              [2, "Line two loops over the dictionary. Looping over a dictionary gives its keys. The first key is apple."],
+            ],
+            title: "Remove the empty rows",
+            body: `The loop walks over the keys of \`stock\`. When a fruit has 0 left, line 4 removes its row.
+
+Watch the table when line 4 runs.`,
+          },
+          {
+            after: 2,
+            tag: "flow",
+            label: "Walk the keys",
+            say: [
+              [3, "Line three asks: does apple have zero? No, it has three. Keep it."],
+              [2, "The loop moves on to the next key: pear."],
+              [3, "Pear has zero. So line four will run."],
+            ],
+            title: "The loop walks the rows",
+            body: `\`for fruit in stock\` gives the keys one by one, in order. The loop keeps its place in the table as it goes.`,
+            python: "Looping over a `dict` gives its keys. `stock[fruit]` reads the value of each key.",
+          },
+          {
+            after: 3,
+            nth: 2,
+            tag: "surprise",
+            label: "del",
+            sayAsk: "Line four deletes the row of pear, while the loop is still walking the table. What happens next? One: the loop goes on to plum. Two: a runtime error. Or three: pear and plum are both removed?",
+            sayAnswer: "A runtime error. The table got smaller while the loop was walking it, so the loop lost its place. Python stops rather than guess.",
+            say: [
+              "The loop is in the middle of the table. It has seen apple and pear.",
+              [4, "Line four deletes the row of pear. Watch the table on the stage."],
+            ],
+            title: "The table shrinks under the loop",
+            ask: {
+              question: "Line 4 deletes `\"pear\"` while the loop runs. What happens next?",
+              options: ["The loop goes on to plum", "RuntimeError", "Pear and plum are both removed"],
+              answer: 1,
+              explain: "A dict must not change size while you loop over it. When the loop asks for the next key, Python raises RuntimeError.",
+            },
+            body: `\`del stock["pear"]\` removes a row. The table now has three rows, but the loop started with four.
+
+The loop keeps a place in the table. That place is no longer safe.`,
+          },
+          {
+            after: 4,
+            tag: "concept",
+            label: "Next key?",
+            say: [
+              "The row of pear is gone. Now the loop goes back to line two, to ask for the next key.",
+              [2, "And here Python notices that the table changed size during the loop."],
+            ],
+            title: "The loop asks for the next key",
+            body: `The error comes on line 2, when the loop asks for the next key. Python checks that the dict still has the same size, and it does not.`,
+            key: "Never add or delete keys of a dict while you loop over it.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Runtime error: dictionary changed size during iteration. And plum was never checked.",
+              "The fix: loop over a copy of the keys. List of stock makes a new list of the keys, so you can delete from the table safely.",
+              "Or build a new dictionary with only the fruits you keep.",
+            ],
+            title: "RuntimeError: dictionary changed size",
+            body: `\`RuntimeError: dictionary changed size during iteration\`. Write one of these instead:
+- \`for fruit in list(stock):\`, which loops over a copy of the keys, or
+- build a new dict: \`{f: n for f, n in stock.items() if n > 0}\`.
+
+Changing the **value** of a key during the loop is fine. Adding or removing keys is not.`,
+          },
+        ],
+        takeaways: [
+          "A dict must not change size while a loop walks over it",
+          "`for key in list(d):` loops over a copy of the keys, so `del` is safe",
+          "Changing a value during the loop is fine; adding or removing keys is not",
+        ],
+        fix: {
+          task: "Change line 2 so that the loop walks over a copy of the keys. Then the empty rows go away, with no error.",
+          goal: { stdout: "{'apple': 3, 'fig': 5}\n", error: null },
+          goalText: "Prints `{'apple': 3, 'fig': 5}`",
+          hint: "`list(stock)` makes a new list of the keys. Loop over that list.",
+          solution: `stock = {"apple": 3, "pear": 0, "plum": 0, "fig": 5}
+for fruit in list(stock):
+    if stock[fruit] == 0:
+        del stock[fruit]
+print(stock)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Group words by letter",
+        intro: "A dict can hold a **list** in each row. This program groups words by their first letter: a new letter gets an empty list, then the word goes into the list of its letter.",
+        code: `words = ["apple", "bean", "avocado", "corn", "banana"]
+groups = {}
+for w in words:
+    first = w[0]
+    if first not in groups:
+        groups[first] = []
+    groups[first].append(w)
+for letter, items in groups.items():
+    print(letter, items)
+`,
+        expect: { stdout: "a ['apple', 'avocado']\nb ['bean', 'banana']\nc ['corn']\n", error: null },
+        goals: [
+          "Check for a key with `in` before you use it",
+          "Keep a list in each row of a dict",
+          "Loop over the rows with `items()`",
+        ],
+        glossary: [
+          ["Group", "a row: a letter and its list of words"],
+          ["Key check", "`first not in groups`: is there a row yet?"],
+          ["Rows", "`groups.items()`: each key with its value"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Five words, in no order. We want them grouped by their first letter.",
+              [1, "Line one makes the list of words."],
+              [2, "Line two starts an empty dictionary for the groups."],
+            ],
+            title: "Five words, grouped by letter",
+            body: `Each row of \`groups\` will be a letter and a **list** of the words that start with it.`,
+          },
+          {
+            after: 2,
+            tag: "concept",
+            label: "New letter",
+            say: [
+              [3, "The loop takes the first word, apple."],
+              [4, "Line four reads its first letter, a."],
+              [5, "Line five asks: is a not yet a key in groups? Right, the table is empty."],
+              [6, "So line six adds a row: a, with an empty list."],
+              [7, "And line seven appends apple to the list of a."],
+              [3, "Next word: bean."],
+              [5, "Its letter is b. No row for b yet."],
+              [6, "So b gets a new empty list."],
+              [7, "And bean goes in."],
+            ],
+            title: "A new letter gets an empty list",
+            body: `For a letter that is not a key yet, line 6 adds a row with an **empty list**. Then line 7 appends the word to the list of its letter.
+
+\`groups[first]\` gives the list itself, so \`append\` changes the list inside the dict.`,
+            python: "`key not in d` checks the keys. `d[key].append(x)` changes the list stored at that key.",
+          },
+          {
+            after: 7,
+            nth: 2,
+            tag: "surprise",
+            label: "Old letter",
+            sayAsk: "The next word is avocado. Its letter, a, is already a key. What happens to it? One: it joins apple in the list of a. Two: a gets a new empty list, and apple is lost. Or three: a key error?",
+            sayAnswer: "It joins apple. Line five sees that a is already a key, so line six is skipped. Line seven appends avocado to the list that's already there.",
+            say: [
+              [3, "The next word is avocado."],
+              [4, "Its first letter is a."],
+              [5, "Is a not in groups? It is in groups, so line six is skipped."],
+              [7, "Line seven appends avocado to the list of a."],
+              [3, "Next comes corn."],
+              [6, "C is new, so it gets an empty list."],
+              [7, "And corn goes in."],
+              [3, "The last word, banana."],
+              [7, "B is already there, so banana joins bean."],
+            ],
+            title: "An old letter keeps its list",
+            ask: {
+              question: "Next is `\"avocado\"`. Its letter `\"a\"` is already a key. What happens?",
+              options: ["It joins apple in the list of a", "a gets a new empty list; apple is lost", "KeyError"],
+              answer: 0,
+              explain: "Line 5 sees that \"a\" is a key, so line 6 is skipped. Line 7 appends to the list that is already there.",
+            },
+            body: `The \`if\` on line 5 protects the old list. Without it, line 6 would give \`"a"\` a **new** empty list, and apple would be lost.
+
+\`groups.setdefault(first, []).append(w)\` does lines 5 to 7 in one line.`,
+            key: "Check the key first; then add to the list that is already there.",
+          },
+          {
+            after: 3,
+            nth: 6,
+            tag: "flow",
+            label: "Print rows",
+            say: [
+              [8, "The words are done. Line eight loops over the rows with items. Each row gives a letter and its list."],
+              [9, "Letter a: apple and avocado."],
+              [8, "Next row."],
+              [9, "Letter b: bean and banana."],
+              [8, "And the last row."],
+              [9, "Letter c: corn."],
+            ],
+            title: "Loop over the rows",
+            body: `\`groups.items()\` gives each row as a pair: a key and its value. \`letter, items\` unpacks the pair.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Three groups: a, b and c, each with its words, in the order they first came.",
+              "A dictionary of lists is a very common shape. Check the key, give a new key an empty list, then append.",
+            ],
+            title: "Three groups",
+            body: `\`groups\` is \`{'a': ['apple', 'avocado'], 'b': ['bean', 'banana'], 'c': ['corn']}\`.
+
+\`collections.defaultdict(list)\` makes the empty list for you.`,
+          },
+        ],
+        takeaways: [
+          "A dict can hold a list as the value of each key",
+          "Check `key not in d` before you give a new key an empty list",
+          "`d.items()` gives each row as a key and its value",
+        ],
+      },
+    ],
+  },
+  {
+    id: "counting-with-a-dict",
+    level: 2,
+    title: "Counting with a dict",
+    summary: "`counts[w] = counts.get(w, 0) + 1` counts how many times each thing appears.",
+    hook: `How many times does each word appear in a sentence? A \`dict\` answers it in one line:
+
+- the **key** is the word,
+- the **value** is how many times you have seen it so far.
+
+The trick is \`counts.get(w, 0)\`: it gives the count so far, or \`0\` for a word you have not seen yet. Watch the counts grow, then find the winner.`,
+    code: `text = "red blue red green blue red"
+counts = {}
+for w in text.split():
+    counts[w] = counts.get(w, 0) + 1
+print(counts)
+best = None
+for w in counts:
+    if best is None or counts[w] > counts[best]:
+        best = w
+print(best, counts[best])
+`,
+    expect: { stdout: "{'red': 3, 'blue': 2, 'green': 1}\nred 3\n", error: null },
+    predict: {
+      question: "What does line 5, `print(counts)`, print?",
+      options: [
+        "`{'red': 3, 'blue': 2, 'green': 1}`",
+        "`{'red': 1, 'blue': 1, 'green': 1}`",
+        "`['red', 'blue', 'green']`",
+      ],
+      answer: 0,
+      explain: "Each word adds 1 to its own count. `red` appears three times, `blue` two times and `green` one time.",
+    },
+    minutes: 8,
+    goals: [
+      "Count things with `counts[w] = counts.get(w, 0) + 1`",
+      "Know why `get` with a default of `0` works for a new key",
+      "Loop over a dict to find the key with the biggest value",
+    ],
+    glossary: [
+      ["Counter dict", "`counts`: word → how many times"],
+      ["Safe look-up", "`counts.get(w, 0)`: the value, or 0"],
+      ["Best so far", "`best`: the key with the top count yet"],
+    ],
+    scenes: [
+      {
+        after: 0,
+        tag: "setup",
+        label: "The setup",
+        say: [
+          "A short sentence with six words. Some words come more than one time. We want to know how many times each one appears.",
+          [1, "Line one stores the sentence in text."],
+          [2, "Line two makes an empty dict, counts. It will hold one row for each word."],
+          [3, "Line three splits the sentence into words, and walks through them one by one."],
+        ],
+        title: "Six words, one empty dict",
+        body: `\`text.split()\` cuts the sentence at the spaces and gives a list of six words.
+\`counts\` starts empty: no word has been seen yet.`,
+      },
+      {
+        after: 3,
+        tag: "concept",
+        label: "get with 0",
+        sayAsk: "The first word is red, and counts is still empty. Line four calls get, with red and zero. What does it give back? One: zero. Two: a key error. Or three: None?",
+        sayAnswer: "It gives zero. Get looks for the key red, does not find it, and gives back the default, zero. Then plus one makes one.",
+        say: [
+          [4, "Line four is the counter line. It reads the old count, adds one, and stores the new count under the same word."],
+          [3, "Now the next word: blue."],
+          [4, "Blue is new too, so get gives zero, and blue gets a count of one."],
+          [3, "The third word is red again."],
+          [4, "This time get finds red, with one. One plus one is two."],
+        ],
+        title: "`get` gives 0 for a new word",
+        ask: {
+          question: "`counts` is empty. What does `counts.get('red', 0)` give?",
+          options: ["`0`", "A `KeyError`", "`None`"],
+          answer: 0,
+          explain: "`get` does not fail for a missing key. It gives back the default, the second argument: `0`.",
+        },
+        body: `\`counts.get(w, 0)\` gives the value of \`w\` if the key is there, and \`0\` if it is not.
+
+So one line works for a new word **and** for a word you have seen before.`,
+        python: "`dict.get(key, default)` returns `default` when `key` is missing. It never raises `KeyError`.",
+      },
+      {
+        after: 4,
+        nth: 3,
+        tag: "flow",
+        label: "Counts grow",
+        say: [
+          [3, "The loop goes on with the fourth word."],
+          [4, "Green. A new key, with a count of one."],
+          [3, "Then blue again."],
+          [4, "Blue goes from one to two."],
+          [3, "And the last word, red."],
+          [4, "Red goes up to three."],
+          [5, "The loop is done. Line five prints the whole dict."],
+        ],
+        title: "One row for each word",
+        body: `Watch the dict on the stage. A new word adds a row with \`1\`. A word seen before adds \`1\` to its own row.
+
+The keys keep the order in which each word was first seen.`,
+        key: "`counts[w] = counts.get(w, 0) + 1` counts anything: new keys start at 0.",
+      },
+      {
+        after: 5,
+        tag: "concept",
+        label: "Find the max",
+        say: [
+          "Red three, blue two, green one. Now, which word wins? The program walks the dict and keeps the best word so far.",
+          [6, "Line six sets best to None. No word has been checked yet."],
+          [7, "Line seven loops over the dict. A loop over a dict gives its keys."],
+          [8, "The first key is red. Best is None, so the test is true."],
+          [9, "Line nine makes red the best word so far."],
+        ],
+        title: "Keep the best key so far",
+        body: `A loop over a dict gives its **keys**: \`red\`, \`blue\`, \`green\`.
+
+\`best\` starts as \`None\`. The first key always wins the test, because \`best is None\`.`,
+      },
+      {
+        after: 9,
+        tag: "surprise",
+        label: "Bigger only",
+        sayAsk: "The next key is blue, with a count of two. Best is red, with three. Does best change? One: no, two is not bigger than three. Two: yes, the last key always wins. Or three: yes, because blue is a new key?",
+        sayAnswer: "No. Line eight compares the count of blue with the count of red. Two is not bigger than three, so best stays red.",
+        say: [
+          [7, "The loop goes to the next key."],
+          [8, "Blue has two. Is two bigger than three?"],
+          [7, "No, so best stays red. Now the last key, green."],
+          [8, "Green has one. Not bigger either."],
+          [10, "The loop is done. Line ten prints the best word and its count."],
+        ],
+        title: "Only a bigger count wins",
+        ask: {
+          question: "`blue` has 2 and `best` is `red` with 3. Does `best` change?",
+          options: ["No: 2 is not bigger than 3", "Yes: the last key always wins", "Yes: `blue` is a new key"],
+          answer: 0,
+          explain: "Line 8 changes `best` only when the count is bigger than the count of `best`.",
+        },
+        body: `Line 8 compares \`counts[w]\` with \`counts[best]\`. Only a **bigger** count changes \`best\`.
+
+For a tie, the first word stays, because \`>\` is not true for equal counts.`,
+        python: "`max(counts, key=counts.get)` does the same search in one line.",
+      },
+      {
+        after: "end",
+        tag: "result",
+        label: "Result",
+        say: [
+          "Two lines of output. The dict with every count, and then the winner: red, with three.",
+          "So: get with a default of zero lets one line count new words and old words. Next, the pitfall tab shows what goes wrong without get.",
+        ],
+        title: "Every count, and the winner",
+        body: `The dict holds every count. The second loop found the key with the biggest value.
+
+Open **The pitfall** above to see what happens when you skip \`get\`.`,
+      },
+    ],
+    takeaways: [
+      "`counts[w] = counts.get(w, 0) + 1` counts each item, new or old",
+      "`get(key, 0)` gives 0 for a missing key, with no error",
+      "A loop over a dict gives its keys; keep the best one so far",
+    ],
+    tweak: {
+      task: "Change the sentence on line 1 to `\"up down up down down\"`.",
+      goal: { stdout: "{'up': 2, 'down': 3}\ndown 3\n", error: null },
+      goalText: "Prints `{'up': 2, 'down': 3}`, then `down 3`",
+      hint: "Only line 1 changes. The counter line works for any words.",
+      solution: `text = "up down up down down"
+counts = {}
+for w in text.split():
+    counts[w] = counts.get(w, 0) + 1
+print(counts)
+best = None
+for w in counts:
+    if best is None or counts[w] > counts[best]:
+        best = w
+print(best, counts[best])
+`,
+    },
+    check: [
+      {
+        question: "`d = {}`. What does `d.get('x', 0)` give?",
+        options: ["`0`", "A `KeyError`", "`'x'`"],
+        answer: 0,
+        explain: "The key is missing, so `get` gives back the default, `0`.",
+      },
+      {
+        question: "`counts = {'a': 2}`. After `counts['a'] = counts.get('a', 0) + 1`, what is `counts`?",
+        options: ["`{'a': 3}`", "`{'a': 1}`", "`{'a': 2, 'a': 1}`"],
+        answer: 0,
+        explain: "`get` finds `2`, adds 1, and stores `3` under the same key. A key appears only one time in a dict.",
+      },
+      {
+        question: "`for k in counts:` loops over what?",
+        options: ["The keys", "The values", "The `(key, value)` pairs"],
+        answer: 0,
+        explain: "A loop over a dict gives its keys. Use `counts.items()` for the pairs.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The count that was never there",
+        intro: "`counts[w] += 1` looks shorter, but it reads `counts[w]` first. For a word that is not in the dict yet, there is nothing to read.",
+        code: `text = "red blue red"
+counts = {}
+for w in text.split():
+    counts[w] += 1
+print(counts)
+`,
+        expect: { stdout: "", error: "KeyError" },
+        goals: [
+          "See why `counts[w] += 1` fails on a new key",
+          "Read a `KeyError` and find the missing key",
+          "Fix it with `get(w, 0)`",
+        ],
+        glossary: [
+          ["Add to", "`counts[w] += 1`: read, add 1, store"],
+          ["Missing key", "`KeyError: 'red'`"],
+          ["Safe look-up", "`counts.get(w, 0)`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Three words this time. The program wants to count them, with a shorter line.",
+              [1, "Line one stores the sentence."],
+              [2, "Line two makes an empty dict for the counts."],
+              [3, "Line three gets the first word: red."],
+            ],
+            title: "A shorter counter line",
+            body: `Line 4 uses \`+=\` to add 1 to the count of the word.
+
+It looks fine. But \`counts\` is empty.`,
+          },
+          {
+            after: 3,
+            tag: "concept",
+            label: "The bug line",
+            sayAsk: "Line four adds one to the count of red. But counts is empty. What happens? One: red gets a count of one. Two: a key error. Or three: red gets a count of zero?",
+            sayAnswer: "A key error. Plus equals must first read the old count of red, and there is no key red in the dict.",
+            say: [
+              [4, "Line four looks like it adds one to red. But first, it must read the count that is there now."],
+            ],
+            title: "`+=` reads before it writes",
+            ask: {
+              question: "`counts` is empty. What does `counts['red'] += 1` do?",
+              options: ["`red` gets the count 1", "It raises a `KeyError`", "`red` gets the count 0"],
+              answer: 1,
+              explain: "`counts['red'] += 1` means `counts['red'] = counts['red'] + 1`. The right side reads `counts['red']`, and the key is not there.",
+            },
+            body: `\`counts[w] += 1\` is short for \`counts[w] = counts[w] + 1\`.
+
+Python runs the right side first, so it must **read** \`counts['red']\` before it can store anything.`,
+          },
+          {
+            after: 4,
+            tag: "surprise",
+            label: "KeyError",
+            say: [
+              [4, "There it is. The look-up for red fails, on the very first word."],
+            ],
+            title: "The first word stops the program",
+            body: `The dict has no key \`'red'\`, so the read fails. The loop never gets to the second word, and line 5 never runs.`,
+            key: "`d[k] += 1` needs the key to be there already.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Key error, red. In plain words: you asked the dict for red, and it has no row for red.",
+              "The fix: read the old count with get, and a default of zero. Then a new word starts at zero, and plus one makes one.",
+            ],
+            title: "KeyError: 'red'",
+            body: `\`KeyError: 'red'\`: the program asked for a key that is not in the dict.
+
+Write \`counts[w] = counts.get(w, 0) + 1\` instead. You can also check first with \`if w not in counts:\`, or use \`collections.Counter\`.`,
+          },
+        ],
+        takeaways: [
+          "`d[k] += 1` reads `d[k]` first, so a new key raises `KeyError`",
+          "`d.get(k, 0) + 1` works for a new key and for an old one",
+          "The error names the missing key: `KeyError: 'red'`",
+        ],
+        fix: {
+          task: "Change line 4 so that each word is counted, new or not.",
+          goal: { stdout: "{'red': 2, 'blue': 1}\n", error: null },
+          goalText: "Prints `{'red': 2, 'blue': 1}`",
+          hint: "Read the old count with `counts.get(w, 0)`, then add 1.",
+          solution: `text = "red blue red"
+counts = {}
+for w in text.split():
+    counts[w] = counts.get(w, 0) + 1
+print(counts)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Log levels",
+        intro: "A real job: count the levels in a small server log, then print them from the most common to the least. The counter line is the same; `sorted()` with a **key** puts the rows in order.",
+        code: `log = [
+    "INFO server started",
+    "WARN disk almost full",
+    "INFO user ana logged in",
+    "ERROR disk full",
+    "INFO user ben logged in",
+    "WARN slow reply",
+]
+counts = {}
+for entry in log:
+    level = entry.split()[0]
+    counts[level] = counts.get(level, 0) + 1
+
+def by_count(pair):
+    return pair[1]
+
+for level, n in sorted(counts.items(), key=by_count, reverse=True):
+    print(level, n)
+`,
+        expect: { stdout: "INFO 3\nWARN 2\nERROR 1\n", error: null },
+        goals: [
+          "Count a field of each line with the counter pattern",
+          "Sort the rows of a dict by value with `sorted(counts.items(), key=...)`",
+          "Print from the most common to the least with `reverse=True`",
+        ],
+        glossary: [
+          ["First word", "`entry.split()[0]`: the level"],
+          ["Rows", "`counts.items()`: (key, value) pairs"],
+          ["Sort key", "`key=by_count`: sort by the count"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Six lines from a server log. Each line starts with its level: info, warn or error.",
+              [1, "Lines one to eight make the list of log lines."],
+              [9, "Line nine makes an empty dict for the counts."],
+              [10, "Line ten walks through the log, one entry at a time."],
+            ],
+            title: "Six log lines",
+            body: `Each entry starts with a level: \`INFO\`, \`WARN\` or \`ERROR\`. We want to know how many of each, with the most common first.`,
+          },
+          {
+            after: 10,
+            tag: "flow",
+            label: "Count levels",
+            say: [
+              [11, "Line eleven splits the entry into words and takes the first one: info."],
+              [12, "Line twelve is the counter line. Info is new, so it starts at one."],
+              [10, "The next entry."],
+              [12, "Warn, a new key, with one."],
+              [11, "The third entry is info again."],
+              [12, "Info goes up to two."],
+              [11, "Then error."],
+              [12, "Error starts at one. The last two entries add one more info and one more warn."],
+              [14, "The loop is done. Line fourteen defines by count, a small function for the sort."],
+            ],
+            title: "The same counter line",
+            body: `\`entry.split()[0]\` is the first word of the line: the level.
+
+Then \`counts[level] = counts.get(level, 0) + 1\`, the same line as in the lesson. Only the thing we count is different.`,
+          },
+          {
+            after: 14,
+            tag: "concept",
+            label: "Sort by count",
+            sayAsk: "Sorted gets the rows of the dict, with by count as the key, and reverse true. Which level comes first? One: info, the biggest count. Two: error, because E comes first in A to Z order. Or three: info, because it was first in the dict?",
+            sayAnswer: "Info, because it has the biggest count. The key makes sorted compare the counts, not the names, and reverse puts the biggest first.",
+            say: [
+              [17, "Line seventeen sorts the rows of the dict. Each row is a pair: a level and its count."],
+              [15, "Sorted calls by count for the first pair, info and three. It gives back three."],
+              [14, "Then it calls by count for warn."],
+              [15, "That gives two."],
+              [14, "And for error."],
+              [15, "That gives one. Now sorted compares only these counts."],
+            ],
+            title: "Sort the rows by their count",
+            ask: {
+              question: "With `key=by_count, reverse=True`, which level comes first?",
+              options: ["`INFO`: the biggest count", "`ERROR`: E comes first from A to Z", "`INFO`: it was first in the dict"],
+              answer: 0,
+              explain: "`by_count` gives the count of each pair, so `sorted()` compares counts. `reverse=True` puts the biggest first.",
+            },
+            body: `\`counts.items()\` gives the rows as pairs: \`('INFO', 3)\`, \`('WARN', 2)\`, \`('ERROR', 1)\`.
+
+\`by_count\` returns \`pair[1]\`, the count. Without a key, \`sorted()\` would compare the names.`,
+            python: "`sorted(d.items(), key=lambda kv: kv[1], reverse=True)` is the common one-line form.",
+          },
+          {
+            after: 15,
+            nth: 6,
+            tag: "flow",
+            label: "Print rows",
+            say: [
+              [18, "The loop unpacks each pair into level and n. First: info, three."],
+              [17, "The next pair."],
+              [18, "Warn, two."],
+              [17, "And the last pair."],
+              [18, "Error, one."],
+            ],
+            title: "Most common first",
+            body: `The loop unpacks each pair into \`level\` and \`n\`, and prints one row for each level.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Info three, warn two, error one. The most common level comes first.",
+              "Count with get, then sort the rows by their count. Python also has a shortcut for this job: Counter, in the collections module.",
+            ],
+            title: "A count report",
+            body: `Count with the counter line, then sort \`counts.items()\` by the count.
+
+The shortcut: \`collections.Counter(levels).most_common()\` counts and sorts in one call. Now you know what it does inside.`,
+          },
+        ],
+        takeaways: [
+          "The counter line works for any field you pull out of a line",
+          "`sorted(d.items(), key=..., reverse=True)` lists the rows from the biggest value",
+          "`collections.Counter` is the shortcut for the same job",
+        ],
       },
     ],
   },
@@ -1076,6 +3353,241 @@ print([len(w) for w in words])
         options: ["A set", "A dict {'a': 1, 'bb': 2}", "A list of pairs"],
         answer: 1,
         explain: "With `key: value` in braces, it is a dict comprehension.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The loop that changes nothing",
+        intro: "To double every price, the loop sets `p = p * 2`. It runs three times, and the list does not change at all. Watch the name `p`.",
+        code: `prices = [10, 20, 30]
+for p in prices:
+    p = p * 2
+print(prices)
+`,
+        expect: { stdout: "[10, 20, 30]\n", error: null },
+        goals: [
+          "See that the loop name is not a slot of the list",
+          "Watch `p = p * 2` move a name, not change a slot",
+          "Build the new list with a comprehension",
+        ],
+        glossary: [
+          ["Loop name", "`p`: a name for one item at a time"],
+          ["Slot", "one item place in the list"],
+          ["One-liner", "a list comprehension: `[p * 2 for p in prices]`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Prices go up: every price should double. A loop over the list looks like the obvious way.",
+              [1, "Line one makes the prices: ten, twenty, thirty."],
+              [2, "Line two starts the loop. The name p gets the first price, ten."],
+            ],
+            title: "Double every price",
+            body: `The loop gives \`p\` each price in turn, and line 3 doubles \`p\`.
+
+The goal: \`prices\` becomes \`[20, 40, 60]\`. Watch the list.`,
+          },
+          {
+            after: 2,
+            tag: "concept",
+            label: "p = p * 2",
+            sayAsk: "Line three runs p gets p times two. What changes? One: only the name p, the list stays the same. Two: slot zero of prices becomes twenty. Or three: both?",
+            sayAnswer: "Only the name p. Times two makes a new number, twenty, and the equals sign moves the tag p onto it. The slot of the list still points to ten.",
+            say: [
+              "On the stage, p and slot zero of the list both point to ten. The loop just pinned the name p on the item.",
+              [3, "Line three doubles p."],
+            ],
+            title: "A name, not a slot",
+            ask: {
+              question: "Line 3 runs `p = p * 2`. What changes?",
+              options: ["Only the name `p`", "Slot 0 of `prices` becomes 20", "Both"],
+              answer: 0,
+              explain: "`p * 2` makes a new number, 20. `p = ...` moves the name `p` to it. Slot 0 still points to 10.",
+            },
+            body: `\`p\` is a **name** for the item, like any other name. It is not the slot of the list.
+
+\`p = p * 2\` makes a new number and moves the tag \`p\` to it.`,
+          },
+          {
+            after: 3,
+            tag: "surprise",
+            label: "List the same",
+            say: [
+              "Look: p points to twenty, but slot zero still points to ten. Numbers never change in place, and nobody wrote to the slot.",
+              [2, "The loop gives p the next price, twenty."],
+              [3, "Line three makes forty, and moves p onto it. The list doesn't notice."],
+              [2, "Then thirty."],
+              [3, "Sixty, for p only."],
+            ],
+            title: "`p` moves, the list stays",
+            body: `Each round, \`p\` gets the next item and then moves to a new, doubled number. No line writes to a slot of \`prices\`.`,
+            key: "Assigning to the loop name never changes the list.",
+          },
+          {
+            after: 2,
+            nth: 4,
+            tag: "flow",
+            label: "Loop ends",
+            say: [
+              "No prices left, so the loop ends. The last doubled number, sixty, is only on the name p.",
+              [4, "Line four prints prices."],
+            ],
+            title: "Three rounds, no change",
+            body: `The loop ran three times. \`prices\` is still \`[10, 20, 30]\`.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Ten, twenty, thirty. Not one price changed.",
+              "The fix: build a new list, with a comprehension. Prices gets a list of p times two, for p in prices.",
+              "Or write to the slots by index, with enumerate. But the comprehension is the clear one.",
+            ],
+            title: "[10, 20, 30]: nothing changed",
+            body: `To change the prices, build a **new** list:
+- \`prices = [p * 2 for p in prices]\`, or
+- write each slot: \`for i, p in enumerate(prices): prices[i] = p * 2\`.`,
+          },
+        ],
+        takeaways: [
+          "The loop name points to an item; it is not a slot of the list",
+          "`p = p * 2` moves the name `p` and leaves the list alone",
+          "`[p * 2 for p in prices]` builds the changed list in one line",
+        ],
+        fix: {
+          task: "Make `prices` the doubled prices. Replace the loop with one list comprehension.",
+          goal: { stdout: "[20, 40, 60]\n", error: null },
+          goalText: "Prints `[20, 40, 60]`",
+          hint: "`prices = [p * 2 for p in prices]`",
+          solution: `prices = [10, 20, 30]
+prices = [p * 2 for p in prices]
+print(prices)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A class report",
+        intro: "Real data often comes as pairs. A comprehension can **unpack** each pair, filter it, and even build a dict: `{key: value for ...}`.",
+        code: `results = [("ana", 82), ("bo", 45), ("cy", 91), ("dee", 58)]
+
+def label(score):
+    return "pass" if score >= 50 else "retry"
+
+passed = [name for name, score in results if score >= 50]
+report = {name: label(score) for name, score in results}
+print(passed)
+print(report)
+`,
+        expect: {
+          stdout: "['ana', 'cy', 'dee']\n{'ana': 'pass', 'bo': 'retry', 'cy': 'pass', 'dee': 'pass'}\n",
+          error: null,
+        },
+        goals: [
+          "Unpack pairs in the loop part of a comprehension",
+          "Keep only some items with the `if` part",
+          "Build a dict with a dict comprehension",
+        ],
+        glossary: [
+          ["Pair", "a tuple: `(name, score)`"],
+          ["Filter", "the `if` part: which items go in"],
+          ["Dict one-liner", "a dict comprehension: `{key: value for ...}`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Four students and their scores, as pairs. We want two things: the names that passed, and a report for everyone.",
+              [1, "Line one makes the list of pairs."],
+              [3, "Line three defines label. It turns a score into pass or retry."],
+              [6, "Line six is the first comprehension."],
+            ],
+            title: "Scores as pairs",
+            body: `Each item of \`results\` is a pair: \`(name, score)\`. A pass is 50 or more.`,
+          },
+          {
+            after: 6,
+            tag: "concept",
+            label: "Unpack, filter",
+            say: [
+              [6, "Read it in parts. For name, score in results: each pair unpacks into two names. If score is at least fifty: the filter. And name, in front: what goes in. The highlight stays on line six while it walks the pairs."],
+            ],
+            title: "Unpack and filter in one line",
+            body: `\`[name for name, score in results if score >= 50]\`:
+- the loop part unpacks each pair into \`name\` and \`score\`,
+- the \`if\` keeps the pairs with 50 or more,
+- \`name\` in front: only the name goes in.`,
+            python: "The loop part of a comprehension can unpack, like a `for` loop: `for name, score in results`.",
+          },
+          {
+            after: 6,
+            nth: 5,
+            tag: "surprise",
+            label: "Dict too",
+            sayAsk: "Line seven uses curly braces, with name, colon, label of score. What does it build? One: a set of names. Two: a dictionary from each name to its label. Or three: a list of pairs?",
+            sayAnswer: "A dictionary. With a key, a colon and a value in curly braces, it's a dict comprehension. Each name becomes a key, and its label becomes the value.",
+            say: [
+              "Passed is done: ana, cy and dee. Bo was filtered out.",
+              [7, "Line seven builds the report. It calls label for each student, with no filter this time."],
+              [4, "The first call gets ana's score, eighty two. That's at least fifty, so label gives back pass."],
+              [7, "Back in the comprehension, the row ana, pass goes in."],
+              [4, "Now bo, with forty five. Not enough, so the label is retry."],
+            ],
+            title: "A dict comprehension",
+            ask: {
+              question: "Line 7 is `{name: label(score) for name, score in results}`. What does it build?",
+              options: ["A set of names", "A dict from each name to its label", "A list of pairs"],
+              answer: 1,
+              explain: "`key: value` in braces makes a dict comprehension. Each name is a key; its label is the value.",
+            },
+            body: `With \`key: value\` in braces, a comprehension builds a **dict**. The value part can call a function: \`label(score)\`.
+
+Watch the stack: \`label\` runs one time for each student.`,
+            key: "`[x for ...]` builds a list; `{k: v for ...}` builds a dict.",
+          },
+          {
+            after: 4,
+            nth: 4,
+            tag: "flow",
+            label: "The report",
+            say: [
+              [7, "Bo's row goes in, with retry."],
+              [4, "Cy has ninety one: pass."],
+              [7, "Then dee."],
+              [4, "Fifty eight is at least fifty, so dee passes too."],
+              [7, "The last row goes in, and the dictionary is done."],
+              [8, "Line eight prints the names that passed."],
+              [9, "And line nine prints the report."],
+            ],
+            title: "One row for each student",
+            body: `The dict comprehension has no \`if\`, so every student gets a row. The filter of line 6 left bo out of \`passed\` only.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Passed: ana, cy and dee. The report: everyone, with pass or retry.",
+              "One line to filter the names, one line to build a dictionary. Unpacking, filtering and building, all in comprehensions.",
+            ],
+            title: "A list and a dict, two lines",
+            body: `\`passed\` is a filtered list of names. \`report\` is a dict with a row for every student.
+
+Each comprehension replaced a loop of three or four lines.`,
+          },
+        ],
+        takeaways: [
+          "The loop part of a comprehension can unpack pairs: `for name, score in results`",
+          "The `if` part filters; the front part decides what goes in",
+          "`{key: value for ...}` builds a dict",
+        ],
       },
     ],
   },

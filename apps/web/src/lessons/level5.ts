@@ -212,6 +212,253 @@ print(fido.show())
         explain: "`self` is the object before the dot.",
       },
     ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The missing self",
+        intro: "`tricks = 0` in `__init__` looks like it sets up the dog. But with no `self.` in front, it is only a local name. Watch where `tricks` goes on line 4.",
+        code: `class Dog:
+    def __init__(self, name):
+        self.name = name
+        tricks = 0
+
+    def learn(self):
+        self.tricks += 1
+
+
+rex = Dog("Rex")
+rex.learn()
+print(rex.name, rex.tricks)
+`,
+        expect: { stdout: "", error: "AttributeError" },
+        goals: ["See why `tricks = 0` in `__init__` does not reach the object", "Read the AttributeError that it causes later", "Know the correct form: `self.tricks = 0`"],
+        glossary: [
+          ["Local name", "a name in a function: it ends with the call"],
+          ["Attribute", "`self.tricks`: a name in the pocket of the object"],
+          ["No attribute", "`AttributeError`: the object has no such name"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "The same dog blueprint, with one small change. Can you spot it?",
+              [1, "Line one starts the Dog class."],
+              [2, "Line two is init. It sets up each new dog."],
+              [6, "And line six is learn. It adds one to the trick counter."],
+              [10, "Line ten builds a dog named Rex."],
+            ],
+            title: "Five letters are missing",
+            body: `Line 3 says \`self.name = name\`. Line 4 says \`tricks = 0\`, with no \`self.\` in front.
+
+Watch where each name goes when \`__init__\` runs.`,
+          },
+          {
+            after: 10,
+            tag: "concept",
+            label: "Build rex",
+            lens: "memory",
+            sayAsk: "Line four says tricks equals zero, with no self in front. Where does tricks go? One: on the new dog, like the name. Or two: into a local name of init, which is gone when init ends?",
+            sayAnswer: "Into a local name of init. With no self dot in front, Python makes a plain variable in the function, the same as in any function. When init ends, that variable is gone.",
+            say: [
+              [3, "Line three puts the name Rex on self, the new dog. Look at the dog on the stage: it has a name now."],
+              [4, "Line four makes tricks. But look where it appears: in the frame of init, next to self and name. Not on the dog."],
+              [11, "Init is over, and its frame is gone, with tricks inside it. The dog has a name, and nothing else."],
+            ],
+            title: "`tricks = 0` stays in `__init__`",
+            ask: {
+              question: "Line 4 runs `tricks = 0`. Where does `tricks` go?",
+              options: ["On the new dog, like `name`", "Into a local name of `__init__`, gone when the call ends"],
+              answer: 1,
+              explain: "With no `self.` in front, an assignment makes a local name in the function. It is gone when `__init__` returns.",
+            },
+            body: `\`self.name = name\` puts \`name\` on the object. \`tricks = 0\` makes a **local name** in \`__init__\`, the same as in any function.
+
+When \`__init__\` returns, its local names are gone. The dog has only \`name\`.`,
+            key: "Only `self.x = …` puts `x` on the object.",
+          },
+          {
+            after: 11,
+            tag: "surprise",
+            label: "rex.learn()",
+            say: [
+              [7, "Line eleven sends Rex the message learn. Line seven wants to add one to self dot tricks. To add one, Python must first read the old value."],
+              [11, "But the dog has no tricks, and neither has the class. Python raises an attribute error, and the program stops."],
+            ],
+            title: "`self.tricks += 1` has nothing to read",
+            body: `\`+=\` reads the old value first, then writes the new one. Python looks for \`tricks\` on \`rex\`, then in the class \`Dog\`. Neither has it.
+
+The error shows on line 7, but the bug is on line 4.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Attribute error: Dog object has no attribute tricks.",
+              "The error shows at line seven, but the bug is on line four. A name with no self dot belongs to the function, not to the object.",
+              "The correct form is self dot tricks equals zero. In every method, an attribute of the object needs self dot in front.",
+            ],
+            title: "AttributeError at line 7, bug at line 4",
+            body: `\`AttributeError: 'Dog' object has no attribute 'tricks'\`.
+
+Write \`self.tricks = 0\` in \`__init__\`. The same bug comes back in any method: \`total = 0\` is local, \`self.total = 0\` is on the object.`,
+          },
+        ],
+        takeaways: [
+          "In a method, `x = 0` makes a local name, and `self.x = 0` makes an attribute",
+          "The error shows later, on the first line that reads `self.x`",
+          "Every attribute of the object needs `self.` in front, in every method",
+        ],
+        fix: {
+          task: "Change line 4 so that the dog gets its own trick counter. Then `rex.learn()` works, and line 12 prints `Rex 1`.",
+          goal: { stdout: "Rex 1\n", error: null },
+          goalText: "Prints `Rex 1`",
+          hint: "An attribute of the object needs `self.` in front: `self.tricks = 0`.",
+          solution: `class Dog:
+    def __init__(self, name):
+        self.name = name
+        self.tricks = 0
+
+    def learn(self):
+        self.tricks += 1
+
+
+rex = Dog("Rex")
+rex.learn()
+print(rex.name, rex.tricks)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A bank account",
+        intro: "A real class keeps its data safe. `deposit` and `withdraw` change the balance, and `withdraw` **refuses** to go below zero. Every change goes through a method.",
+        code: `class Account:
+    def __init__(self, owner, balance):
+        self.owner = owner
+        self.balance = balance
+        self.history = []
+
+    def deposit(self, amount):
+        self.balance += amount
+        self.history.append(amount)
+
+    def withdraw(self, amount):
+        if amount > self.balance:
+            return False
+        self.balance -= amount
+        self.history.append(-amount)
+        return True
+
+
+ana = Account("Ana", 50)
+ana.deposit(30)
+ok = ana.withdraw(100)
+ana.withdraw(20)
+print(ana.owner, ana.balance, ok)
+print(ana.history)
+`,
+        expect: { stdout: "Ana 60 False\n[30, -20]\n", error: null },
+        goals: ["Give each object a list of its own in `__init__`", "Change the object only through its methods", "Return a value from a method to tell if it worked"],
+        glossary: [
+          ...words("object", "message", "pocket"),
+          ["Guard", "an `if` in a method that protects the data of the object"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A bank account is a classic class. It holds data, and the methods that change that data safely.",
+              [1, "Line one starts the Account blueprint."],
+              [2, "Init sets up a new account, with an owner and a starting balance."],
+              [7, "Deposit adds money."],
+              [11, "And withdraw takes money out, but only when there's enough."],
+              [19, "Line nineteen opens an account for Ana, with fifty."],
+            ],
+            title: "An account with three methods",
+            body: `\`Account\` keeps three attributes: \`owner\`, \`balance\` and \`history\`.
+
+Its methods are the only way the program changes them.`,
+          },
+          {
+            after: 19,
+            tag: "flow",
+            label: "Open account",
+            lens: "memory",
+            say: [
+              [3, "Init runs, with self as the new account. Line three stores the owner, Ana."],
+              [4, "Line four stores the balance, fifty."],
+              [5, "And line five gives the account a history list of its own, empty for now. Every account gets a fresh one."],
+              [20, "Line twenty deposits thirty."],
+            ],
+            title: "Each account gets its own list",
+            body: `\`self.history = []\` runs one time for each new account, so each account gets a **new** list in its own pocket.`,
+            python: "`ana.history` is in `ana.__dict__`, not in the class.",
+          },
+          {
+            after: 20,
+            tag: "flow",
+            label: "deposit()",
+            say: [
+              [8, "Self is ana. Line eight adds thirty to the balance. Eighty now."],
+              [9, "Line nine notes the deposit in the history list."],
+              [21, "Now line twenty one tries to take out a hundred, and keeps the answer in ok."],
+            ],
+            title: "`ana.deposit(30)`",
+            body: `The method changes two attributes of the same object: the balance goes up to 80, and the history gets \`30\`.`,
+          },
+          {
+            after: 21,
+            tag: "surprise",
+            label: "The guard",
+            sayAsk: "Ana has eighty, and line twenty one asks to withdraw a hundred. What happens? One: the balance goes down to minus twenty. Two: withdraw gives back False, and nothing changes. Or three: Python raises an error?",
+            sayAnswer: "Withdraw gives back False, and nothing changes. Line twelve is a guard. It checks the request before it touches the balance.",
+            say: [
+              [12, "Line twelve compares a hundred with the balance, eighty. Too much."],
+              [13, "So line thirteen returns False right away. The balance is never touched."],
+              [22, "Line twenty two asks for twenty. That's fine."],
+              [12, "The guard checks again. Twenty is not more than eighty."],
+              [14, "Line fourteen takes the money out. Sixty left."],
+              [16, "The history records it, and line sixteen returns True."],
+              [23, "Line twenty three prints the owner, the balance, and ok."],
+            ],
+            title: "The method protects the object",
+            ask: {
+              question: "Ana has 80. Line 21 asks to withdraw 100. What happens?",
+              options: ["The balance goes down to -20", "`withdraw` returns `False`, and nothing changes", "Python raises an error"],
+              answer: 1,
+              explain: "Line 12 checks the amount first. It is too much, so line 13 returns `False` before the balance changes.",
+            },
+            body: `Line 12 is a **guard**: it checks the request before it changes anything. A request for too much gets \`False\` back.
+
+The second request, 20, passes the guard and changes the balance.`,
+            key: "A method can refuse a change. Code outside the class never touches the balance itself.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Ana, sixty, False. Then the history: thirty, and minus twenty.",
+              "The account never went below zero, because every change went through a method that checks first. That's the real job of a class: it keeps the data and its rules together.",
+            ],
+            title: "Ana 60 False",
+            body: `The balance is 60, the big withdrawal was refused, and the history shows each change.
+
+The data and the rules for it live in one class.`,
+          },
+        ],
+        takeaways: [
+          "Make a list for each object in `__init__`: `self.history = []`",
+          "Methods change the attributes of the object, and can refuse a bad change",
+          "A method can return a value, such as `True` or `False`, to report what it did",
+        ],
+      },
+    ],
   },
   {
     id: "inheritance-and-lookup",
@@ -423,6 +670,254 @@ print(Puppy("Bit").intro())
         options: ["It deletes the method of the parent", "It replaces the method for the child class and its children", "It changes the method for every class"],
         answer: 1,
         explain: "The parent keeps its own version. Objects of the child class find the new version first.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The forgotten super()",
+        intro: "`Dog` gets its own `__init__` for a `breed`, and forgets the one in `Animal`. Nothing fails when the dog is built. Watch what the dog is missing.",
+        code: `class Animal:
+    def __init__(self, name):
+        self.name = name
+
+    def intro(self):
+        return self.name + " says hi"
+
+
+class Dog(Animal):
+    def __init__(self, name, breed):
+        self.breed = breed
+
+
+rex = Dog("Rex", "beagle")
+print(rex.breed)
+print(rex.intro())
+`,
+        expect: { stdout: "beagle\n", error: "AttributeError" },
+        goals: ["See that the `__init__` of a child replaces the one of its parent", "Find the attribute that was never set", "Call the parent with `super().__init__(name)`"],
+        glossary: [
+          ...words("family", "ladder", "superCall"),
+          ["Override", "a child method with the same name: the method of the parent does not run"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Animal and Dog again. This time, a dog has one more thing: a breed.",
+              [1, "Line one starts Animal. Its init, on line two, sets the name."],
+              [5, "Line five is intro. It uses self dot name."],
+              [9, "Line nine starts Dog, a child of Animal."],
+              [10, "And line ten gives Dog an init of its own, with a name and a breed."],
+              [14, "Line fourteen builds Rex, a beagle."],
+            ],
+            title: "A child with its own `__init__`",
+            body: `\`Animal.__init__\` sets \`name\`. \`Dog\` writes its own \`__init__\` to set \`breed\`.
+
+Look at line 11: it is the only line in \`Dog.__init__\`.`,
+          },
+          {
+            after: 14,
+            tag: "concept",
+            label: "Build rex",
+            lens: "memory",
+            sayAsk: "Dog has an init, and Animal has one too. When line fourteen builds Rex, which init runs? One: both of them, first the init of Animal, then the init of Dog. Or two: only the init of Dog?",
+            sayAnswer: "Only the init of Dog. The search ladder stops at the first init it finds, and that's in Dog. The init of Animal never runs, unless Dog asks for it.",
+            say: [
+              [11, "Watch the ladder. Python finds init in Dog, and stops there. Line eleven sets the breed, beagle."],
+              [15, "Init is done. Look at rex on the stage. It has a breed, but no name. Line three never ran."],
+            ],
+            title: "`Dog.__init__` replaces `Animal.__init__`",
+            ask: {
+              question: "Both classes have `__init__`. Which one runs at `Dog(\"Rex\", \"beagle\")`?",
+              options: ["Both: first `Animal.__init__`, then `Dog.__init__`", "Only `Dog.__init__`"],
+              answer: 1,
+              explain: "The search stops at the first `__init__` it finds, in `Dog`. Python never calls the parent's `__init__` by itself.",
+            },
+            body: `The search for \`__init__\` stops at \`Dog\`. \`Animal.__init__\` does not run, so \`self.name = name\` never runs.
+
+The object has \`breed\`, and **no** \`name\`. There is no error yet.`,
+            key: "A child `__init__` overrides the parent's. Python does not call both.",
+          },
+          {
+            after: 15,
+            tag: "surprise",
+            label: "rex.intro()",
+            say: [
+              [16, "Line fifteen printed beagle, and all looks fine. Now line sixteen asks rex for intro."],
+              [6, "Intro comes from Animal. Line six reads self dot name. But rex has no name."],
+              [16, "An attribute error, and the program stops at line sixteen."],
+            ],
+            title: "The error shows up far from the bug",
+            body: `\`intro\` comes from \`Animal\`, and it reads \`self.name\`. \`rex\` has no \`name\`, and neither has its class.
+
+The error is in \`intro\`. The bug is in \`Dog.__init__\`.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Attribute error: Dog object has no attribute name.",
+              "The error shows in intro, far away from the bug. The bug is the init of Dog, which never called its parent.",
+              "The correct form: start the init of Dog with super, dot init, with name. Then Animal sets the name, and Dog adds the breed.",
+            ],
+            title: "AttributeError: no `name`",
+            body: `\`AttributeError: 'Dog' object has no attribute 'name'\`.
+
+Start \`Dog.__init__\` with \`super().__init__(name)\`. Then the parent sets its attributes, and the child adds its own.`,
+          },
+        ],
+        takeaways: [
+          "A child `__init__` replaces the `__init__` of the parent",
+          "Call `super().__init__(...)` so that the parent sets its attributes too",
+          "The AttributeError shows later, in a method that reads the missing attribute",
+        ],
+        fix: {
+          task: "Change `Dog.__init__` so that the parent sets the name too. Then line 16 prints `Rex says hi`.",
+          goal: { stdout: "beagle\nRex says hi\n", error: null },
+          goalText: "Prints `beagle`, then `Rex says hi`",
+          hint: "Add `super().__init__(name)` as the first line of `Dog.__init__`.",
+          solution: `class Animal:
+    def __init__(self, name):
+        self.name = name
+
+    def intro(self):
+        return self.name + " says hi"
+
+
+class Dog(Animal):
+    def __init__(self, name, breed):
+        super().__init__(name)
+        self.breed = breed
+
+
+rex = Dog("Rex", "beagle")
+print(rex.breed)
+print(rex.intro())
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A pay ladder",
+        intro: "A family of three: a `Director` is a `Manager`, and a `Manager` is an `Employee`. One `pay` method in the parent works for all of them, and each call climbs as high as it needs.",
+        code: `class Employee:
+    def __init__(self, name, salary):
+        self.name = name
+        self.salary = salary
+
+    def bonus(self):
+        return 0
+
+    def pay(self):
+        return self.salary + self.bonus()
+
+
+class Manager(Employee):
+    def bonus(self):
+        return self.salary // 10
+
+
+class Director(Manager):
+    pass
+
+
+for p in [Employee("Ana", 100), Manager("Bo", 200), Director("Cy", 300)]:
+    print(p.name, p.pay())
+`,
+        expect: { stdout: "Ana 100\nBo 220\nCy 330\n", error: null },
+        goals: ["Follow the search ladder up three classes", "See a method of the parent call the override of a child", "See a class with only `pass` get everything from its parents"],
+        glossary: words("family", "ladder", "message", "self"),
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Three classes for a small company: Employee, Manager, and Director.",
+              [1, "Line one starts Employee. Every employee has a name and a salary."],
+              [9, "Pay, on line nine, adds the salary and a bonus. It asks self dot bonus for the bonus."],
+              [13, "Line thirteen makes Manager, a child of Employee. It overrides bonus: a tenth of the salary."],
+              [18, "And line eighteen makes Director, a child of Manager. Its body is just pass. It adds nothing at all."],
+              [22, "Line twenty two hires one of each, in a list."],
+            ],
+            title: "Three classes, one ladder",
+            body: `The ladder is \`Director\`, then \`Manager\`, then \`Employee\`.
+
+\`pay\` is written only one time, in \`Employee\`. \`bonus\` is in \`Employee\` and in \`Manager\`.`,
+          },
+          {
+            after: 22,
+            tag: "flow",
+            label: "Ana's pay",
+            say: [
+              [3, "Each hire runs the init of Employee. Even the Director climbs two rungs to find it."],
+              [23, "All three are built. The loop starts with Ana, a plain Employee."],
+              [10, "Pay runs, and line ten calls self dot bonus."],
+              [7, "Ana is an Employee, so the bonus of Employee runs: zero."],
+              [23, "Ana got a hundred. Next comes Bo, a Manager."],
+            ],
+            title: "Ana: no bonus",
+            body: `\`Employee.pay\` runs with \`self = Ana\`. The search for \`bonus\` starts at \`Employee\`, so the bonus is 0.`,
+          },
+          {
+            after: 23,
+            nth: 2,
+            tag: "concept",
+            label: "Bo's bonus",
+            say: [
+              [10, "Bo is a Manager. Pay still comes from Employee, and line ten calls self dot bonus again."],
+              [15, "But the search starts at the class of Bo. Manager has a bonus: a tenth of two hundred. Twenty."],
+              [23, "Bo gets two hundred and twenty. Now Cy, the Director."],
+            ],
+            title: "Bo: the parent calls the child",
+            body: `\`pay\` is in \`Employee\`, but \`self\` is a \`Manager\`. So \`self.bonus()\` finds \`Manager.bonus\` first.`,
+            key: "The search starts at the class of the object, every time.",
+          },
+          {
+            after: 23,
+            nth: 3,
+            tag: "surprise",
+            label: "Cy climbs",
+            sayAsk: "Cy is a Director, and Director has no methods at all. Which bonus does Cy get? One: zero, from Employee. Two: thirty, from Manager. Or three: an attribute error?",
+            sayAnswer: "Thirty, from Manager. The ladder goes Director, then Manager, then Employee. Manager is the first rung with a bonus, so the search stops there.",
+            say: [
+              [10, "Pay comes from Employee, two rungs up."],
+              [15, "And bonus comes from Manager, one rung up. Thirty."],
+              [22, "Cy gets three hundred and thirty, and the loop is done."],
+            ],
+            title: "Cy: the first rung wins",
+            ask: {
+              question: "`Director` has only `pass`. Which `bonus` does Cy get?",
+              options: ["0, from `Employee`", "30, from `Manager`", "AttributeError"],
+              answer: 1,
+              explain: "The search goes `Director`, `Manager`, `Employee`. `Manager` is the first class with `bonus`, so the search stops there.",
+            },
+            body: `\`Director\` has no methods. The search climbs: \`Director\` has no \`bonus\`, \`Manager\` has it. It stops at the **first** class that has the name.`,
+            python: "`Director.__mro__` is `(Director, Manager, Employee, object)`.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Ana a hundred, Bo two hundred and twenty, Cy three hundred and thirty.",
+              "One pay method, written once, served three classes. Each call climbed only as high as it needed, and stopped at the first rung with the method.",
+            ],
+            title: "One `pay`, three answers",
+            body: `\`pay\` is written once. Each object found \`bonus\` at the first class up its own ladder.
+
+To change the bonus of directors only, add a \`bonus\` to \`Director\`. Nothing else changes.`,
+          },
+        ],
+        takeaways: [
+          "The search goes up the ladder, and stops at the first class with the name",
+          "A child with only `pass` gets every method of its parents",
+          "A method of the parent can call the override of any child, through `self`",
+        ],
       },
     ],
   },
@@ -659,6 +1154,252 @@ print(Circle(2).area())
         explain: "`super()` continues the search above `Square`, and it keeps the same `self`.",
       },
     ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "Calling the parent by name",
+        intro: "`Rect.__init__(side, side)` looks like a call to the parent. But it forgets `self`. Watch which value Python takes as `self`.",
+        code: `class Rect:
+    def __init__(self, w, h):
+        self.w = w
+        self.h = h
+
+    def area(self):
+        return self.w * self.h
+
+
+class Square(Rect):
+    def __init__(self, side):
+        Rect.__init__(side, side)
+
+
+sq = Square(3)
+print(sq.area())
+`,
+        expect: { stdout: "", error: "TypeError" },
+        goals: ["See what `Rect.__init__(...)` needs that `super().__init__(...)` does not", "Read the TypeError: a missing argument", "Know the two correct forms"],
+        glossary: [
+          ...words("ladder", "superCall"),
+          ["Plain function", "`Rect.__init__`: a method taken from the class, with no object"],
+          ["Missing argument", "`TypeError`: a parameter got no value"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A Rect and a Square again, with no contract this time. Look closely at how Square calls its parent.",
+              [1, "Line one starts Rect, with a width and a height."],
+              [2, "Its init, on line two, takes three things: self, w, and h."],
+              [10, "Line ten starts Square, a child of Rect."],
+              [11, "The init of Square takes one side. Then line twelve calls Rect dot init, by its class name."],
+              [15, "Line fifteen builds a square with a side of three."],
+            ],
+            title: "The parent, called by name",
+            body: `\`Square.__init__\` does not use \`super()\`. It calls \`Rect.__init__\` through the class name, with two values.
+
+\`Rect.__init__\` wants three: \`self\`, \`w\` and \`h\`.`,
+          },
+          {
+            after: 15,
+            tag: "concept",
+            label: "Call by name",
+            sayAsk: "Line twelve calls Rect dot init, with side and side. The init of Rect wants self, w, and h. What happens? One: w and h are both three. Two: a type error, because h is missing. Or three: Python makes a new Rect?",
+            sayAnswer: "A type error. Through the class name, init is a plain function, and Python does not fill in self. So the first three becomes self, the second three becomes w, and h gets nothing.",
+            say: [[12, "Python built an empty square, and its init runs. Self is the new square, and side is three. Now line twelve runs."]],
+            title: "`Rect.__init__(side, side)`",
+            ask: {
+              question: "Line 12 calls `Rect.__init__(side, side)`. What happens?",
+              options: ["`w` and `h` are both 3", "TypeError: `h` is missing", "Python makes a new `Rect`"],
+              answer: 1,
+              explain: "Through the class, `Rect.__init__` is a plain function. Python does not fill in `self`, so the values shift: `self = 3`, `w = 3`, and `h` gets nothing.",
+            },
+            body: `\`sq.area()\` fills in \`self\` for you: the object before the dot. \`Rect.__init__\` has **no** object before the dot, only a class.
+
+So the values shift: \`self = 3\`, \`w = 3\`, and \`h\` gets nothing.`,
+          },
+          {
+            after: 12,
+            tag: "surprise",
+            label: "self is lost",
+            say: [
+              [12, "Python refuses before the init of Rect even starts. It's missing one argument: h."],
+              [15, "The error goes back to line fifteen, and the program stops. The square never got a width or a height."],
+            ],
+            title: "Missing one argument: `h`",
+            body: `Python checks the arguments before it runs \`Rect.__init__\`. Three parameters, two values: \`TypeError\`.
+
+The square was built, but it has no \`w\` and no \`h\`.`,
+            key: "A method called through its class needs the object as the first argument.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Type error: Rect init is missing one required argument, h.",
+              "The cause: a method that you call through its class name needs the object passed in by hand.",
+              "Two correct forms. Super, dot init, with side and side: super fills in self for you. Or Rect dot init, with self, side, and side.",
+            ],
+            title: "TypeError: `self` was not passed",
+            body: `\`TypeError: Rect.__init__() missing 1 required positional argument: 'h'\`.
+
+Write one of these instead:
+- \`super().__init__(side, side)\`: \`super()\` passes \`self\` for you, or
+- \`Rect.__init__(self, side, side)\`: pass \`self\` by hand.
+
+Prefer \`super()\`: it keeps working when the parent class changes its name.`,
+          },
+        ],
+        takeaways: [
+          "`Parent.method(...)` is a plain function: you must pass `self` first",
+          "`super().method(...)` passes `self` for you",
+          "A missing argument in a call to the parent often means a missing `self`",
+        ],
+        fix: {
+          task: "Change line 12 so that the parent sets `w` and `h` on the square. Then line 16 prints `9`.",
+          goal: { stdout: "9\n", error: null },
+          goalText: "Prints `9`",
+          hint: "Use `super().__init__(side, side)`, or pass `self` first: `Rect.__init__(self, side, side)`.",
+          solution: `class Rect:
+    def __init__(self, w, h):
+        self.w = w
+        self.h = h
+
+    def area(self):
+        return self.w * self.h
+
+
+class Square(Rect):
+    def __init__(self, side):
+        super().__init__(side, side)
+
+
+sq = Square(3)
+print(sq.area())
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "A report template",
+        intro: "A contract can do real work. `render` is written once in `Report`, and it calls an **empty slot**, `body`. A grandchild builds on the `body` of its parent with `super().body()`.",
+        code: `from abc import ABC, abstractmethod
+
+
+class Report(ABC):
+    @abstractmethod
+    def body(self):
+        pass
+
+    def render(self):
+        return "== " + self.body() + " =="
+
+
+class Sales(Report):
+    def __init__(self, total):
+        self.total = total
+
+    def body(self):
+        return str(self.total) + " sold"
+
+
+class Weekly(Sales):
+    def body(self):
+        return super().body() + " this week"
+
+
+print(Weekly(42).render())
+`,
+        expect: { stdout: "== 42 sold this week ==\n", error: null },
+        goals: ["See a method of the contract call a slot that a child fills", "Use `super()` in a normal method, not only in `__init__`", "Follow one call through three classes"],
+        glossary: words("contract", "slot", "ladder", "superCall"),
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A small report tool. One contract, and two real reports.",
+              [1, "Line one borrows ABC and abstractmethod."],
+              [4, "Line four starts Report, the contract."],
+              [6, "Body is the empty slot. Every report must say what's in it."],
+              [9, "But render, on line nine, is a full method. It puts a frame around the body."],
+              [13, "Line thirteen starts Sales, which fills the slot."],
+              [21, "Line twenty one starts Weekly, a child of Sales, with a body of its own."],
+              [26, "Line twenty six builds a weekly report of forty two, and asks it to render."],
+            ],
+            title: "A contract with a full method",
+            body: `\`Report\` has an empty slot, \`body\`, and a full method, \`render\`, that uses it.
+
+\`Sales\` fills the slot. \`Weekly\` changes the body of \`Sales\` a little.`,
+          },
+          {
+            after: 26,
+            tag: "flow",
+            label: "render()",
+            say: [
+              [15, "Weekly has no init, so Python climbs to Sales. Line fifteen stores the total, forty two."],
+              [10, "Now render. Weekly has none, Sales has none, so it comes from Report. Line ten calls self dot body."],
+            ],
+            title: "`render` comes from the contract",
+            body: `\`Weekly(42)\` borrows \`__init__\` from \`Sales\`. Then \`render\` climbs to \`Report\`.
+
+\`render\` calls \`self.body()\`, and \`self\` is a \`Weekly\` report.`,
+          },
+          {
+            after: 10,
+            tag: "concept",
+            label: "Weekly body",
+            say: [[23, "Self is a Weekly report, so the search starts at Weekly, and finds its body. Line twenty three calls super, dot body."]],
+            title: "The slot is filled from below",
+            body: `The contract does not know the kind of report. \`self.body()\` starts the search at \`Weekly\`, and \`Weekly\` has \`body\`.`,
+            key: "A full method in a contract can call an empty slot. The child decides what runs.",
+          },
+          {
+            after: 23,
+            tag: "surprise",
+            label: "super().body()",
+            sayAsk: "Line twenty three is in Weekly, and it calls super, dot body. Which body runs? One: the body of Weekly again, over and over. Two: the body of Sales. Or three: the empty slot in Report?",
+            sayAnswer: "The body of Sales. Super means the next class up the ladder after Weekly, and that's Sales. It has a real body, so that one runs, with the same self.",
+            say: [
+              [18, "Line eighteen builds the text: forty two sold."],
+              [23, "Back in Weekly, line twenty three adds: this week."],
+              [10, "And back in render, the frame goes around it."],
+            ],
+            title: "`super()` in a normal method",
+            ask: {
+              question: "Line 23 is in `Weekly` and calls `super().body()`. Which `body` runs?",
+              options: ["`Weekly.body` again, over and over", "`Sales.body`", "The empty slot in `Report`"],
+              answer: 1,
+              explain: "`super()` means the next class up the ladder after `Weekly`: `Sales`. Its `body` runs, with the same `self`.",
+            },
+            body: `\`super()\` works in any method, not only in \`__init__\`. \`Weekly.body\` asks \`Sales.body\` for its text, and adds to it.
+
+The child **extends** the method of its parent. It does not copy it.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "The report says: forty two sold this week, in a frame.",
+              "Three classes built one line. Report gave the frame, Sales gave the number, and Weekly added the words at the end, with super.",
+            ],
+            title: "== 42 sold this week ==",
+            body: `\`Report\` gave the frame, \`Sales\` gave the number, and \`Weekly\` added \`" this week"\`.
+
+This shape is common: a contract with a full method that calls the slots its children fill.`,
+          },
+        ],
+        takeaways: [
+          "A full method in a contract can call an abstract method that a child fills",
+          "`super().method()` runs the version of the parent in any method",
+          "An override can extend the parent's result instead of replacing it",
+        ],
+      },
+    ],
   },
   {
     id: "polymorphism",
@@ -849,6 +1590,269 @@ for thing in [Cat(), Duck(), Robot(), Cow()]:
         explain: "The lookup starts at the class of the object, at the moment of the call.",
       },
     ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "Asking for the type",
+        intro: "Instead of a method in each class, one function checks `type(thing) == Cat`. It looks safe, until a `Kitten` arrives.",
+        code: `class Cat:
+    pass
+
+
+class Kitten(Cat):
+    pass
+
+
+class Duck:
+    pass
+
+
+def speak(thing):
+    if type(thing) == Cat:
+        return "Meow"
+    if type(thing) == Duck:
+        return "Quack"
+
+
+for thing in [Cat(), Kitten(), Duck()]:
+    print(speak(thing))
+`,
+        expect: { stdout: "Meow\nNone\nQuack\n", error: null },
+        goals: ["See why `type(x) == Cat` misses a child class", "See a function run off its end and return `None`", "Replace the type checks with a method in each class"],
+        glossary: [
+          ...words("forms", "family"),
+          ["Type check", "`type(x) == Cat`: true only for that exact class"],
+          ["No return", "the function ends with no `return`, so it gives `None`"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "Three animals, and one function that decides what each one says.",
+              [1, "Line one is Cat. Its body is just pass. No methods at all."],
+              [5, "Line five is Kitten, a child of Cat. A kitten is a cat."],
+              [9, "Line nine is Duck."],
+              [13, "Line thirteen defines speak, a function outside the classes. It asks each thing for its type."],
+              [20, "Line twenty loops over a cat, a kitten, and a duck."],
+            ],
+            title: "One function decides",
+            body: `The classes have no methods. The function \`speak\` asks for the type of each object, and picks an answer.
+
+It has one \`if\` for each class that it knows.`,
+          },
+          {
+            after: 21,
+            tag: "flow",
+            label: "The Cat",
+            say: [
+              [14, "Line fourteen asks: is the type of thing exactly Cat? Yes."],
+              [15, "So line fifteen returns Meow."],
+              [21, "The next thing is the Kitten."],
+            ],
+            title: "The Cat passes the test",
+            body: `\`type(thing)\` is \`Cat\`, so the first test is true, and \`speak\` returns \`"Meow"\`.`,
+          },
+          {
+            after: 21,
+            nth: 2,
+            tag: "surprise",
+            label: "The Kitten",
+            sayAsk: "Kitten is a child of Cat. Line fourteen checks: is the type of thing equal to Cat? One: yes, a kitten is a cat. Or two: no, its type is Kitten?",
+            sayAnswer: "No. Type gives the exact class of the object, and that's Kitten. Kitten is a child of Cat, but it is not Cat itself, so the test is false.",
+            say: [
+              [14, "Line fourteen compares the type, Kitten, with Cat."],
+              [16, "Not equal. Line sixteen checks for Duck. Also not equal."],
+              [21, "No return ran, so speak gave back None, and the loop printed None. No error. Just a wrong answer."],
+            ],
+            title: "The Kitten fails both tests",
+            ask: {
+              question: "The object is a `Kitten`, a child of `Cat`. Is `type(thing) == Cat` true?",
+              options: ["Yes: a kitten is a cat", "No: its type is `Kitten`"],
+              answer: 1,
+              explain: "`type()` gives the exact class of the object: `Kitten`. `Kitten` is not the same class as `Cat`, so the test is false.",
+            },
+            body: `\`type(thing)\` is \`Kitten\`, not \`Cat\`. Both tests are false, no \`return\` runs, and the function gives \`None\`.
+
+There is no error. The program just prints the wrong thing.`,
+            key: "`type(x) == C` ignores the family tree. A child class fails the test.",
+          },
+          {
+            after: 21,
+            nth: 3,
+            tag: "flow",
+            label: "The Duck",
+            say: [
+              [14, "The Duck fails the Cat test."],
+              [16, "It passes the Duck test on line sixteen."],
+              [17, "And line seventeen returns Quack."],
+              [20, "Each new animal needs a new if in this function, and each child class slips through."],
+            ],
+            title: "Every class needs an `if`",
+            body: `The Duck gets its answer. But each new class needs a new \`if\` in \`speak\`, and each new child class falls through to \`None\`.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Meow, None, Quack. The kitten lost its voice, and Python never complained.",
+              "Type checks like these break when you add a child class, and they grow with every new animal.",
+              "The correct form: give each class its own speak method, and call thing dot speak. Then Kitten gets Meow from Cat, for free.",
+            ],
+            title: "Meow, None, Quack",
+            body: `Replace the checks with a method: put \`speak\` in each class, and call \`thing.speak()\`. A \`Kitten\` finds \`speak\` in \`Cat\`.
+
+When you must test a type, use \`isinstance(thing, Cat)\`: it is true for a \`Kitten\` too.`,
+          },
+        ],
+        takeaways: [
+          "`type(x) == C` is false for a child of `C`",
+          "A function that runs off its end returns `None`, with no error",
+          "A method in each class replaces a chain of type checks",
+        ],
+        fix: {
+          task: "Remove the type checks. Give `Cat` and `Duck` each a `speak` method, and make the loop print `thing.speak()`.",
+          goal: { stdout: "Meow\nMeow\nQuack\n", error: null },
+          goalText: "Prints `Meow`, `Meow`, `Quack`",
+          hint: "In `Cat`, write `def speak(self):` with `return \"Meow\"`. `Kitten` gets it from `Cat`.",
+          solution: `class Cat:
+    def speak(self):
+        return "Meow"
+
+
+class Kitten(Cat):
+    pass
+
+
+class Duck:
+    def speak(self):
+        return "Quack"
+
+
+for thing in [Cat(), Kitten(), Duck()]:
+    print(thing.speak())
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Notifications",
+        intro: "A shop sends news through **any** channel. `notify_all` does not know if a channel is an email or a text message: it only calls `send`.",
+        code: `class Email:
+    def __init__(self, to):
+        self.to = to
+
+    def send(self, text):
+        return "mail to " + self.to + ": " + text
+
+
+class Sms:
+    def __init__(self, number):
+        self.number = number
+
+    def send(self, text):
+        return "sms to " + self.number + ": " + text[:10]
+
+
+def notify_all(channels, text):
+    for ch in channels:
+        print(ch.send(text))
+
+
+notify_all([Email("ana@shop.io"), Sms("555-0101")], "Your order shipped")
+`,
+        expect: { stdout: "mail to ana@shop.io: Your order shipped\nsms to 555-0101: Your order\n", error: null },
+        goals: ["Write a function that works with any object that has `send`", "See two classes answer the same message with their own data", "Add a channel without changing the function"],
+        glossary: [
+          ...words("forms", "message", "pocket"),
+          ["Channel", "any object with a `send(text)` method"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A shop wants to tell a customer that the order has shipped. Some people want an email, some want a text.",
+              [1, "Line one is Email. It keeps an address, and its send builds a mail."],
+              [9, "Line nine is Sms. It keeps a phone number, and its send cuts the text to ten letters."],
+              [17, "Line seventeen is notify all. It loops over the channels, and calls send on each one."],
+              [22, "Line twenty two builds one channel of each kind, and sends the news."],
+            ],
+            title: "Two channels, one function",
+            body: `\`Email\` and \`Sms\` are not a family. They share only a method name: \`send\`.
+
+\`notify_all\` works with any object that has \`send\`.`,
+          },
+          {
+            after: 22,
+            tag: "flow",
+            label: "Two channels",
+            say: [
+              [3, "The Email keeps its address in its own pocket."],
+              [11, "The Sms keeps its number in its own pocket."],
+              [18, "Now notify all runs, with a list of two channels and a text."],
+              [19, "The first channel is the Email. Line nineteen calls ch dot send."],
+            ],
+            title: "Each channel keeps its own data",
+            body: `Each object keeps what it needs: an address, or a phone number. \`notify_all\` gets a list of both.`,
+          },
+          {
+            after: 19,
+            tag: "concept",
+            label: "Email sends",
+            say: [
+              [6, "Python looks in the class of ch: Email. Line six builds the full mail, with the whole text."],
+              [18, "The loop moves on."],
+              [19, "Now ch is the Sms, and the same line runs again."],
+            ],
+            title: "`ch.send(text)`: the Email answers",
+            body: `\`ch\` is the Email, so \`Email.send\` runs. It uses \`self.to\` and the whole text.`,
+          },
+          {
+            after: 19,
+            nth: 2,
+            tag: "surprise",
+            label: "Sms sends",
+            sayAsk: "Same line, but now ch is the Sms. What gets printed? One: a full mail again. Two: a text to the number, cut to ten letters. Or three: an error, because notify all expects an Email?",
+            sayAnswer: "A text to the number, cut to ten letters. Notify all never checks the kind of channel. It sends the message, and the Sms answers in its own way.",
+            say: [
+              [14, "Line fourteen is the send of Sms. It uses self dot number, and the first ten letters: Your order."],
+              [18, "And the loop is done."],
+            ],
+            title: "Same call, another answer",
+            ask: {
+              question: "Line 19 runs again, and `ch` is the Sms. What does it print?",
+              options: ["A full mail again", "A text to the number, cut to 10 letters", "An error: `notify_all` expects an Email"],
+              answer: 1,
+              explain: "`notify_all` never checks the kind of channel. Python looks up `send` on the Sms, so `Sms.send` runs.",
+            },
+            body: `The same line runs \`Sms.send\` now. It uses \`self.number\`, and \`text[:10]\`: only the first 10 letters.
+
+\`notify_all\` does not change for a new kind of channel.`,
+            key: "Code that only sends messages works with every kind of object that answers them.",
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "A full mail for Ana, and a short text for the phone.",
+              "Notify all has no if, and no type check. Add a third channel class with a send, put one in the list, and it works with no change.",
+            ],
+            title: "One call, two kinds of message",
+            body: `Each channel decided how to send. To add a new channel, write a class with \`send(self, text)\`. \`notify_all\` stays as it is.`,
+          },
+        ],
+        takeaways: [
+          "A function can work with any object that has the method it calls",
+          "Each object answers with its own data, through `self`",
+          "A new kind of object needs a new class, not a change to the function",
+        ],
+      },
+    ],
   },
   {
     id: "shared-class-attributes",
@@ -1022,6 +2026,239 @@ print(red.members)
         options: ["In the class body", "In `__init__`, with `self.items = []`", "At the top of the file"],
         answer: 1,
         explain: "`__init__` runs one time for each new object, so each object gets a new list.",
+      },
+    ],
+    samples: [
+      {
+        kind: "pitfall",
+        title: "The counter that stays at 0",
+        intro: "`self.count += 1` looks like it adds one to the shared counter. But a write through `self` goes into the **own pocket** of the object. Watch where `count` lands.",
+        code: `class Team:
+    count = 0
+
+    def __init__(self, name):
+        self.name = name
+        self.count += 1
+
+
+red = Team("red")
+blue = Team("blue")
+print(Team.count)
+print(red.count)
+`,
+        expect: { stdout: "0\n1\n", error: null },
+        goals: ["See that a read of `self.count` can find the class, but a write makes an object attribute", "Find the hidden copy in each object", "Change a class attribute through the class name"],
+        glossary: [
+          ...words("shelf", "pocket", "self"),
+          ["Shadow", "an object attribute that hides the class attribute with the same name"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A team class that wants to count how many teams exist.",
+              [1, "Line one starts Team."],
+              [2, "Line two puts count on the shared shelf, at zero."],
+              [4, "And init, on line four, tries to add one for each new team."],
+              [9, "Line nine builds the red team."],
+            ],
+            title: "A counter on the shelf",
+            body: `\`count = 0\` is a class attribute: one value, on the shared shelf. Line 6 means to add one to it for each new team.`,
+          },
+          {
+            after: 9,
+            tag: "concept",
+            label: "Build red",
+            lens: "memory",
+            sayAsk: "Line six says self dot count, plus equals one. Self is red, and red has no count of its own. What changes? One: the count on the class goes up to one. Or two: red gets its own count of one, and the class keeps zero?",
+            sayAnswer: "Red gets its own count. Plus equals reads, then writes. The read climbs to the shelf and finds zero. But the write goes to the object before the dot, so red's pocket gets a new count, one.",
+            say: [
+              [5, "Init runs, with self as red. Line five puts the name in red's pocket."],
+              [6, "Now line six. Watch red's pocket, and the shelf."],
+              [10, "Look at the stage. Red has its own count, one. The shelf still says zero."],
+            ],
+            title: "`self.count += 1` writes to the object",
+            ask: {
+              question: "Line 6 runs `self.count += 1` for `red`. What changes?",
+              options: ["`Team.count` becomes 1", "`red` gets its own `count` of 1, and `Team.count` stays 0"],
+              answer: 1,
+              explain: "`+=` reads, then writes. The read finds `Team.count`, 0. The write makes a new attribute on `red`: `red.count = 1`.",
+            },
+            body: `\`self.count += 1\` is \`self.count = self.count + 1\`. The **read** climbs to the class and finds 0. The **write** goes to \`self\`: a new \`count\` in the pocket of \`red\`.
+
+\`Team.count\` is still 0.`,
+            key: "A read through `self` can climb to the class. A write through `self` always lands in the object.",
+          },
+          {
+            after: 10,
+            tag: "surprise",
+            label: "Build blue",
+            lens: "memory",
+            say: [
+              [6, "Blue does the same. It reads zero from the shelf, adds one, and keeps the one in its own pocket."],
+              [11, "Two teams, and each one thinks it's the first. The shelf never moved."],
+              [12, "Line twelve prints red's own count."],
+            ],
+            title: "Each team has a private copy",
+            body: `\`blue\` reads 0 from the class too, and gets its own \`count\` of 1.
+
+Now each object has a \`count\` that **shadows** the class attribute: it hides the shelf from that object.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Zero, then one. Team count is still zero, and red has a private copy that hides it.",
+              "A read through self can climb to the class. A write through self always lands in the object.",
+              "The correct form: Team dot count, plus equals one. Write through the class name, and the shelf changes for everyone.",
+            ],
+            title: "0 teams, says the class",
+            body: `\`Team.count\` is 0, and each team has its own \`count\` of 1.
+
+Write \`Team.count += 1\` instead. Then the class attribute changes, and every team reads the same number.`,
+          },
+        ],
+        takeaways: [
+          "A write through `self` makes an object attribute, even when the class has the name",
+          "The object attribute then hides (shadows) the class attribute",
+          "Change a class attribute through the class: `Team.count += 1`",
+        ],
+        fix: {
+          task: "Change line 6 so that each new team adds one to the **shared** counter. Then both lines print `2`.",
+          goal: { stdout: "2\n2\n", error: null },
+          goalText: "Prints `2`, then `2`",
+          hint: "Write through the class name: `Team.count += 1`.",
+          solution: `class Team:
+    count = 0
+
+    def __init__(self, name):
+        self.name = name
+        Team.count += 1
+
+
+red = Team("red")
+blue = Team("blue")
+print(Team.count)
+print(red.count)
+`,
+        },
+      },
+      {
+        kind: "deeper",
+        title: "Numbered tickets",
+        intro: "Class attributes done right: `next_id` is a counter on the shelf that gives each ticket its own number, and `price` is a shared default that one ticket overrides.",
+        code: `class Ticket:
+    next_id = 1
+    price = 10
+
+    def __init__(self, guest):
+        self.guest = guest
+        self.id = Ticket.next_id
+        Ticket.next_id += 1
+
+
+a = Ticket("Ana")
+b = Ticket("Bo")
+b.price = 5
+Ticket.price = 12
+for t in [a, b]:
+    print(t.id, t.guest, t.price)
+print("next:", Ticket.next_id)
+`,
+        expect: { stdout: "1 Ana 12\n2 Bo 5\nnext: 3\n", error: null },
+        goals: ["Use a class attribute as a counter for ids", "Use a class attribute as a default that one object overrides", "See a change in the class reach every object with no value of its own"],
+        glossary: [
+          ...words("shelf", "pocket"),
+          ["Default", "a class attribute that objects read until they get their own"],
+        ],
+        scenes: [
+          {
+            after: 0,
+            tag: "setup",
+            label: "The setup",
+            say: [
+              "A ticket office. Each ticket gets its own number, and all tickets share a price.",
+              [1, "Line one starts Ticket."],
+              [2, "On the shelf: next id, starting at one."],
+              [3, "And a price of ten, for every ticket."],
+              [11, "Line eleven sells the first ticket, to Ana."],
+            ],
+            title: "Two values on the shelf",
+            body: `\`next_id\` and \`price\` are class attributes. \`next_id\` is a counter. \`price\` is a default for every ticket.`,
+          },
+          {
+            after: 11,
+            tag: "concept",
+            label: "Ticket one",
+            lens: "memory",
+            say: [
+              [7, "Self is the new ticket, for Ana. Line seven copies next id from the shelf into the ticket's own id: one."],
+              [8, "Line eight adds one on the shelf, through the class name. The next ticket will get two."],
+              [12, "Line twelve sells a ticket to Bo."],
+            ],
+            title: "Read the shelf, then move it on",
+            body: `\`self.id = Ticket.next_id\` copies the number into the pocket of the ticket. \`Ticket.next_id += 1\` changes the shelf, through the **class name**.`,
+            key: "Write a shared value through the class name, not through `self`.",
+          },
+          {
+            after: 12,
+            tag: "flow",
+            label: "Ticket two",
+            say: [
+              [7, "Bo's ticket takes number two."],
+              [8, "And the shelf moves on to three."],
+              [13, "Line thirteen gives Bo a discount. His ticket gets a price of its own: five."],
+            ],
+            title: "A second number",
+            body: `Bo's ticket gets id 2. Then line 13 writes \`b.price = 5\`: a new attribute in the pocket of \`b\`. The shelf still says 10.`,
+          },
+          {
+            after: 13,
+            tag: "surprise",
+            label: "Price change",
+            sayAsk: "Bo has his own price, five. Now line fourteen raises the price on the class to twelve. What does Ana's ticket cost now? One: ten, as before. Two: twelve. Or three: five, like Bo's?",
+            sayAnswer: "Twelve. Ana's ticket has no price of its own, so it reads the shelf, and the shelf now says twelve. Bo keeps five, because his own price hides the shelf.",
+            say: [
+              [14, "Line fourteen changes the price on the shelf."],
+              [15, "The loop starts with Ana."],
+              [16, "One, Ana, twelve."],
+              [15, "Then Bo."],
+              [16, "Two, Bo, five."],
+              [17, "And line seventeen shows the next number to give out: three."],
+            ],
+            title: "One change on the shelf",
+            ask: {
+              question: "Line 14 sets `Ticket.price = 12`. What is `a.price` now?",
+              options: ["10, as before", "12", "5, like Bo's"],
+              answer: 1,
+              explain: "`a` has no `price` of its own, so it reads the class, which now says 12. `b` keeps its own 5.",
+            },
+            body: `\`a\` has no \`price\`, so \`a.price\` reads the shelf: 12. \`b\` has its own \`price\`, 5, which hides the shelf.
+
+A change in the class reaches every object with no value of its own.`,
+          },
+          {
+            after: "end",
+            tag: "result",
+            label: "Result",
+            say: [
+              "Ticket one for Ana at twelve, ticket two for Bo at five, and the next number is three.",
+              "The shelf held a counter and a default. Each ticket kept its own number, and only Bo kept his own price.",
+            ],
+            title: "Numbers from the shelf",
+            body: `The counter on the class gave each ticket a new id. The default price reached Ana, and Bo's own price overrode it.
+
+An immutable value on the shelf, such as a number, is safe: a write through the object makes its own copy, and a write through the class changes it for all.`,
+          },
+        ],
+        takeaways: [
+          "A class attribute can count objects: read it into `self`, then change it through the class",
+          "A class attribute is a default: an object reads it until it sets its own",
+          "A change to the class reaches every object with no value of its own",
+        ],
       },
     ],
   },

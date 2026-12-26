@@ -337,7 +337,7 @@ await page.waitForTimeout(3500);
 check(demoAt !== (await page.textContent(".hero-demo figcaption")), `the landing demo plays by itself: ${demoAt.trim().slice(0, 14)}…`);
 await page.screenshot({ path: `${OUT}/landing.png` });
 check((await count(".land-stats dd")) === 4, "the landing page shows 4 numbers about the course");
-check((await count(".level-card")) === 5 && (await count(".level-card ol a")) === 23, "the landing page shows 5 level cards with 23 lessons");
+check((await count(".level-card")) === 5 && (await count(".level-card ol a")) === 26, "the landing page shows 5 level cards with 26 lessons");
 await page.fill(".land-search input", "recursion");
 check((await page.textContent(".land-search .search-hit.on"))?.includes("Recursion and the call stack"), "the landing search finds the recursion lesson");
 await page.keyboard.press("Enter");
@@ -351,8 +351,8 @@ check((await page.evaluate(() => location.hash)) === "#/python/learn/recursion",
 await page.click('a.lang-card, a.nav:has-text("Learn")');
 await page.waitForSelector(".lesson-card");
 check((await page.evaluate(() => location.hash)) === "#/python", "Learn opens the Python course at #/python");
-check((await count(".hub-tree .tree-lesson")) === 23, `the course page shows the open tree with 23 lessons: ${await count(".hub-tree .tree-lesson")}`);
-check((await count(".lesson-card")) === 23, `home lists 23 lessons: ${await count(".lesson-card")}`);
+check((await count(".hub-tree .tree-lesson")) === 26, `the course page shows the open tree with 26 lessons: ${await count(".hub-tree .tree-lesson")}`);
+check((await count(".lesson-card")) === 26, `home lists 26 lessons: ${await count(".lesson-card")}`);
 await page.screenshot({ path: `${OUT}/home.png`, fullPage: true });
 
 await page.click('a.button:has-text("Start lesson 1")');
@@ -374,7 +374,8 @@ await page.waitForSelector(".verdict.is-right");
 check(true, "the correct prediction is confirmed at the last step");
 await page.screenshot({ path: `${OUT}/lesson-watch.png` });
 
-await page.click('button:has-text("Next: change the code")');
+check((await page.textContent(".scene-foot"))?.includes("Next: the pitfall"), "the last scene of the right way leads to the pitfall");
+await page.click('.beat:has-text("Tweak")');
 check(!(await page.locator(".code-pane.locked").count()), "the editor is unlocked in Tweak");
 await page.click(".code-pane .cm-content");
 await page.keyboard.press("Control+a");
@@ -401,14 +402,14 @@ check((await page.textContent(".lesson-head h1")) === "Strings never change", "n
 await page.click('a.nav:has-text("Learn")');
 await page.waitForSelector(".lesson-card");
 check((await count(".lesson-card.done")) === 1, "home marks lesson 1 as done");
-check((await page.textContent(".progress-line")).includes("1 of 23"), "home shows 1 of 23 done");
+check((await page.textContent(".progress-line")).includes("1 of 26"), "home shows 1 of 26 done");
 check((await count(".hub-tree .tree-lesson.done")) === 1, "the tree marks lesson 1 as done");
 
 // The course tree on a lesson: a rail by default; "[" opens it; a click on a lesson goes there.
 await page.click('.hub-tree a.tree-lesson:has-text("Strings never change")');
 await page.waitForSelector(".rail");
 check(!(await count(".tree-pop")) && !(await count(".tree-col")), "the lesson page starts with the rail, not the open tree");
-check((await count(".rail-dot")) === 5 && (await count(".rail-dot.done")) === 1, "the rail shows the 5 lessons of level 1, one done");
+check((await count(".rail-dot")) === 6 && (await count(".rail-dot.done")) === 1, "the rail shows the 6 lessons of level 1, one done");
 await page.keyboard.press("[");
 await page.waitForSelector(".tree-pop");
 check((await page.textContent(".tree-pop .tree-lesson.current"))?.includes("Strings never change"), "the tree marks the current lesson");
@@ -431,6 +432,46 @@ await page.keyboard.type("dict");
 await page.keyboard.press("Enter");
 await page.waitForSelector('.lesson-head h1:has-text("Dictionaries")');
 check(!(await count(".tree-pop")), "/ opens the tree search, and Enter opens the first result");
+
+// A lesson with three programs: the right way, the pitfall, going deeper.
+await page.goto(`${BASE}/#/python/learn/sort-and-sorted`);
+await page.waitForSelector('.status[data-status="ready"]', { timeout: 90_000 });
+await page.click('button:has-text("Next: predict")');
+await page.click('.option:has-text("[70, 95, 82]")');
+await page.click('button:has-text("Watch it run")');
+await page.waitForSelector(".programs .program-tab");
+check((await count(".programs .program-tab")) === 3, "Watch shows 3 program tabs");
+check((await page.textContent(".program-tab.on"))?.includes("The right way"), "the first tab is the right way");
+await page.click('.scene-bar button:has-text("Result")');
+await page.click('button:has-text("Next: the pitfall")');
+await page.waitForFunction(() => document.querySelector(".code-pane .cm-content")?.textContent?.includes("scores = scores.sort()"));
+await page.waitForSelector('.scene-bar button:has-text("List lost")');
+check((await page.textContent(".program-tab.on"))?.includes("The pitfall") && (await count(".program-intro.is-pitfall")) === 1, "the pitfall tab shows its code, its intro and its own story");
+await page.click('.scene-bar button:has-text("Result")');
+await page.waitForSelector('.scene-title:has-text("TypeError at line 4")');
+check(true, "the pitfall story ends at the TypeError");
+await page.click('button:has-text("Fix the bug")');
+check(!(await count(".code-pane.locked")) && (await count(".scene-bar")) === 0, "Fix the bug unlocks the editor and hides the story");
+await page.click(".code-pane .cm-content");
+await page.keyboard.press("Control+End");
+await page.keyboard.type("# still wrong\n");
+await page.click("button.run");
+await page.waitForSelector(".verdict.is-wrong", { timeout: 20_000 });
+check(true, `a wrong fix is reported: ${await page.textContent(".verdict.is-wrong")}`);
+await page.click("text=Show a solution");
+await page.click('button:has-text("Put it in the editor")');
+await page.click("button.run");
+await page.waitForSelector('.verdict.is-right:has-text("Bug fixed")', { timeout: 20_000 });
+check(true, "the solution fixes the bug");
+await page.screenshot({ path: `${OUT}/lesson-pitfall.png` });
+await page.click('.fix-actions button:has-text("Next: going deeper")');
+await page.waitForFunction(() => document.querySelector(".code-pane .cm-content")?.textContent?.includes("def rank(player)"));
+await page.waitForSelector('.scene-bar button:has-text("Key calls")');
+check(true, "the going-deeper tab shows the ranking program and its story");
+await page.click('.scene-bar button:has-text("Result")');
+await page.click('button:has-text("Next: change the code")');
+await page.waitForFunction(() => document.querySelector(".code-pane .cm-content")?.textContent?.includes("ranked = sorted(scores)"));
+check(!(await count(".programs")), "Tweak goes back to the lesson code, with no tabs");
 
 // Recursion lesson, dark mode, deep step.
 await page.emulateMedia({ colorScheme: "dark" });
@@ -553,7 +594,7 @@ check((await count(".frame")) === 5, `the base case shows 4 fact frames and the 
 check((await count(".scene-bar li.past")) === 4, "the scene bar marks the 4 scenes before as seen");
 await page.keyboard.press("End");
 await page.waitForTimeout(200);
-check((await page.textContent(".scene-next"))?.includes("Closures remember"), "the last scene shows Up next");
+check((await page.textContent(".scene-foot"))?.includes("Next: the pitfall") && !(await count(".scene-next")), "the last scene of the right way leads to the pitfall, not yet to the next lesson");
 check((await count(".scene .verdict.is-right")) === 1, "the last scene confirms the prediction");
 await page.click('.scene-bar button:has-text("Coming back")');
 await page.selectOption('select[aria-label="Speed"]', "4");
@@ -600,16 +641,16 @@ check((await page.textContent(".oop-now .rung.yes"))?.includes("Animal"), "the l
   check(before === after, `a step does not move the scene text or the dock (${before} / ${after})`);
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
-  // Drag the dock handle 40 px up: the dock is taller, the height is saved, a double-click resets it.
+  // Drag the dock handle 20 px up (the story text keeps its room: the dock stops at the limit): the dock is taller, the height is saved, a double-click resets it.
   const dockH = () => page.evaluate(() => Math.round(document.querySelector(".scene-dock").getBoundingClientRect().height));
   const h0 = await dockH();
   const g = await page.locator(".dock-grip").boundingBox();
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.down();
-  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 - 40, { steps: 6 });
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 - 20, { steps: 6 });
   await page.mouse.up();
   const h1 = await dockH();
-  check(Math.abs(h1 - h0 - 40) <= 2 && (await page.evaluate(() => localStorage.getItem("codeanima-dock"))) !== null, `the dock handle drags the live view taller and saves it (${h0} -> ${h1})`);
+  check(Math.abs(h1 - h0 - 20) <= 2 && (await page.evaluate(() => localStorage.getItem("codeanima-dock"))) !== null, `the dock handle drags the live view taller and saves it (${h0} -> ${h1})`);
   await page.dblclick(".dock-grip");
   check(Math.abs((await dockH()) - h0) <= 2, "a double-click resets the height of the live view");
 }

@@ -11,7 +11,7 @@ import { Timeline } from "../components/Timeline";
 import { LEVELS, findLesson } from "../lessons";
 import { missOutcome } from "../lessons/outcome";
 import { lessonMinutes, sceneStarts } from "../lessons/scenes";
-import type { Choice, Lesson as LessonData, Scene } from "../lessons/types";
+import type { Choice, Fix, Glossary, Lesson as LessonData, SampleKind, Scene } from "../lessons/types";
 import { useProgress } from "../progress";
 import { href } from "../router";
 import { conceptBeats, hasUserClasses } from "../trace/concept";
@@ -29,6 +29,25 @@ const WATCH = 2;
 const TWEAK = 3;
 const CHECK = 4;
 const NO_SCENES: Scene[] = [];
+
+/** The programs of a lesson: the lesson code (the right way), then its samples. */
+type Program = {
+  kind: "right" | SampleKind;
+  title: string;
+  intro: string;
+  code: string;
+  stdin?: string;
+  scenes?: Scene[];
+  goals?: string[];
+  glossary?: Glossary;
+  takeaways?: string[];
+  fix?: Fix;
+};
+const PROGRAM_TAB: Record<Program["kind"], [string, string]> = {
+  right: ["✓", "The right way"],
+  pitfall: ["✗", "The pitfall"],
+  deeper: ["★", "Going deeper"],
+};
 
 export function LessonPage({ id }: { id: string }) {
   const found = findLesson(id);
@@ -71,17 +90,41 @@ function LessonView({
   const [answers, setAnswers] = useState<(number | null)[]>(() => lesson.check.map(() => null));
   const [hovered, setHovered] = useState<Ref | null>(null);
   const ranStarter = useRef(false);
+  const [prog, setProg] = useState(0);
+  // "Fix the bug": the learner edits the code of a pitfall program.
+  const [fixing, setFixing] = useState(false);
+  const [fixRun, setFixRun] = useState<Trace | null>(null);
+  const programs = useMemo<Program[]>(
+    () => [
+      {
+        kind: "right",
+        title: lesson.title,
+        intro: "",
+        code: lesson.code,
+        stdin: lesson.stdin,
+        scenes: lesson.scenes,
+        goals: lesson.goals,
+        glossary: lesson.glossary,
+        takeaways: lesson.takeaways,
+      },
+      ...(lesson.samples ?? []),
+    ],
+    [lesson],
+  );
+  const cur = programs[prog];
 
   const go = (b: number) => {
+    // Only Watch shows the other programs. The other beats work on the lesson code.
+    if (b !== WATCH && prog !== 0) showProgram(0);
     setBeat(b);
     setReached((r) => Math.max(r, b));
   };
 
   const run = useCallback(
-    async (source: string) => {
+    async (source: string, stdin = lesson.stdin) => {
       setRunError(null);
       try {
-        const t = await runCode(source, lesson.stdin ?? "");
+        const t = await runCode(source, stdin ?? "");
         setTrace(t);
         return t;
       } catch (err) {
@@ -103,23 +146,51 @@ function LessonView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, code, lesson, update]);
 
+  const runFix = useCallback(async () => {
+    const t = await run(code, cur.stdin);
+    player.reset(0);
+    if (t) setFixRun(t);
+    // player.reset is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run, code, cur]);
+
   const watching = beat >= WATCH;
   const player = usePlayer(trace, {
     enabled: watching,
-    onRun: beat === TWEAK ? () => void runTweak() : undefined,
+    onRun: beat === TWEAK ? () => void runTweak() : fixing ? () => void runFix() : undefined,
   });
   const { index } = player;
 
-  // The story: written scenes over the run of the lesson code (not over a tweak).
-  const story = !!lesson.scenes && trace !== null && trace.code === lesson.code;
-  const scenes = lesson.scenes ?? NO_SCENES;
+  /** Show program i of the lesson in the editor, and run it. */
+  const showProgram = (i: number) => {
+    const p = programs[i];
+    setProg(i);
+    setFixing(false);
+    setFixRun(null);
+    setCode(p.code);
+    void run(p.code, p.stdin).then(() => player.reset(0));
+  };
+
+  // The story: written scenes over the run of the program (not over a tweak).
+  const story = !!cur.scenes && trace !== null && trace.code === cur.code;
+  const scenes = cur.scenes ?? NO_SCENES;
+  const nextProgram = programs[prog + 1];
+  // The story plays in Watch, but not while the learner fixes a pitfall.
+  const storyOn = story && beat === WATCH && !fixing;
+  const resetFix = () => {
+    setCode(cur.code);
+    setFixRun(null);
+    void run(cur.code, cur.stdin).then(() => player.reset(0));
+  };
+  const fixMiss = fixRun && cur.fix ? missOutcome(cur.fix.goal, fixRun) : null;
+  const fixDone = !!fixRun && fixRun.code !== cur.code && !fixMiss;
   const starts = useMemo(() => (story && trace ? sceneStarts(scenes, trace) : []), [story, trace, scenes]);
-  const tale = useStory({ scenes, starts, player, active: story && beat === WATCH, trace });
+  const tale = useStory({ scenes, starts, player, active: storyOn, trace });
   const sceneIdx = tale.sceneIdx;
   // Code with classes: the live OOP cards, and the view that a scene asks for.
   const beats = useMemo(() => (trace && hasUserClasses(trace) ? conceptBeats(trace) : []), [trace]);
   const [lensPick, setLensPick] = useState<{ scene: number; lens: Lens } | null>(null);
-  const sceneLens = story && beat === WATCH ? scenes[sceneIdx]?.lens : undefined;
+  const sceneLens = storyOn ? scenes[sceneIdx]?.lens : undefined;
   const lens = lensPick && lensPick.scene === sceneIdx && sceneLens ? lensPick.lens : sceneLens;
   const cols = useColumns();
 
@@ -177,7 +248,7 @@ function LessonView({
 
       <div className="shell">
       <CourseRail lang="python" here={{ kind: "lesson", id: lesson.id }} />
-      <main className={`lesson-grid${story && beat === WATCH ? " is-story" : ""}`} style={cols.style}>
+      <main className={`lesson-grid${storyOn ? " is-story" : ""}`} style={cols.style}>
         <header className="lesson-head">
           <div>
             <div className="crumbs">
@@ -192,10 +263,11 @@ function LessonView({
             {lesson.scenes && <span className="badge">{lesson.scenes.length} scenes</span>}
           </div>
         </header>
-        <section className={`lesson-panel${beat === WATCH && story && trace ? " has-scenes" : ""}`} aria-label="Lesson" data-col="panel">
+        <section className={`lesson-panel${storyOn && trace ? " has-scenes" : ""}`} aria-label="Lesson" data-col="panel">
           <ol className="beats" aria-label="Lesson steps">
             {BEATS.map((name, i) => {
-              const locked = i > reached || (i >= WATCH && picked === null);
+              // The end of the lesson program opens Tweak: the other programs are optional.
+              const locked = (i > reached && !(i === TWEAK && sawEnd)) || (i >= WATCH && picked === null);
               return (
                 <li key={name}>
                   <button
@@ -236,7 +308,33 @@ function LessonView({
               </>
             )}
 
-            {beat === WATCH && story && trace && (
+            {beat === WATCH && programs.length > 1 && (
+              <div className="programs" role="tablist" aria-label="Programs for this idea">
+                {programs.map((p, i) => (
+                  <button
+                    key={p.kind}
+                    role="tab"
+                    aria-selected={i === prog}
+                    className={`program-tab is-${p.kind}${i === prog ? " on" : ""}`}
+                    onClick={() => i !== prog && showProgram(i)}
+                    disabled={status !== "ready"}
+                    title={p.title}
+                  >
+                    <span className="program-mark" aria-hidden="true">
+                      {PROGRAM_TAB[p.kind][0]}
+                    </span>{" "}
+                    {PROGRAM_TAB[p.kind][1]}
+                  </button>
+                ))}
+              </div>
+            )}
+            {beat === WATCH && prog > 0 && !fixing && (
+              <div className={`program-intro is-${cur.kind}`}>
+                <strong>{cur.title}.</strong> <Rich text={cur.intro} />
+              </div>
+            )}
+
+            {storyOn && trace && (
               <>
                 <ScenePanel
                   scenes={scenes}
@@ -244,20 +342,30 @@ function LessonView({
                   story={tale}
                   trace={trace}
                   index={index}
-                  goals={lesson.goals}
-                  glossary={lesson.glossary}
-                  takeaways={lesson.takeaways}
-                  next={next}
+                  goals={cur.goals}
+                  glossary={cur.glossary}
+                  takeaways={cur.takeaways}
+                  next={nextProgram ? undefined : next}
                   now={beats.length > 0 ? <OopNow trace={trace} index={index} beats={beats} /> : undefined}
                   cast={beats.length > 0 ? <Cast trace={trace} index={index} beats={beats} /> : undefined}
                   controls={<StoryControls story={tale} />}
                   foot={
-                    <button className={sawEnd ? "primary" : ""} onClick={() => go(TWEAK)}>
-                      Next: change the code →
-                    </button>
+                    cur.fix ? (
+                      <button className="primary" onClick={() => setFixing(true)}>
+                        Fix the bug →
+                      </button>
+                    ) : nextProgram ? (
+                      <button className={prog > 0 || sawEnd ? "primary" : ""} onClick={() => showProgram(prog + 1)}>
+                        Next: {PROGRAM_TAB[nextProgram.kind][1].toLowerCase()} →
+                      </button>
+                    ) : (
+                      <button className={sawEnd ? "primary" : ""} onClick={() => go(TWEAK)}>
+                        Next: change the code →
+                      </button>
+                    )
                   }
                 >
-                  {sawEnd && picked !== null && (
+                  {prog === 0 && sawEnd && picked !== null && (
 <div className={`verdict ${picked === lesson.predict.answer ? "is-right" : "is-wrong"}`}>
                     <p>
                       <strong>{picked === lesson.predict.answer ? "Your prediction was correct." : "Not this time."}</strong>{" "}
@@ -273,7 +381,7 @@ function LessonView({
               </>
             )}
 
-            {beat === WATCH && !story && (
+            {beat === WATCH && !story && !fixing && (
               <>
                 <p className="lead">
                   Step with <kbd>→</kbd> or press <strong>Play</strong>. Read the text below the picture at each
@@ -296,6 +404,56 @@ function LessonView({
                 <button className={sawEnd ? "primary" : ""} onClick={() => go(TWEAK)}>
                   Next: change the code →
                 </button>
+              </>
+            )}
+
+            {beat === WATCH && fixing && cur.fix && (
+              <>
+                <p className="lead">
+                  <strong>Fix the bug.</strong> <Rich text={cur.fix.task} />
+                </p>
+                <p className="goal">
+                  Goal: <Rich text={cur.fix.goalText} />
+                </p>
+                <p className="muted">Edit the code, then press Run (Ctrl+Enter). The picture shows YOUR program.</p>
+                {fixRun && fixRun.code !== cur.code && (
+                  <div className={`verdict ${fixMiss ? "is-wrong" : "is-right"}`} role="status">
+                    {fixMiss ? (
+                      <p>
+                        <strong>Not yet.</strong> {fixMiss}
+                      </p>
+                    ) : (
+                      <p>
+                        <strong>Bug fixed.</strong> Step through your program to see the difference.
+                      </p>
+                    )}
+                  </div>
+                )}
+                {cur.fix.hint && (
+                  <details className="hint">
+                    <summary>Hint</summary>
+                    <p>
+                      <Rich text={cur.fix.hint} />
+                    </p>
+                  </details>
+                )}
+                <details className="hint">
+                  <summary>Show a solution</summary>
+                  <pre className="solution">{cur.fix.solution}</pre>
+                  <button onClick={() => setCode(cur.fix!.solution)}>Put it in the editor</button>
+                </details>
+                <div className="fix-actions">
+                  <button onClick={() => showProgram(prog)}>← Back to the story</button>
+                  {nextProgram ? (
+                    <button className={fixDone ? "primary" : ""} onClick={() => showProgram(prog + 1)}>
+                      Next: {PROGRAM_TAB[nextProgram.kind][1].toLowerCase()} →
+                    </button>
+                  ) : (
+                    <button className={fixDone ? "primary" : ""} onClick={() => go(TWEAK)}>
+                      Next: change the code →
+                    </button>
+                  )}
+                </div>
               </>
             )}
 
@@ -377,13 +535,19 @@ function LessonView({
         <Splitter col="panel" area="s2" set={cols.set} label="Resize the lesson panel" />
         <section className="left lesson-code" data-col="code">
           <div className="pane-head">
-            <h2>Code{beat < TWEAK ? " (read only)" : ""}</h2>
-            {beat === TWEAK && (
+            <h2>
+              {prog > 0 ? PROGRAM_TAB[cur.kind][1] : "Code"}
+              {beat < TWEAK && !fixing ? " (read only)" : ""}
+            </h2>
+            {(beat === TWEAK || fixing) && (
               <div className="head-actions">
-                <button onClick={resetCode} disabled={code === lesson.code && trace?.code === lesson.code}>
+                <button
+                  onClick={fixing ? resetFix : resetCode}
+                  disabled={fixing ? code === cur.code && trace?.code === cur.code : code === lesson.code && trace?.code === lesson.code}
+                >
                   Reset
                 </button>
-                <button className="run" onClick={runTweak} disabled={status !== "ready"} title="Run (Ctrl+Enter)">
+                <button className="run" onClick={fixing ? runFix : runTweak} disabled={status !== "ready"} title="Run (Ctrl+Enter)">
                   ▶ Run
                 </button>
               </div>
@@ -392,10 +556,10 @@ function LessonView({
           <CodePane
             code={code}
             onChange={setCode}
-            readOnly={beat !== TWEAK}
+            readOnly={beat !== TWEAK && !fixing}
             marks={!watching || stale ? {} : codeMarks(trace, index)}
           />
-          {stale && beat === TWEAK && <div className="note">The code changed. Press Run to watch it.</div>}
+          {stale && (beat === TWEAK || fixing) && <div className="note">The code changed. Press Run to watch it.</div>}
           {watching && <OutputBox trace={trace} index={index} />}
         </section>
         <Splitter col="code" area="s1" set={cols.set} label="Resize the code column" />
@@ -419,7 +583,7 @@ function LessonView({
               setHovered={setHovered}
               seek={player.seek}
               lens={lens}
-              brief={story && beat === WATCH && beats.length > 0}
+              brief={storyOn && beats.length > 0}
               onLens={(l) => setLensPick({ scene: sceneIdx, lens: l })}
             />
           ) : (
@@ -436,7 +600,7 @@ function LessonView({
       </div>
 
       <footer className="bottom">
-        {story && beat === WATCH ? (
+        {storyOn ? (
           <SceneBar scenes={scenes} starts={starts} current={sceneIdx} onScene={tale.goScene} />
         ) : (
           <StepChanges trace={watching ? trace : null} index={index} note={note} />
@@ -444,10 +608,10 @@ function LessonView({
         <Timeline
           index={index}
           count={watching ? player.count : 0}
-          playing={story && beat === WATCH ? tale.playing : player.playing}
+          playing={storyOn ? tale.playing : player.playing}
           speed={player.speed}
           onSeek={player.seek}
-          onTogglePlay={story && beat === WATCH ? tale.togglePlay : player.togglePlay}
+          onTogglePlay={storyOn ? tale.togglePlay : player.togglePlay}
           onSpeed={player.setSpeed}
         />
       </footer>
